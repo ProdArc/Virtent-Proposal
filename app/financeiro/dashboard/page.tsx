@@ -278,9 +278,22 @@ export default async function DashboardPage({
         title="Dashboard"
         subtitle="Faturamento por mês e por cliente"
         actions={
-          <Link href="/financeiro" className={btnSecondary}>
-            Ver clientes
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-full bg-card p-1 shadow-card">
+              <span className="inline-flex h-9 items-center rounded-full bg-strong px-3.5 text-[13px] font-semibold text-on-strong">
+                Faturamento
+              </span>
+              <Link
+                href="/financeiro/dashboard/saude"
+                className="inline-flex h-9 items-center rounded-full px-3.5 text-[13px] font-semibold text-muted transition-colors hover:text-ink"
+              >
+                Saúde do negócio
+              </Link>
+            </div>
+            <Link href="/financeiro" className={btnSecondary}>
+              Ver clientes
+            </Link>
+          </div>
         }
       />
 
