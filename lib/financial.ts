@@ -706,6 +706,11 @@ function newBillingRow(client: FinancialClientRow, kind: BillingKind, due_date: 
 
 const cycleKey = (kind: BillingKind, dueDate: string) => `${kind}:${dueDate.slice(0, 7)}`;
 
+/** Erro do PostgREST/Postgres de "tabela não existe" (migração ainda não rodada). */
+function isMissingTable(error: { code?: string }): boolean {
+  return error.code === "PGRST205" || error.code === "42P01";
+}
+
 export async function ensureCurrentBilling(client: FinancialClientRow): Promise<void> {
   // Cliente cancelado: não gera ciclo novo nenhum, automático ou não — é
   // exatamente o que "cancelar" significa. O histórico e o que já está em
@@ -749,6 +754,17 @@ export async function ensureCurrentBilling(client: FinancialClientRow): Promise<
 
   const existingRows = existing ?? [];
   const existingKeys = new Set(existingRows.map((r) => cycleKey(billingKindOf(r), r.due_date)));
+
+  // Ciclos excluídos de propósito pelo usuário (ver deleteBilling) não voltam.
+  // Tabela ainda não criada (migração 017 pendente): segue sem pular nada.
+  const { data: skips, error: skipsError } = await supabase
+    .from("financial_billing_skips")
+    .select("kind, cycle_month")
+    .eq("client_id", client.id);
+  if (skipsError && !isMissingTable(skipsError)) {
+    throw new Error(`Falha ao verificar ciclos excluídos: ${skipsError.message}`);
+  }
+  for (const s of skips ?? []) existingKeys.add(`${s.kind}:${s.cycle_month}`);
 
   // 3. Insere o que falta, tudo de uma vez (uma ida ao banco, não uma por ciclo).
   const missing = targets.filter((t) => !existingKeys.has(cycleKey(t.kind, t.dueDate)));
@@ -941,9 +957,31 @@ export async function setBillingPaid(id: string, paid: boolean): Promise<void> {
 export async function deleteBilling(id: string): Promise<void> {
   // Estorna antes de apagar: sem isso, a entrada dessa cobrança ficaria no
   // saldo sem nenhuma cobrança correspondente (saldo fantasma).
+  const billing = await getBillingById(id);
+  if (!billing) return; // já não existe: nada a fazer
+
   await reverseMovementsFor("billing", id, "Cobrança excluída");
 
   const supabase = getSupabaseServerClient();
+
+  // Marca o ciclo como excluído de propósito ANTES de apagar — senão
+  // ensureCurrentBilling recria o mesmo mês assim que a página recarrega.
+  const { error: skipError } = await supabase.from("financial_billing_skips").upsert(
+    {
+      client_id: billing.client_id,
+      kind: billingKindOf(billing),
+      cycle_month: billing.due_date.slice(0, 7),
+    },
+    { onConflict: "client_id,kind,cycle_month", ignoreDuplicates: true }
+  );
+  if (skipError) {
+    throw new Error(
+      isMissingTable(skipError)
+        ? "Tabela financial_billing_skips não existe — rode a migração 017_billing_skips.sql no Supabase."
+        : `Falha ao registrar exclusão do ciclo: ${skipError.message}`
+    );
+  }
+
   const { error } = await supabase.from("financial_billings").delete().eq("id", id);
 
   if (error) {
