@@ -119,6 +119,7 @@ export function ClientCard({
         {/* O responsivo fica no wrapper, não no badge: `hidden` e `inline-flex`
             são ambos utilitários de display e quem vence depende da ordem no
             CSS gerado, não da ordem no atributo — no badge, o `hidden` perdia. */}
+        {status.hasSetup && (
         <span className="hidden shrink-0 xl:inline-flex">
           <StatusBadge
             tone={status.setupTone}
@@ -133,6 +134,7 @@ export function ClientCard({
             {client.setup_paid ? "Implantação ok" : "Implantação"}
           </StatusBadge>
         </span>
+        )}
 
         <CaretDown
           size={16}

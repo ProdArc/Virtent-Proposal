@@ -83,6 +83,8 @@ export interface ClientStatus {
   group: UrgencyGroup;
   /** O que fazer agora, já resolvido pra UI. */
   action: { tone: Tone; label: string };
+  /** false quando o cliente não tem implantação (valor R$ 0): nada a cobrar nem a mostrar. */
+  hasSetup: boolean;
   /** Estado da implantação como camada própria (cadastro), separada do prazo. */
   setupTone: Tone;
   setupLabel: string;
@@ -117,6 +119,11 @@ function setupBlockers(client: FinancialClientRow): string[] {
   return missing;
 }
 
+/** Cliente tem implantação a cobrar? Valor zerado significa que não tem. */
+export function hasSetupCharge(client: Pick<FinancialClientRow, "setup_value">): boolean {
+  return Number(client.setup_value) > 0;
+}
+
 export function clientStatus(
   client: FinancialClientRow,
   billings: FinancialBillingRow[],
@@ -128,7 +135,11 @@ export function clientStatus(
   let overdueCount = 0;
   let urgentCount = 0;
 
-  if (!client.setup_paid) {
+  // Implantação de R$ 0 = cliente sem implantação. Sem isso ela virava uma
+  // pendência "atrasada" eterna (vence no 1º vencimento e nunca recebe baixa).
+  const hasSetup = hasSetupCharge(client);
+
+  if (hasSetup && !client.setup_paid) {
     const due = client.setup_due_date ?? client.first_billing_date;
     const days = daysUntil(due, today);
     openItems.push({
@@ -170,9 +181,11 @@ export function clientStatus(
   // Camada de cadastro (implantação) — azul enquanto em andamento, vermelho se
   // já venceu, verde quando concluída. Nunca âmbar, pra não colidir com prazo.
   const setupDue = client.setup_due_date ?? client.first_billing_date;
-  const setupOverdue = !client.setup_paid && daysUntil(setupDue, today) < 0;
-  const setupTone: Tone = client.setup_paid ? "paid" : setupOverdue ? "overdue" : "onboarding";
-  const setupLabel = client.setup_paid
+  const setupOverdue = hasSetup && !client.setup_paid && daysUntil(setupDue, today) < 0;
+  const setupTone: Tone = !hasSetup ? "neutral" : client.setup_paid ? "paid" : setupOverdue ? "overdue" : "onboarding";
+  const setupLabel = !hasSetup
+    ? "Sem implantação"
+    : client.setup_paid
     ? "Implantação concluída"
     : setupOverdue
       ? "Implantação vencida"
@@ -195,6 +208,7 @@ export function clientStatus(
     soonestDays,
     group: groupForDays(soonestDays),
     action: nextAction(client, billings, today, soonest, blockers),
+    hasSetup,
     setupTone,
     setupLabel,
     blockers,

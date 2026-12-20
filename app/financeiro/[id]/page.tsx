@@ -612,7 +612,7 @@ export default async function FinanceiroClientPage({
 
         {/* Implantação */}
         <details
-          open={!client.setup_paid}
+          open={!client.setup_paid && Number(client.setup_value) > 0}
           className="group rounded-3xl bg-card shadow-card mt-8 overflow-hidden"
         >
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-6 sm:p-8 select-none hover:bg-surface transition-colors">
