@@ -29,6 +29,10 @@ export function NewPayableForm({
 }) {
   const [state, formAction, pending] = useActionState(createPayableAction, initial);
   const [mode, setMode] = useState<"single" | "installments" | "recurring">("single");
+  const [dueDate, setDueDate] = useState("");
+  const [alreadyPaid, setAlreadyPaid] = useState(false);
+  // Data do pagamento acompanha o vencimento até o usuário mexer nela.
+  const [paidOn, setPaidOn] = useState<string | null>(null);
 
   return (
     <form action={formAction} className="rounded-3xl bg-card shadow-card p-6 sm:p-8">
@@ -88,9 +92,53 @@ export function NewPayableForm({
           <label htmlFor="dueDate" className={LABEL}>
             Vencimento <span className="text-overdue-ink">*</span>
           </label>
-          <input id="dueDate" name="dueDate" type="date" required className={FIELD} />
+          <input
+            id="dueDate"
+            name="dueDate"
+            type="date"
+            required
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            className={FIELD}
+          />
         </div>
       </div>
+
+      {/* Conta que já saiu do banco: baixa na hora, com a data real — é ela
+          que conta no caixa e no DRE, não o dia em que foi lançada aqui. */}
+      {mode === "single" && (
+        <div className="mb-5 rounded-2xl border border-hairline bg-surface p-4">
+          <label className="flex items-center gap-2 text-sm font-semibold text-ink cursor-pointer">
+            <input
+              type="checkbox"
+              name="alreadyPaid"
+              checked={alreadyPaid}
+              onChange={(e) => setAlreadyPaid(e.target.checked)}
+              className="h-4 w-4 accent-brand"
+            />
+            Já está paga
+          </label>
+          {alreadyPaid && (
+            <div className="mt-3 max-w-xs">
+              <label htmlFor="paidOn" className={LABEL}>
+                Data do pagamento <span className="text-overdue-ink">*</span>
+              </label>
+              <input
+                id="paidOn"
+                name="paidOn"
+                type="date"
+                required
+                value={paidOn ?? dueDate}
+                onChange={(e) => setPaidOn(e.target.value)}
+                className={FIELD}
+              />
+              <p className="mt-1 text-[11px] text-secondary-ink">
+                É essa data que entra no caixa e no DRE.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Repetição — some do caminho de quem só quer lançar uma conta */}
       <fieldset className="mb-5 rounded-2xl border border-hairline bg-surface p-4">
@@ -253,7 +301,7 @@ export function NewPayableForm({
         disabled={pending}
         className="inline-flex items-center justify-center rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60 min-h-10"
       >
-        {pending ? "Lançando..." : "Lançar conta"}
+        {pending ? "Lançando..." : alreadyPaid && mode === "single" ? "Lançar conta paga" : "Lançar conta"}
       </button>
     </form>
   );

@@ -19,12 +19,18 @@ import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ConfirmButton } from "@/app/financeiro/[id]/ConfirmButton";
 import { EditPayableForm } from "./EditPayableForm";
+
+/** Data (AAAA-MM-DD) de um timestamp no fuso de São Paulo — baixa dada às 22h não vira "amanhã". */
+function isoDateInSaoPaulo(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
+}
 import {
   cancelPayableAction,
   deleteAttachmentAction,
   deletePayableAction,
   duplicatePayableAction,
   partialPayAction,
+  setPaymentDateAction,
   reopenPayableAction,
   uploadAttachmentAction,
 } from "../actions";
@@ -116,6 +122,19 @@ export default async function PayableDetailPage({
                   </label>
                   <CurrencyInput name="amount" defaultValue={remaining} className="w-40" />
                 </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-ink mb-1">
+                    Data do pagamento
+                  </label>
+                  <input
+                    type="date"
+                    name="paidOn"
+                    required
+                    defaultValue={today}
+                    max={today}
+                    className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30"
+                  />
+                </div>
                 <SubmitButton
                   pendingLabel="Registrando..."
                   className="rounded-full bg-brand px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-hover min-h-10"
@@ -124,13 +143,38 @@ export default async function PayableDetailPage({
                 </SubmitButton>
                 <p className="w-full text-[11px] text-secondary-ink">
                   Valor menor que o restante registra pagamento parcial e mantém a conta em aberto.
+                  A data do pagamento é a que entra no caixa e no DRE.
                 </p>
               </form>
             </div>
           )}
 
           {payable.status === "paid" && (
-            <div className="border-t border-border pt-4">
+            <div className="border-t border-border pt-4 space-y-4">
+              <form action={setPaymentDateAction} className="flex flex-wrap items-end gap-2">
+                <input type="hidden" name="id" value={payable.id} />
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-ink mb-1">
+                    Data do pagamento
+                  </label>
+                  <input
+                    type="date"
+                    name="paidOn"
+                    required
+                    defaultValue={payable.paid_at ? isoDateInSaoPaulo(payable.paid_at) : payable.due_date}
+                    className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30"
+                  />
+                </div>
+                <SubmitButton
+                  pendingLabel="Salvando..."
+                  className="rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface min-h-10"
+                >
+                  Salvar data
+                </SubmitButton>
+                <p className="w-full text-[11px] text-secondary-ink">
+                  Deu baixa depois de pagar? Corrija aqui: a saída muda de data no caixa e no DRE.
+                </p>
+              </form>
               <form action={reopenPayableAction}>
                 <input type="hidden" name="id" value={payable.id} />
                 <SubmitButton

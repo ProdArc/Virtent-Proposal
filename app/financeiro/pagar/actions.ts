@@ -16,6 +16,7 @@ import {
   mergeCategory,
   payPayable,
   setCategoryArchived,
+  setPayablePaymentDate,
   setPayableStatus,
   unpayPayable,
   updateCategory,
@@ -31,6 +32,8 @@ export interface FormState {
 }
 
 const LIST = "/financeiro/pagar";
+
+const isIsoDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 async function guard(): Promise<string | null> {
   return requireSession();
@@ -74,6 +77,16 @@ export async function createPayableAction(
     : null;
   const occurrences = Number(formData.get("occurrences") || 1);
 
+  // "Já está paga": lança e dá baixa na hora, com a data real do pagamento.
+  const alreadyPaid = formData.get("alreadyPaid") === "on";
+  const paidOn = String(formData.get("paidOn") || "").trim();
+  if (alreadyPaid) {
+    if (installments > 1 || recurrence) {
+      return { error: "Conta já paga só pode ser lançada como conta única." };
+    }
+    if (!isIsoDate(paidOn)) return { error: "Informe a data do pagamento." };
+  }
+
   if (installments > 1 && recurrence) {
     return { error: "Use parcelamento OU recorrência, não os dois na mesma conta." };
   }
@@ -87,7 +100,7 @@ export async function createPayableAction(
   try {
     const supplierId = await findOrCreateSupplier(supplierName);
     const categoryId = await findOrCreateCategory(categoryName);
-    await createPayable(
+    const { id } = await createPayable(
       {
         supplier_id: supplierId,
         category_id: categoryId,
@@ -102,6 +115,7 @@ export async function createPayableAction(
       },
       { recurrence, occurrences, installments }
     );
+    if (alreadyPaid) await payPayable(id, undefined, paidOn);
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Erro ao lançar a conta." };
   }
@@ -161,10 +175,27 @@ export async function partialPayAction(formData: FormData): Promise<void> {
   if (authError) throw new Error(authError);
   const id = String(formData.get("id") || "");
   const amount = parseDecimalInput(String(formData.get("amount") || ""));
+  const paidOn = String(formData.get("paidOn") || "").trim();
   if (!id) throw new Error("Conta inválida.");
   if (amount === null || amount <= 0) throw new Error("Informe um valor de pagamento válido.");
-  await payPayable(id, amount);
+  if (paidOn && !isIsoDate(paidOn)) throw new Error("Data de pagamento inválida.");
+  await payPayable(id, amount, paidOn || undefined);
   revalidatePath(`/financeiro/pagar/${id}`);
+  refresh();
+}
+
+/** Corrige a data de pagamento de uma conta já paga (move a saída no caixa/DRE). */
+export async function setPaymentDateAction(formData: FormData): Promise<void> {
+  const authError = await guard();
+  if (authError) throw new Error(authError);
+  const id = String(formData.get("id") || "");
+  const paidOn = String(formData.get("paidOn") || "").trim();
+  if (!id) throw new Error("Conta inválida.");
+  if (!isIsoDate(paidOn)) throw new Error("Informe uma data de pagamento válida.");
+  await setPayablePaymentDate(id, paidOn);
+  revalidatePath(`/financeiro/pagar/${id}`);
+  revalidatePath("/financeiro/caixa");
+  revalidatePath("/financeiro/caixa/dre");
   refresh();
 }
 

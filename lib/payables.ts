@@ -369,7 +369,7 @@ export async function duplicatePayable(id: string): Promise<{ id: string }> {
  * Registra pagamento. `amount` ausente = quita o restante. Pagamento parcial
  * mantém a conta pendente com paid_amount acumulado.
  */
-export async function payPayable(id: string, amount?: number): Promise<void> {
+export async function payPayable(id: string, amount?: number, paidOn?: string): Promise<void> {
   const payable = await getPayable(id);
   if (!payable) throw new Error("Conta não encontrada.");
 
@@ -380,6 +380,9 @@ export async function payPayable(id: string, amount?: number): Promise<void> {
 
   const newPaid = Math.min(Math.round((alreadyPaid + increment) * 100) / 100, total);
   const fullyPaid = newPaid >= total;
+  // Data real do pagamento (YYYY-MM-DD), quando informada — senão, o momento
+  // do clique. É ela que define o mês da despesa no caixa e no DRE.
+  const paidAtIso = paidOn ? paymentDateToIso(paidOn) : nowIso();
 
   const supabase = getSupabaseServerClient();
   const { error } = await supabase
@@ -387,7 +390,7 @@ export async function payPayable(id: string, amount?: number): Promise<void> {
     .update({
       paid_amount: newPaid,
       status: fullyPaid ? "paid" : "pending",
-      paid_at: fullyPaid ? nowIso() : payable.paid_at,
+      paid_at: fullyPaid ? paidAtIso : payable.paid_at,
       status_changed_at: nowIso(),
       updated_at: nowIso(),
     })
@@ -405,7 +408,51 @@ export async function payPayable(id: string, amount?: number): Promise<void> {
     counterpart: supplier?.name ?? null,
     sourceType: "payable",
     sourceId: payable.id,
+    occurredAt: paidAtIso,
   });
+}
+
+/** "AAAA-MM-DD" → ISO ao meio-dia (evita a data "voltar um dia" por fuso). */
+function paymentDateToIso(date: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("Data de pagamento inválida.");
+  return new Date(`${date}T12:00:00`).toISOString();
+}
+
+/**
+ * Corrige a data de pagamento de uma conta já paga — pra quando a baixa foi
+ * dada no sistema dias depois do pagamento real. Move junto a saída no caixa
+ * (só as movimentações ainda valendo; estornos ficam como estão), que é o
+ * que o DRE usa pra decidir o mês da despesa.
+ */
+export async function setPayablePaymentDate(id: string, paidOn: string): Promise<void> {
+  const paidAtIso = paymentDateToIso(paidOn);
+  const supabase = getSupabaseServerClient();
+
+  const { data: movements, error: listError } = await supabase
+    .from("cash_movements")
+    .select("id, direction, reverses_id")
+    .eq("source_type", "payable")
+    .eq("source_id", id);
+  if (listError) throw new Error(`Falha ao buscar pagamentos da conta: ${listError.message}`);
+
+  const reversed = new Set((movements ?? []).map((m) => m.reverses_id).filter(Boolean));
+  const activeIds = (movements ?? [])
+    .filter((m) => m.direction === "out" && !m.reverses_id && !reversed.has(m.id))
+    .map((m) => m.id);
+
+  if (activeIds.length > 0) {
+    const { error } = await supabase
+      .from("cash_movements")
+      .update({ occurred_at: paidAtIso })
+      .in("id", activeIds);
+    if (error) throw new Error(`Falha ao mover o pagamento no caixa: ${error.message}`);
+  }
+
+  const { error } = await supabase
+    .from("payables")
+    .update({ paid_at: paidAtIso, updated_at: nowIso() })
+    .eq("id", id);
+  if (error) throw new Error(`Falha ao atualizar data de pagamento: ${error.message}`);
 }
 
 /**
