@@ -1,7 +1,13 @@
 import "server-only";
 import { calcBillingTotal, type FinancialBillingRow, type FinancialClientRow } from "@/lib/financial";
 import { billingKindOf, type BillingKind } from "@/lib/billing-methods";
-import type { PayableRow } from "@/lib/payables";
+import { normalizeName, type CategoryRow, type PayableRow } from "@/lib/payables";
+
+// Categorias de distribuição de lucro — não são custo operacional, são o
+// dinheiro que SOBRA depois da margem saindo do caixa da empresa. Contar
+// como custo faria a margem cair artificialmente todo mês que o sócio se
+// paga, escondendo a margem operacional real.
+const MARGIN_EXCLUDED_CATEGORY_NAMES = ["Dividendos", "Folha / Pró-labore"].map(normalizeName);
 
 /**
  * Saúde do negócio: margem, MRR/potencial, churn e crescimento — métricas que
@@ -12,6 +18,7 @@ import type { PayableRow } from "@/lib/payables";
  * Definições (documentadas aqui porque não são óbvias):
  * - Margem: receita PAGA menos custo PAGO no mês (due_date da cobrança /
  *   due_date da conta) — só conta o que já se realizou, nunca o em aberto.
+ *   Dividendos e pró-labore ficam de fora do custo (ver MARGIN_EXCLUDED_CATEGORY_NAMES).
  * - MRR ("receita recorrente mensal"): por cliente ativo, soma do valor da
  *   cobrança PAGA mais recente de cada forma de cobrança (mensalidade e
  *   repasse Meta contam separado, já que são séries independentes — ver
@@ -68,8 +75,12 @@ export function computeBusinessHealth(
   clients: FinancialClientRow[],
   billings: FinancialBillingRow[],
   payables: PayableRow[],
+  categories: CategoryRow[],
   todayIso: string
 ): BusinessHealthSnapshot {
+  const marginExcludedCategoryIds = new Set(
+    categories.filter((c) => MARGIN_EXCLUDED_CATEGORY_NAMES.includes(normalizeName(c.name))).map((c) => c.id)
+  );
   // Meses observados: desde a 1ª entrada de cliente até o mês atual — garante
   // que a série de MRR/churn não "começa" tarde só porque a 1ª cobrança paga
   // demorou a existir.
@@ -123,6 +134,7 @@ export function computeBusinessHealth(
   const paidPayablesByMonth = new Map<string, number>();
   for (const p of payables) {
     if (p.status !== "paid") continue;
+    if (marginExcludedCategoryIds.has(p.category_id)) continue;
     const key = monthKey(p.due_date);
     paidPayablesByMonth.set(key, (paidPayablesByMonth.get(key) ?? 0) + p.paid_amount);
   }

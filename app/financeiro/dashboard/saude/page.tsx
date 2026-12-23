@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { listAllBillings, listFinancialClients } from "@/lib/financial";
-import { listPayables } from "@/lib/payables";
+import { listCategories, listPayables } from "@/lib/payables";
 import { computeBusinessHealth, type MonthlyHealth } from "@/lib/business-health";
 import { btnSecondary, ConfigError, PageHeader } from "@/components/financeiro/ui";
 
@@ -40,13 +40,14 @@ export default async function BusinessHealthPage() {
   let snapshot: Awaited<ReturnType<typeof computeBusinessHealth>> | null = null;
 
   try {
-    const [clients, billings, payables] = await Promise.all([
+    const [clients, billings, payables, categories] = await Promise.all([
       listFinancialClients(),
       listAllBillings(),
       listPayables().catch(() => []),
+      listCategories(true).catch(() => []),
     ]);
     const todayIso = new Date().toISOString().slice(0, 10);
-    snapshot = computeBusinessHealth(clients, billings, payables, todayIso);
+    snapshot = computeBusinessHealth(clients, billings, payables, categories, todayIso);
     months = snapshot.months.slice(-12);
   } catch (err) {
     configError = err instanceof Error ? err.message : "Erro desconhecido ao conectar ao Supabase.";

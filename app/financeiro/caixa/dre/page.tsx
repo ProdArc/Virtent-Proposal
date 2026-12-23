@@ -1,9 +1,15 @@
 import Link from "next/link";
 import { listMovements, type CashMovementRow } from "@/lib/cash";
-import { listCategories, listPayables, type CategoryRow, type PayableRow } from "@/lib/payables";
+import { listCategories, listPayables, normalizeName, type CategoryRow, type PayableRow } from "@/lib/payables";
+import { calcBillingTotal, listAllBillings, listFinancialClients, type FinancialClientRow } from "@/lib/financial";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react/dist/ssr";
 import { PageHeader } from "@/components/financeiro/ui";
 import { CategoryTag } from "@/components/financeiro/CategoryTag";
+
+// Dividendos não são despesa operacional — é distribuição de lucro, sai do
+// caixa mas não deveria derrubar a margem do DRE (ver mesmo critério em
+// lib/business-health.ts).
+const DRE_EXCLUDED_CATEGORY_NAME = normalizeName("Dividendos");
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const monthLongFmt = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" });
@@ -34,6 +40,8 @@ export default async function DrePage({
   let movements: CashMovementRow[] = [];
   let payables: PayableRow[] = [];
   let categories: CategoryRow[] = [];
+  let clients: FinancialClientRow[] = [];
+  let billings: Awaited<ReturnType<typeof listAllBillings>> = [];
   let configError: string | null = null;
 
   try {
@@ -71,13 +79,31 @@ export default async function DrePage({
     // segue com os arrays vazios
   }
 
+  // Pra simulação de fechamento (receita em aberto) — se o módulo de
+  // recebíveis não estiver disponível, a simulação simplesmente não aparece,
+  // o DRE realizado acima continua funcionando normalmente.
+  try {
+    [clients, billings] = await Promise.all([listFinancialClients(), listAllBillings()]);
+  } catch {
+    // segue com os arrays vazios
+  }
+
   const payableById = new Map(payables.map((p) => [p.id, p]));
   const categoryById = new Map(categories.map((c) => [c.id, c]));
+  const dividendCategoryIds = new Set(
+    categories.filter((c) => normalizeName(c.name) === DRE_EXCLUDED_CATEGORY_NAME).map((c) => c.id)
+  );
+  const isDividendPayable = (payableId: string | null): boolean => {
+    if (!payableId) return false;
+    const payable = payableById.get(payableId);
+    return Boolean(payable && dividendCategoryIds.has(payable.category_id));
+  };
 
   // ── Série mensal (receita/despesa/resultado) pra tabela comparativa ──
   const byMonth = new Map<string, { receita: number; despesa: number }>();
   for (const m of movements) {
     if (m.kind !== "setup" && m.kind !== "monthly" && m.kind !== "payable") continue;
+    if (m.kind === "payable" && isDividendPayable(m.source_id)) continue;
     const key = m.occurred_at.slice(0, 7);
     const entry = byMonth.get(key) ?? { receita: 0, despesa: 0 };
     const signed = m.direction === "in" ? Number(m.amount) : -Number(m.amount);
@@ -102,6 +128,7 @@ export default async function DrePage({
   const expenseByCategory = new Map<string, { name: string; color: string; total: number }>();
   for (const m of monthMovements) {
     if (m.kind !== "payable") continue;
+    if (isDividendPayable(m.source_id)) continue;
     const signed = m.direction === "out" ? Number(m.amount) : -Number(m.amount);
     const payable = m.source_id ? payableById.get(m.source_id) : undefined;
     const category = payable ? categoryById.get(payable.category_id) : undefined;
@@ -121,6 +148,22 @@ export default async function DrePage({
 
   const resultado = receitaBruta - despesasTotal;
   const margem = receitaBruta > 0 ? (resultado / receitaBruta) * 100 : null;
+
+  // ── Simulação: "e se tudo que vence este mês fosse recebido?" ──
+  // Soma o que ainda está em aberto (implantação não paga + mensalidade/Meta
+  // não paga) com vencimento no mês selecionado, sem mexer no realizado
+  // acima — é só uma projeção lado a lado, nunca substitui o DRE de verdade.
+  const clientEntryKey = (c: FinancialClientRow) => (c.setup_due_date ?? c.first_billing_date).slice(0, 7);
+  const openSetupRevenue = clients
+    .filter((c) => !c.setup_paid && clientEntryKey(c) === month)
+    .reduce((s, c) => s + Number(c.setup_value), 0);
+  const openBillingsRevenue = billings
+    .filter((b) => !b.paid && b.due_date.slice(0, 7) === month)
+    .reduce((s, b) => s + calcBillingTotal(b).revenue_value, 0);
+  const receitaEmAberto = openSetupRevenue + openBillingsRevenue;
+  const receitaSimulada = receitaBruta + receitaEmAberto;
+  const resultadoSimulado = receitaSimulada - despesasTotal;
+  const margemSimulada = receitaSimulada > 0 ? (resultadoSimulado / receitaSimulada) * 100 : null;
 
   // Aporte, devolução, saldo inicial: dinheiro que passa pelo caixa mas não é
   // resultado operacional — mostrado à parte pra não distorcer a margem.
@@ -250,6 +293,62 @@ export default async function DrePage({
             </p>
           )}
         </section>
+
+        {/* Simulação de fechamento — e se o em aberto do mês fosse recebido? */}
+        {receitaEmAberto > 0.004 && (
+          <section className="rounded-3xl border border-dashed border-hairline bg-wash p-6 sm:p-8 mb-6">
+            <div className="mb-4">
+              <h2 className="text-sm font-bold text-ink">Simulação: e se tudo em aberto fosse recebido?</h2>
+              <p className="text-xs text-secondary-ink">
+                Soma o que ainda está em aberto (a receber) com vencimento neste mês — projeção, não é
+                o resultado real.
+              </p>
+            </div>
+
+            <dl className="space-y-2.5 mb-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-xs text-secondary-ink">Receita bruta realizada</dt>
+                <dd className="text-sm tabular-nums text-ink">{currency.format(receitaBruta)}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-xs text-secondary-ink">+ Em aberto a receber no mês</dt>
+                <dd className="text-sm tabular-nums text-pending-ink">{currency.format(receitaEmAberto)}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 border-t border-hairline pt-2.5">
+                <dt className="text-xs font-bold text-ink">Receita simulada</dt>
+                <dd className="text-sm font-bold tabular-nums text-ink">{currency.format(receitaSimulada)}</dd>
+              </div>
+            </dl>
+
+            <div
+              className={`flex items-center justify-between gap-3 rounded-2xl p-4 ${
+                resultadoSimulado >= 0 ? "bg-paid-bg" : "bg-overdue-bg"
+              }`}
+            >
+              <div>
+                <p className="text-xs font-bold text-ink">Resultado simulado</p>
+                {margemSimulada !== null && (
+                  <p className="text-[11px] text-secondary-ink">
+                    Margem de {margemSimulada.toFixed(1).replace(".", ",")}%
+                  </p>
+                )}
+              </div>
+              <p
+                className={`text-xl font-extrabold tabular-nums ${
+                  resultadoSimulado >= 0 ? "text-paid-ink" : "text-overdue-ink"
+                }`}
+              >
+                {resultadoSimulado >= 0 ? "+" : "−"}
+                {currency.format(Math.abs(resultadoSimulado))}
+              </p>
+            </div>
+
+            <p className="mt-3 text-[11px] text-secondary-ink leading-relaxed">
+              Despesas continuam só as já pagas — esta simulação projeta apenas o lado da receita (o
+              que está em aberto pra receber), não o que ainda falta pagar.
+            </p>
+          </section>
+        )}
 
         {/* Últimos meses */}
         <section className="rounded-3xl bg-card shadow-card p-6 sm:p-8 mb-6">
