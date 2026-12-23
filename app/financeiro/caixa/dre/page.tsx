@@ -1,6 +1,14 @@
 import Link from "next/link";
 import { listMovements, type CashMovementRow } from "@/lib/cash";
-import { listCategories, listPayables, normalizeName, type CategoryRow, type PayableRow } from "@/lib/payables";
+import {
+  listCategories,
+  listPayables,
+  listSuppliers,
+  normalizeName,
+  type CategoryRow,
+  type PayableRow,
+  type SupplierRow,
+} from "@/lib/payables";
 import { calcBillingTotal, listAllBillings, listFinancialClients, type FinancialClientRow } from "@/lib/financial";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react/dist/ssr";
 import { PageHeader } from "@/components/financeiro/ui";
@@ -40,6 +48,7 @@ export default async function DrePage({
   let movements: CashMovementRow[] = [];
   let payables: PayableRow[] = [];
   let categories: CategoryRow[] = [];
+  let suppliers: SupplierRow[] = [];
   let clients: FinancialClientRow[] = [];
   let billings: Awaited<ReturnType<typeof listAllBillings>> = [];
   let configError: string | null = null;
@@ -71,9 +80,10 @@ export default async function DrePage({
   // Categoria de cada despesa vem do cadastro de contas a pagar — um módulo
   // indisponível não deve derrubar o DRE, só agrupa tudo em "Sem categoria".
   try {
-    [payables, categories] = await Promise.all([
+    [payables, categories, suppliers] = await Promise.all([
       listPayables(),
       listCategories(true),
+      listSuppliers(),
     ]);
   } catch {
     // segue com os arrays vazios
@@ -90,6 +100,7 @@ export default async function DrePage({
 
   const payableById = new Map(payables.map((p) => [p.id, p]));
   const categoryById = new Map(categories.map((c) => [c.id, c]));
+  const supplierById = new Map(suppliers.map((s) => [s.id, s]));
   const dividendCategoryIds = new Set(
     categories.filter((c) => normalizeName(c.name) === DRE_EXCLUDED_CATEGORY_NAME).map((c) => c.id)
   );
@@ -125,7 +136,15 @@ export default async function DrePage({
   const receitaMensalidade = signedSum(monthMovements.filter((m) => m.kind === "monthly"));
   const receitaBruta = receitaImplantacao + receitaMensalidade;
 
-  const expenseByCategory = new Map<string, { name: string; color: string; total: number }>();
+  interface ExpenseItem {
+    title: string;
+    supplier: string | null;
+    amount: number;
+  }
+  const expenseByCategory = new Map<
+    string,
+    { name: string; color: string; total: number; items: ExpenseItem[] }
+  >();
   for (const m of monthMovements) {
     if (m.kind !== "payable") continue;
     if (isDividendPayable(m.source_id)) continue;
@@ -137,12 +156,27 @@ export default async function DrePage({
       name: category?.name ?? "Sem categoria",
       color: category?.color ?? "#A1A1AA",
       total: 0,
+      items: [],
     };
     bucket.total += signed;
+    // Cada movimentação vira um item do detalhe — inclusive estorno (valor
+    // negativo), pra a soma dos itens no tooltip sempre bater com o total da
+    // categoria. Só uma movimentação sem payable de origem (não deveria
+    // acontecer pra kind "payable", mas não quebra o array se acontecer)
+    // fica sem nome de conta.
+    if (Math.abs(signed) > 0.004) {
+      const supplier = payable ? supplierById.get(payable.supplier_id) : undefined;
+      bucket.items.push({
+        title: payable?.title ?? "Conta sem cadastro",
+        supplier: supplier?.name ?? null,
+        amount: signed,
+      });
+    }
     expenseByCategory.set(key, bucket);
   }
   const expenseRows = [...expenseByCategory.values()]
     .filter((c) => Math.abs(c.total) > 0.004)
+    .map((c) => ({ ...c, items: [...c.items].sort((a, b) => b.amount - a.amount) }))
     .sort((a, b) => b.total - a.total);
   const despesasTotal = expenseRows.reduce((s, c) => s + c.total, 0);
 
@@ -239,13 +273,37 @@ export default async function DrePage({
           {expenseRows.length > 0 && (
             <dl className="space-y-2 mb-4 border-t border-hairline pt-4">
               {expenseRows.map((c) => (
-                <div key={c.name} className="flex items-center justify-between gap-3">
-                  <dt className="min-w-0">
+                <div key={c.name} className="group relative flex items-center justify-between gap-3">
+                  <dt className="min-w-0 cursor-help">
                     <CategoryTag name={c.name} color={c.color} />
                   </dt>
-                  <dd className="shrink-0 text-sm tabular-nums text-overdue-ink">
+                  <dd className="shrink-0 cursor-help text-sm tabular-nums text-overdue-ink">
                     − {currency.format(c.total)}
                   </dd>
+
+                  {/* Tooltip com as contas que compõem o total — mesmo padrão
+                      hover do resto do app (grupo + hidden/group-hover). */}
+                  {c.items.length > 0 && (
+                    <div className="pointer-events-none absolute left-0 top-full z-10 mt-1 hidden min-w-[14rem] max-w-xs rounded-lg bg-strong px-3 py-2 text-left shadow-lg group-hover:block">
+                      <p className="mb-1.5 text-[11px] font-semibold text-on-strong">{c.name}</p>
+                      <ul className="space-y-1">
+                        {c.items.map((item, i) => (
+                          <li
+                            key={i}
+                            className="flex items-baseline justify-between gap-3 text-[11px] text-on-strong-soft"
+                          >
+                            <span className="min-w-0 truncate">
+                              {item.title}
+                              {item.supplier && <span className="text-on-strong-soft/70"> · {item.supplier}</span>}
+                            </span>
+                            <span className="shrink-0 tabular-nums">
+                              {item.amount < 0 ? "+" : "−"} {currency.format(Math.abs(item.amount))}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               ))}
               <div className="flex items-baseline justify-between gap-3 border-t border-hairline pt-2.5">
