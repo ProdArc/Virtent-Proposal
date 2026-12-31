@@ -1,3 +1,5 @@
+import { CardHeader, Panel } from "./ui";
+
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 export interface CashFlowWindow {
@@ -7,64 +9,57 @@ export interface CashFlowWindow {
 }
 
 /**
- * Fluxo de caixa projetado: cruza o que entra (contas a receber) com o que sai
- * (contas a pagar) nos próximos 7 e 30 dias. É a razão de os dois módulos
- * viverem no mesmo painel — separados, nenhum dos dois responde "vai sobrar
- * ou faltar dinheiro?".
+ * Cruza o que há para receber com o que há para pagar nos próximos dias. É a
+ * razão de os dois módulos viverem no mesmo painel: separados, nenhum responde
+ * "vai sobrar ou faltar dinheiro?".
  */
 export function CashFlowPanel({ windows }: { windows: CashFlowWindow[] }) {
-  return (
-    <section className="rounded-3xl bg-card shadow-card p-6 sm:p-8">
-      <div className="mb-5">
-        <h2 className="text-sm font-bold text-ink">Fluxo de caixa projetado</h2>
-        <p className="text-xs text-secondary-ink">
-          Contas a receber em aberto menos contas a pagar em aberto, por vencimento
-        </p>
-      </div>
+  // Mesma escala nas duas janelas, para dar para comparar uma com a outra.
+  const max = Math.max(1, ...windows.flatMap((w) => [w.toReceive, w.toPay]));
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+  return (
+    <Panel className="sm:p-6">
+      <CardHeader title="Vai sobrar ou faltar?" description="Em aberto por vencimento, contando os atrasados" />
+      <div className="space-y-6">
         {windows.map((w) => {
           const balance = w.toReceive - w.toPay;
-          const positive = balance >= 0;
           return (
-            <div key={w.days} className="rounded-2xl border border-hairline p-4">
-              <p className="mb-3 text-[13px] font-medium text-muted">
-                Próximos {w.days} dias
-              </p>
-
-              <dl className="space-y-1.5 mb-3">
-                <div className="flex items-baseline justify-between gap-3">
-                  <dt className="text-xs text-secondary-ink">A receber</dt>
-                  <dd className="text-sm font-semibold tabular-nums text-paid-ink">
-                    + {currency.format(w.toReceive)}
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-3">
-                  <dt className="text-xs text-secondary-ink">A pagar</dt>
-                  <dd className="text-sm font-semibold tabular-nums text-ink">
-                    − {currency.format(w.toPay)}
-                  </dd>
-                </div>
-              </dl>
-
-              <div className="flex items-baseline justify-between gap-3 border-t border-border pt-3">
-                <span className="text-xs font-semibold text-ink">Saldo projetado</span>
-                <span
-                  className={`text-base font-bold tabular-nums ${positive ? "text-paid-ink" : "text-overdue-ink"}`}
+            <div key={w.days}>
+              <div className="mb-3 flex items-baseline justify-between gap-3">
+                <h3 className="text-[13px] font-medium text-muted">Próximos {w.days} dias</h3>
+                <p
+                  className={`text-[17px] font-semibold tracking-[-0.01em] ${balance < 0 ? "text-overdue-ink" : "text-ink"}`}
                 >
-                  {positive ? "" : "−"}
+                  {balance < 0 ? "Faltam " : "Sobram "}
                   {currency.format(Math.abs(balance))}
-                </span>
-              </div>
-              {!positive && (
-                <p className="mt-2 text-[12px] font-medium text-overdue-ink">
-                  Falta caixa nesse período — antecipe recebimentos ou renegocie vencimentos.
                 </p>
-              )}
+              </div>
+              {(
+                [
+                  ["A receber", w.toReceive, "bg-paid-solid", ""],
+                  ["A pagar", w.toPay, "bg-onboarding-solid", "−"],
+                ] as const
+              ).map(([name, value, fill, sign]) => (
+                <div key={name} className="mb-2">
+                  <div className="mb-1 flex justify-between gap-3 text-xs">
+                    <span className="text-secondary-ink">{name}</span>
+                    <span className="tabular-nums text-ink">
+                      {value > 0 && sign}
+                      {currency.format(value)}
+                    </span>
+                  </div>
+                  <div aria-hidden="true" className="h-2 rounded-full bg-track">
+                    {value > 0 && (
+                      <div className={`h-2 min-w-1 rounded-full ${fill}`} style={{ width: `${(value / max) * 100}%` }} />
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           );
         })}
       </div>
-    </section>
+      <p className="mt-4 text-xs text-secondary-ink">Não inclui o dinheiro que já está no caixa.</p>
+    </Panel>
   );
 }

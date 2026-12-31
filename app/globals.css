@@ -112,6 +112,10 @@
   --color-pending-solid: #B45309;
   --color-overdue-solid: #B91C1C;
   --color-onboarding-solid: #1D4ED8;
+
+  /* Séries dos gráficos: par validado para daltonismo no claro e no escuro. */
+  --color-series-1: #2F6AEB;
+  --color-series-2: #0E9384;
 }
 
 :root {
@@ -500,6 +504,8 @@ body {
     --color-onboarding-ink: #68B0FF;
     --color-meta-ink: #B599FF;
     --color-neutral-ink: #B8B8BE;
+    --color-series-1: #4F8BF5;
+    --color-series-2: #17A398;
     --tone-bg: 15%;
 
     --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05);
@@ -531,6 +537,11 @@ body:has(.fin-app[data-theme="dark"]) {
   body:has(.fin-app[data-theme="auto"]) {
     background: #08090A;
   }
+}
+
+/* Barra listrada = valor previsto; cheia = mês que já chegou (UI_UX.md §4). */
+.fin-hatch {
+  mask-image: repeating-linear-gradient(135deg, #000 0 3px, rgba(0, 0, 0, 0.35) 3px 6px);
 }
 
 /* Ícone do botão de tema: lua no claro, sol no escuro. */

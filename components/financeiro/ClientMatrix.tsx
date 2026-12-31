@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { FinancialBillingRow, FinancialClientRow } from "@/lib/financial";
 import { calcBillingTotal } from "@/lib/financial";
-import { billingState, STATE_LABEL, type BillingState, type ClientStatus } from "@/lib/financeiro-status";
+import { billingState, STATE_LABEL, worstState, type BillingState, type ClientStatus } from "@/lib/financeiro-status";
 import { BILLING_KIND_LABEL, billingKindOf } from "@/lib/billing-methods";
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -12,13 +12,10 @@ const pctFmt = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 
 const CELL: Record<BillingState, string> = {
   paid: "bg-paid-bg text-paid-ink",
-  overdue: "bg-overdue-bg text-overdue-ink font-semibold",
-  pending: "bg-pending-bg text-pending-ink font-semibold",
+  overdue: "bg-overdue-bg text-overdue-ink font-medium",
+  pending: "bg-pending-bg text-pending-ink font-medium",
   future: "bg-neutral-bg text-neutral-ink",
 };
-
-// Mês com mensalidade + repasse Meta: vale o estado que mais pede ação.
-const PRIORITY: BillingState[] = ["overdue", "pending", "future", "paid"];
 
 export interface MatrixRow {
   client: FinancialClientRow;
@@ -92,8 +89,7 @@ export function ClientMatrix({
                       </td>
                     );
                   }
-                  const states = cell.map((b) => billingState(b, today));
-                  const worst = PRIORITY.find((s) => states.includes(s)) ?? "paid";
+                  const worst = worstState(cell, today);
                   const total = cell.reduce((sum, b) => sum + calcBillingTotal(b).total_value, 0);
                   const tip = cell
                     .map(
@@ -107,14 +103,14 @@ export function ClientMatrix({
                         href={`/financeiro/${client.id}?ref=${m}`}
                         title={tip}
                         aria-label={`${client.name}, ${m}: ${STATE_LABEL[worst]}, ${currency.format(total)}`}
-                        className={`block min-w-[3.75rem] rounded-xl px-2 py-1.5 text-xs tabular-nums transition-transform hover:scale-105 ${CELL[worst]}`}
+                        className={`block min-w-[3.75rem] rounded-xl px-2 py-1.5 text-xs tabular-nums transition-opacity hover:opacity-75 ${CELL[worst]}`}
                       >
                         {compact.format(total)}
                       </Link>
                     </td>
                   );
                 })}
-                <td className="border-t border-hairline px-4 py-1.5 text-right text-[13px] font-bold tabular-nums">
+                <td className="border-t border-hairline px-4 py-1.5 text-right text-[13px] font-semibold tabular-nums">
                   <span className={status.openTotal > 0 ? "text-ink" : "text-subtle"}>
                     {status.openTotal > 0 ? compact.format(status.openTotal) : "—"}
                   </span>
@@ -137,12 +133,12 @@ export function ClientMatrix({
                 return (
                   <td
                     key={m}
-                    className="border-t border-hairline px-1 py-2.5 text-center text-xs font-bold tabular-nums text-ink"
+                    className="border-t border-hairline px-1 py-2.5 text-center text-xs font-semibold tabular-nums text-ink"
                   >
                     {total > 0 ? compact.format(total) : "—"}
                     {growth !== null && (
                       <span
-                        className={`mt-0.5 block text-[10px] font-semibold tabular-nums ${
+                        className={`mt-0.5 block text-[12px] font-semibold tabular-nums ${
                           growth > 0 ? "text-paid-ink" : growth < 0 ? "text-overdue-ink" : "text-subtle"
                         }`}
                       >
@@ -153,7 +149,7 @@ export function ClientMatrix({
                   </td>
                 );
               })}
-              <td className="border-t border-hairline px-4 py-2.5 text-right text-[13px] font-bold tabular-nums text-ink">
+              <td className="border-t border-hairline px-4 py-2.5 text-right text-[13px] font-semibold tabular-nums text-ink">
                 {compact.format(rows.reduce((s, { status }) => s + status.openTotal, 0))}
               </td>
             </tr>
@@ -165,7 +161,7 @@ export function ClientMatrix({
         {(["paid", "pending", "overdue", "future"] as BillingState[]).map((s) => (
           <span key={s} className="inline-flex items-center gap-1.5 text-[12px] text-secondary-ink">
             <span aria-hidden="true" className={`h-3 w-3 rounded ${CELL[s].split(" ").slice(0, 2).join(" ")}`} />
-            {s === "pending" ? "Em aberto" : s === "overdue" ? "Atrasada / vencendo" : s === "future" ? "A vencer" : "Paga"}
+            {STATE_LABEL[s]}
           </span>
         ))}
       </div>

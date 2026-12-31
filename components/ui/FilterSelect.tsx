@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import { filterFieldClass } from "@/components/financeiro/ui";
 
 /**
  * Select que navega sozinho ao trocar de valor — filtro server-side via query
@@ -15,7 +16,8 @@ export function FilterSelect({
   basePath,
 }: {
   name: string;
-  label?: string;
+  /** Nome do filtro para leitor de tela. */
+  label: string;
   defaultValue: string;
   options: { value: string; label: string }[];
   basePath: string;
@@ -23,9 +25,12 @@ export function FilterSelect({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const select = (
+  return (
     <select
+      // "Limpar filtros" muda a URL por fora: a chave refaz o campo com o valor novo.
+      key={defaultValue}
       name={name}
+      aria-label={label}
       defaultValue={defaultValue}
       onChange={(e) => {
         const params = new URLSearchParams(searchParams.toString());
@@ -35,9 +40,9 @@ export function FilterSelect({
           params.delete(name);
         }
         const query = params.toString();
-        router.push(query ? `${basePath}?${query}` : basePath);
+        router.push(query ? `${basePath}?${query}` : basePath, { scroll: false });
       }}
-      className="w-full rounded-2xl border-0 bg-control px-4 py-2.5 text-sm font-medium text-ink shadow-bevel-in focus:outline-none focus:ring-2 focus:ring-brand/30"
+      className={filterFieldClass}
     >
       {options.map((opt) => (
         <option key={opt.value} value={opt.value}>
@@ -45,14 +50,5 @@ export function FilterSelect({
         </option>
       ))}
     </select>
-  );
-
-  if (!label) return select;
-
-  return (
-    <label className="block">
-      <span className="mb-1.5 block px-1 text-xs font-medium text-secondary-ink">{label}</span>
-      {select}
-    </label>
   );
 }

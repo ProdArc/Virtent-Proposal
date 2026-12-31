@@ -156,7 +156,13 @@ export function SidePanel({
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-2" onInput={() => setDirty(true)}>
+      <div
+        className="min-h-0 flex-1 overflow-y-auto px-5 py-2"
+        // Um painel aberto dentro deste cuida do que foi digitado nele.
+        onInput={(e) => {
+          if ((e.target as Element).closest("dialog") === e.currentTarget.closest("dialog")) setDirty(true);
+        }}
+      >
         {slot(children)}
       </div>
 

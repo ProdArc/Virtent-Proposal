@@ -11,7 +11,7 @@ export function AvatarPicker({
   hasAvatar: boolean;
 }) {
   return (
-    <form action={action} encType="multipart/form-data" className="flex items-center">
+    <form action={action} className="flex items-center">
       <label className={`${btnGhost} h-8 cursor-pointer px-0 text-xs`}>
         <input
           type="file"

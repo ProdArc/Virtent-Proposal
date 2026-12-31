@@ -61,3 +61,14 @@ export function displayPhone(value: string | null): string {
   const len = onlyDigits(value).length;
   return len === 10 || len === 11 ? formatPhone(value) : value;
 }
+
+/**
+ * "Cartão de TODOS - Amparo" → unidade "Amparo", marca "Cartão de TODOS". Quase
+ * todo cliente começa igual: o que distingue um do outro é a unidade.
+ */
+export function splitClientName(name: string): { unit: string; brand: string } {
+  const cut = name.indexOf(" - ");
+  return cut < 0
+    ? { unit: name, brand: "" }
+    : { unit: name.slice(cut + 3).trim(), brand: name.slice(0, cut).trim() };
+}

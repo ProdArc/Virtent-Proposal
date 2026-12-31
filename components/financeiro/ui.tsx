@@ -26,7 +26,7 @@ export const inputClass =
 
 /** Busca e seletores das barras de filtro. */
 export const filterFieldClass =
-  "w-full rounded-lg border-0 bg-control px-3 text-sm text-ink shadow-bevel-in placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-brand/30";
+  "w-full rounded-lg border-0 bg-control px-3 text-ellipsis text-sm text-ink shadow-bevel-in placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-brand/30";
 
 /** Rótulo em cima do campo. */
 export const labelClass = "mb-1.5 block text-[13px] font-medium text-muted";
@@ -294,5 +294,33 @@ export function ConfigError({ message }: { message: string }) {
       <h1 className="mb-2 text-lg font-bold text-ink">Não foi possível conectar ao banco</h1>
       <p className="text-sm leading-relaxed text-secondary-ink">{message}</p>
     </div>
+  );
+}
+
+/** Segmentado em que cada opção é um endereço (abas, modo de exibição). */
+export function SegmentedLinks({
+  label,
+  options,
+}: {
+  label: string;
+  options: { href: string; label: string; active: boolean; icon?: Icon }[];
+}) {
+  return (
+    <nav aria-label={label} className="inline-flex shrink-0 rounded-[10px] bg-raised p-[3px] shadow-bevel-in">
+      {options.map((o) => (
+        <Link
+          key={o.label}
+          href={o.href}
+          scroll={false}
+          aria-current={o.active ? "page" : undefined}
+          className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[7px] px-3 text-[13px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 pointer-coarse:h-10 ${
+            o.active ? "bg-selected text-ink shadow-bevel-selected" : "text-muted hover:text-ink"
+          }`}
+        >
+          {o.icon && <o.icon size={15} aria-hidden="true" />}
+          {o.label}
+        </Link>
+      ))}
+    </nav>
   );
 }

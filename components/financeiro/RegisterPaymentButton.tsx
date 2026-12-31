@@ -30,6 +30,7 @@ export function RegisterPaymentButton({
   dueLabel,
   warning,
   variant = "primary",
+  label = "Registrar recebimento",
 }: {
   clientId: string;
   clientName: string;
@@ -41,10 +42,11 @@ export function RegisterPaymentButton({
   dueLabel: string;
   warning?: string;
   variant?: "primary" | "secondary";
+  label?: string;
 }) {
   return (
     <FormPanel
-      button="Registrar recebimento"
+      button={label}
       buttonClass={variant === "primary" ? btnPrimary : btnSecondary}
       title="Registrar recebimento"
       description={clientName}

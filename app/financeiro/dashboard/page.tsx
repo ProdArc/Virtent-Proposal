@@ -7,41 +7,108 @@ import {
   type FinancialBillingRow,
   type FinancialClientRow,
 } from "@/lib/financial";
-import { btnSecondary, ConfigError, HeroCard, PageHeader } from "@/components/financeiro/ui";
+import { CardHeader, ConfigError, HeroCard, PageHeader, Panel } from "@/components/financeiro/ui";
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import { CashFlowPanel, type CashFlowWindow } from "@/components/financeiro/CashFlowPanel";
+import { ChartLegend, ChartTable, MonthBars } from "@/components/financeiro/MonthBars";
 import { listPayables } from "@/lib/payables";
 import { remainingAmount } from "@/lib/payables-status";
 import { daysUntil } from "@/lib/financeiro-status";
 import { localToday } from "@/lib/dates";
-
-// Paleta das séries validada com scripts/validate_palette.js (skill dataviz):
-// ΔE 27.6 visão normal / 9.2 CVD no par adjacente. O contraste do verde fica
-// em 2.74:1 (abaixo de 3:1), então as barras SEMPRE levam rótulo visível +
-// tabela de dados — é o alívio exigido pelo validador.
-const SERIES_SETUP = "#1baf7a";
-const SERIES_MONTHLY = "#eb6834";
-
-const PLOT_HEIGHT_PX = 190;
-const BAR_MAX_PX = 165;
+import { splitClientName } from "@/lib/format";
+import { DashboardTabs } from "./DashboardTabs";
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-const compactCurrency = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
+const pctFmt = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 0 });
 const monthShortFmt = new Intl.DateTimeFormat("pt-BR", { month: "short", year: "2-digit" });
 const monthLongFmt = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" });
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const orDash = (v: number) => (v > 0 ? currency.format(v) : "—");
+
+const PATH = "/financeiro/dashboard";
+const TOP_CLIENTS = 10;
 
 const STATUS_OPTIONS = [
-  { value: "", label: "Tudo (cobrado)" },
-  { value: "paid", label: "Somente pago (recebido)" },
-  { value: "open", label: "Somente em aberto" },
-  { value: "overdue", label: "Somente atrasado" },
+  { value: "", label: "Faturado" },
+  { value: "paid", label: "Recebido" },
+  { value: "open", label: "Em aberto" },
+  { value: "overdue", label: "Vencido" },
 ];
+
+/** Linhas de faturamento com a barra de participação embaixo do nome. */
+function RevenueTable({
+  what,
+  rows,
+  max,
+  showMeta,
+  hideHead = false,
+}: {
+  what: string;
+  rows: {
+    key: string;
+    name: string;
+    detail: string;
+    href?: string;
+    setup: number;
+    monthly: number;
+    total: number;
+    passThrough: number;
+  }[];
+  max: number;
+  showMeta: boolean;
+  hideHead?: boolean;
+}) {
+  return (
+    <table className="w-full table-fixed border-separate border-spacing-0 text-[13px]">
+      <thead className={hideHead ? "sr-only" : ""}>
+        <tr className="text-left text-[12px] text-muted">
+          <th className="px-3 py-2 font-medium">{what}</th>
+          <th className="hidden w-32 px-3 py-2 text-right font-medium md:table-cell">Implantação</th>
+          <th className="hidden w-32 px-3 py-2 text-right font-medium md:table-cell">Mensalidades</th>
+          {showMeta && <th className="hidden w-32 px-3 py-2 text-right font-medium lg:table-cell">Repasse Meta</th>}
+          <th className="w-32 px-3 py-2 text-right font-medium">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.key} className="[&>td]:transition-colors hover:[&>td]:bg-surface">
+            <td className="rounded-l-lg px-3 py-2">
+              <span className="flex items-baseline gap-2">
+                {r.href ? (
+                  <Link
+                    href={r.href}
+                    className="truncate font-medium text-ink hover:text-brand-ink hover:underline"
+                  >
+                    {r.name}
+                  </Link>
+                ) : (
+                  <span className="truncate font-medium text-ink">{r.name}</span>
+                )}
+                <span className="truncate text-xs text-secondary-ink">{r.detail}</span>
+              </span>
+              <span aria-hidden="true" className="mt-1.5 flex h-1 max-w-md gap-0.5">
+                {r.monthly > 0 && (
+                  <span className="rounded-full bg-series-1" style={{ width: `${(r.monthly / max) * 100}%` }} />
+                )}
+                {r.setup > 0 && (
+                  <span className="rounded-full bg-series-2" style={{ width: `${(r.setup / max) * 100}%` }} />
+                )}
+              </span>
+            </td>
+            <td className="hidden px-3 text-right tabular-nums text-muted md:table-cell">{orDash(r.setup)}</td>
+            <td className="hidden px-3 text-right tabular-nums text-muted md:table-cell">{orDash(r.monthly)}</td>
+            {showMeta && (
+              <td className="hidden px-3 text-right tabular-nums text-muted lg:table-cell">{orDash(r.passThrough)}</td>
+            )}
+            <td className="rounded-r-lg px-3 text-right font-medium tabular-nums text-ink">
+              {currency.format(r.total)}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 
 /**
  * Data em que o cliente entrou: o vencimento da implantação, que é quando a
@@ -95,19 +162,7 @@ export default async function DashboardPage({
   const availableMonths = [...monthSet].sort((a, b) => b.localeCompare(a));
   const activeMonth = month && monthSet.has(month) ? month : "";
 
-  const MONTH_OPTIONS = [
-    { value: "", label: "Todo o período" },
-    ...availableMonths.map((m) => ({ value: m, label: monthLabel(m, monthLongFmt) })),
-  ];
-  const CLIENT_OPTIONS = [
-    { value: "", label: "Todos os clientes" },
-    ...clients.map((c) => ({ value: c.id, label: c.name })),
-  ];
   const segmentSuggestions = distinctSegments(clients);
-  const SEGMENT_OPTIONS = [
-    { value: "", label: "Todos os segmentos" },
-    ...segmentSuggestions.map((s) => ({ value: s, label: s })),
-  ];
 
   /** Aplica o filtro de status a um item cobrado (implantação ou mensalidade). */
   function matchesStatus(paid: boolean, dueDate: string): boolean {
@@ -243,7 +298,6 @@ export default async function DashboardPage({
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, v]) => ({ key, ...v, total: v.setup + v.monthly }))
     .filter((m) => m.total > 0);
-  const maxMonthTotal = Math.max(1, ...months.map((m) => m.total));
 
   // Fluxo de caixa: cruza recebíveis e contas a pagar em aberto por janela de
   // vencimento. Falha silenciosa se o módulo de pagar ainda não foi instalado
@@ -269,544 +323,244 @@ export default async function DashboardPage({
     cashFlow = null;
   }
 
-  const scopeLabel = activeMonth ? monthLabel(activeMonth, monthLongFmt) : "todo o período";
-  const statusLabel =
-    STATUS_OPTIONS.find((o) => o.value === activeStatus)?.label.toLowerCase() ?? "";
+  const thisMonth = monthKey(todayIso);
+  const scopeLabel = activeMonth ? `em ${monthLongFmt.format(new Date(`${activeMonth}-01T00:00:00`))}` : "em todo o período";
+  const statusLabel = { paid: "Recebido", open: "Em aberto", overdue: "Vencido" }[activeStatus] ?? "Faturado";
+  // Só faz sentido avisar quando o total mistura os dois: meses já gerados à frente.
+  const forecastTotal = activeMonth
+    ? 0
+    : months.filter((m) => m.key > thisMonth).reduce((s, m) => s + m.total, 0);
+  const hasFilter = Boolean(activeMonth || activeStatus || activeClient || activeSegment);
+
+  const monthHref = (key: string) => {
+    const params = new URLSearchParams();
+    if (key !== activeMonth) params.set("month", key);
+    if (activeClient) params.set("client", activeClient);
+    if (activeSegment) params.set("segment", activeSegment);
+    if (activeStatus) params.set("status", activeStatus);
+    const query = params.toString();
+    return query ? `${PATH}?${query}` : PATH;
+  };
+
+  const clientTable = clientRows.map((r) => {
+    const { unit, brand } = splitClientName(r.name);
+    return { ...r, key: r.id, name: unit, detail: brand, href: `/financeiro/${r.id}` };
+  });
+  const maxClient = Math.max(1, ...clientRows.map((r) => r.total));
+  const showMeta = passThroughTotal > 0;
 
   return (
     <>
       <PageHeader
         title="Dashboard"
-        subtitle="Faturamento por mês e por cliente"
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-[10px] bg-raised p-[3px] shadow-bevel-in">
-              <span className="inline-flex h-7 items-center rounded-[7px] bg-selected px-3 text-[13px] font-medium text-ink shadow-bevel-selected pointer-coarse:h-10">
-                Faturamento
-              </span>
-              <Link
-                href="/financeiro/dashboard/saude"
-                className="inline-flex h-7 items-center rounded-[7px] px-3 text-[13px] text-muted pointer-coarse:h-10 transition-colors hover:text-ink"
-              >
-                Saúde do negócio
-              </Link>
-            </div>
-            <Link href="/financeiro" className={btnSecondary}>
-              Ver clientes
-            </Link>
-          </div>
-        }
+        subtitle="Quanto foi faturado, por mês e por cliente"
+        actions={<DashboardTabs active="faturamento" />}
       />
 
-      <HeroCard
-        label="Total faturado"
-        value={currency.format(grandTotal)}
-        hint={
-          <>
-            <strong className="font-semibold text-muted">{statusLabel}</strong> de{" "}
-            <strong className="font-semibold text-muted">{scopeLabel}</strong>
-            {passThroughTotal > 0 && (
-              <>
-                {" · "}+ {currency.format(passThroughTotal)} de repasse Meta (fora do faturamento)
-              </>
-            )}
-          </>
-        }
-      />
-
-      <div
-        className={`mb-3 mt-4 grid grid-cols-1 gap-3 rounded-3xl bg-card p-4 shadow-card sm:grid-cols-2 ${segmentSuggestions.length > 0 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
-      >
+      <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
         <FilterSelect
           name="month"
           label="Mês de referência"
           defaultValue={activeMonth}
-          options={MONTH_OPTIONS}
-          basePath="/financeiro/dashboard"
+          options={[
+            { value: "", label: "Todo o período" },
+            ...availableMonths.map((m) => ({ value: m, label: monthLabel(m, monthLongFmt) })),
+          ]}
+          basePath={PATH}
+        />
+        <FilterSelect
+          name="status"
+          label="Situação"
+          defaultValue={activeStatus}
+          options={STATUS_OPTIONS}
+          basePath={PATH}
         />
         <FilterSelect
           name="client"
           label="Cliente"
           defaultValue={activeClient}
-          options={CLIENT_OPTIONS}
-          basePath="/financeiro/dashboard"
+          options={[
+            { value: "", label: "Todos os clientes" },
+            ...clients.map((c) => ({ value: c.id, label: c.name })),
+          ]}
+          basePath={PATH}
         />
         {segmentSuggestions.length > 0 && (
           <FilterSelect
             name="segment"
             label="Segmento"
             defaultValue={activeSegment}
-            options={SEGMENT_OPTIONS}
-            basePath="/financeiro/dashboard"
+            options={[
+              { value: "", label: "Todos os segmentos" },
+              ...segmentSuggestions.map((s) => ({ value: s, label: s })),
+            ]}
+            basePath={PATH}
           />
         )}
-        <FilterSelect
-          name="status"
-          label="Status"
-          defaultValue={activeStatus}
-          options={STATUS_OPTIONS}
-          basePath="/financeiro/dashboard"
-        />
-      </div>
-      <p className="mb-5 px-1 text-xs text-subtle">
-        A implantação entra no mês do seu vencimento; a mensalidade, no mês da referência.
-      </p>
-
-      {/* Índices macro */}
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="min-w-0 rounded-3xl bg-card p-4 shadow-card">
-          <p className="mb-1 text-xs font-medium text-secondary-ink">
-            {activeMonth ? "Clientes que entraram" : "Clientes"}
-          </p>
-          <p className="text-xl font-extrabold tracking-tight text-ink tabular-nums">
-            {enteredClients.length}
-          </p>
-          <p className="text-[12px] text-subtle">
-            {activeMonth ? monthLabel(activeMonth, monthShortFmt) : "no total"}
-          </p>
-        </div>
-        <div className="min-w-0 rounded-3xl bg-card p-4 shadow-card">
-          <p className="mb-1 text-xs font-medium text-secondary-ink">
-            <span
-              className="mr-1.5 inline-block h-2 w-2 rounded-sm align-middle"
-              style={{ backgroundColor: SERIES_SETUP }}
-            />
-            Implantação
-          </p>
-          <p className="text-xl font-extrabold tracking-tight text-ink tabular-nums">
-            {currency.format(setupTotal)}
-          </p>
-        </div>
-        <div className="col-span-2 min-w-0 rounded-3xl bg-card p-4 shadow-card sm:col-span-1">
-          <p className="mb-1 text-xs font-medium text-secondary-ink">
-            <span
-              className="mr-1.5 inline-block h-2 w-2 rounded-sm align-middle"
-              style={{ backgroundColor: SERIES_MONTHLY }}
-            />
-            Mensalidades
-          </p>
-          <p className="text-xl font-extrabold tracking-tight text-ink tabular-nums">
-            {currency.format(monthlyTotal)}
-          </p>
-          <p className="text-[12px] text-subtle">
-            inclui {currency.format(commissionTotal)} de comissão
-            {metaFeeTotal > 0 && <> e {currency.format(metaFeeTotal)} de adicional por disparo</>}
-          </p>
-        </div>
       </div>
 
-        {cashFlow && (
-          <div className="mb-6">
-            <CashFlowPanel windows={cashFlow} />
-          </div>
-        )}
-
-        {/* Evolução mensal */}
-        <section className="rounded-3xl bg-card shadow-card p-6 sm:p-8 mb-6">
-          <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
-            <div>
-              <h2 className="text-sm font-bold text-ink">Faturamento por mês</h2>
-              <p className="text-xs text-subtle">
-                Todos os meses{activeMonth ? " — o mês filtrado aparece destacado" : ""}
-              </p>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: SERIES_SETUP }} />
-                <span className="text-xs text-muted">Implantação</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span
-                  className="h-2.5 w-2.5 rounded-sm"
-                  style={{ backgroundColor: SERIES_MONTHLY }}
-                />
-                <span className="text-xs text-muted">Mensalidades</span>
-              </div>
-            </div>
-          </div>
-
-          {months.length === 0 ? (
-            <p className="text-sm text-secondary-ink">Nenhum faturamento no filtro selecionado.</p>
-          ) : (
-            <>
-              {/* pt-20/px-12 dão folga pro tooltip caber dentro da área rolável. */}
-              <div className="overflow-x-auto">
-                <div className="flex items-end gap-3 min-w-max pt-20 px-12">
-                  {months.map((m) => {
-                    const barTotal = Math.max((m.total / maxMonthTotal) * BAR_MAX_PX, 3);
-                    const setupPx = m.total > 0 ? (m.setup / m.total) * barTotal : 0;
-                    const monthlyPx = barTotal - setupPx;
-                    const dimmed = activeMonth !== "" && m.key !== activeMonth;
-                    return (
-                      <div
-                        key={m.key}
-                        className={`group relative flex w-16 flex-col items-center transition-opacity ${dimmed ? "opacity-35" : ""}`}
-                      >
-                        <div
-                          className="flex w-full flex-col justify-end"
-                          style={{ height: PLOT_HEIGHT_PX }}
-                        >
-                          <span className="mb-1 text-center text-[10px] font-semibold text-muted tabular-nums">
-                            {compactCurrency.format(m.total)}
-                          </span>
-                          {monthlyPx > 0.5 && (
-                            <div
-                              className="w-full rounded-t"
-                              style={{
-                                backgroundColor: SERIES_MONTHLY,
-                                height: monthlyPx,
-                                marginBottom: setupPx > 0.5 ? 2 : 0,
-                              }}
-                            />
-                          )}
-                          {setupPx > 0.5 && (
-                            <div
-                              className={monthlyPx > 0.5 ? "w-full" : "w-full rounded-t"}
-                              style={{ backgroundColor: SERIES_SETUP, height: setupPx }}
-                            />
-                          )}
-                        </div>
-
-                        <p
-                          className={`mt-2 text-[10px] whitespace-nowrap ${m.key === activeMonth ? "font-bold text-ink" : "text-secondary-ink"}`}
-                        >
-                          {monthLabel(m.key, monthShortFmt)}
-                        </p>
-
-                        <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-strong px-3 py-2 text-left shadow-lg group-hover:block">
-                          <p className="text-[12px] font-semibold text-on-strong mb-1">
-                            {monthLabel(m.key, monthLongFmt)}
-                          </p>
-                          <p className="text-[12px] text-on-strong-soft tabular-nums">
-                            Implantação: {currency.format(m.setup)}
-                          </p>
-                          <p className="text-[12px] text-on-strong-soft tabular-nums">
-                            Mensalidades: {currency.format(m.monthly)}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <details className="group mt-5">
-                <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-semibold text-brand-ink hover:text-brand-ink-hover transition-colors">
-                  <svg
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    className="h-4 w-4 shrink-0 text-subtle transition-transform duration-200 group-open:rotate-90"
-                  >
-                    <path
-                      d="M7 4l6 6-6 6"
-                      stroke="currentColor"
-                      strokeWidth="1.75"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                  Ver dados em tabela
-                </summary>
-                <div className="mt-3 overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-border">
-                        <th className="py-2 pr-4 text-left text-[12px] font-semibold text-muted">
-                          Mês
-                        </th>
-                        <th className="py-2 px-4 text-right text-[12px] font-semibold text-muted">
-                          Implantação
-                        </th>
-                        <th className="py-2 px-4 text-right text-[12px] font-semibold text-muted">
-                          Mensalidades
-                        </th>
-                        <th className="py-2 pl-4 text-right text-[12px] font-semibold text-muted">
-                          Total
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {months.map((m) => (
-                        <tr key={m.key} className="border-b border-neutral-bg last:border-b-0">
-                          <td className="py-2 pr-4 text-ink">
-                            {monthLabel(m.key, monthLongFmt)}
-                          </td>
-                          <td className="py-2 px-4 text-right text-muted tabular-nums">
-                            {currency.format(m.setup)}
-                          </td>
-                          <td className="py-2 px-4 text-right text-muted tabular-nums">
-                            {currency.format(m.monthly)}
-                          </td>
-                          <td className="py-2 pl-4 text-right font-semibold text-ink tabular-nums">
-                            {currency.format(m.total)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </details>
-            </>
-          )}
-        </section>
-
-        {/* Faturamento por segmento */}
-        {segmentSuggestions.length > 0 && (
-          <section className="rounded-3xl bg-card shadow-card p-6 sm:p-8 mb-6">
-            <div className="mb-5">
-              <h2 className="text-sm font-bold text-ink">Faturamento por segmento</h2>
-              <p className="text-xs text-subtle">
-                {scopeLabel === "todo o período" ? "Todo o período" : scopeLabel} · mesmo recorte
-                acima, agrupado por segmento
-              </p>
-            </div>
-
-            {segmentRows.length === 0 ? (
-              <p className="text-sm text-secondary-ink">Nenhum faturamento no filtro selecionado.</p>
-            ) : (
-              <>
-                <ul className="divide-y divide-hairline md:hidden">
-                  {segmentRows.map((r) => (
-                    <li key={r.segment} className="flex items-start justify-between gap-3 py-3.5">
-                      <span className="min-w-0">
-                        <span className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink">
-                          {r.segment}
-                        </span>
-                        <span className="mt-0.5 block text-xs text-secondary-ink">
-                          {r.clientCount} cliente{r.clientCount === 1 ? "" : "s"}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-right">
-                        <span className="block text-[15px] font-bold tabular-nums text-ink">
-                          {currency.format(r.total)}
-                        </span>
-                        {r.passThrough > 0 && (
-                          <span className="block text-[12px] text-subtle tabular-nums">
-                            + {currency.format(r.passThrough)} Meta
-                          </span>
-                        )}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="hidden overflow-x-auto md:block">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-border">
-                        <th className="py-2 pr-4 text-left text-[12px] font-semibold text-muted">
-                          Segmento
-                        </th>
-                        <th className="py-2 px-4 text-right text-[12px] font-semibold text-muted">
-                          Clientes
-                        </th>
-                        <th className="py-2 px-4 text-right text-[12px] font-semibold text-muted">
-                          Implantação
-                        </th>
-                        <th className="py-2 px-4 text-right text-[12px] font-semibold text-muted">
-                          Mensalidades
-                        </th>
-                        <th className="py-2 pl-4 text-right text-[12px] font-semibold text-muted">
-                          Total
-                        </th>
-                        {passThroughTotal > 0 && (
-                          <th className="py-2 pl-4 text-right text-[12px] font-semibold text-subtle">
-                            Repasse Meta
-                          </th>
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {segmentRows.map((r) => (
-                        <tr
-                          key={r.segment}
-                          className="border-b border-neutral-bg last:border-b-0"
-                        >
-                          <td className="py-2.5 pr-4 font-medium text-ink">{r.segment}</td>
-                          <td className="py-2.5 px-4 text-right text-muted tabular-nums">
-                            {r.clientCount}
-                          </td>
-                          <td className="py-2.5 px-4 text-right text-muted tabular-nums">
-                            {r.setup > 0 ? currency.format(r.setup) : "—"}
-                          </td>
-                          <td className="py-2.5 px-4 text-right text-muted tabular-nums">
-                            {r.monthly > 0 ? currency.format(r.monthly) : "—"}
-                          </td>
-                          <td className="py-2.5 pl-4 text-right font-semibold text-ink tabular-nums">
-                            {currency.format(r.total)}
-                          </td>
-                          {passThroughTotal > 0 && (
-                            <td className="py-2.5 pl-4 text-right text-subtle tabular-nums">
-                              {r.passThrough > 0 ? currency.format(r.passThrough) : "—"}
-                            </td>
-                          )}
-                        </tr>
-                      ))}
-                    </tbody>
-                    <tfoot>
-                      <tr className="border-t-2 border-border">
-                        <td className="py-2.5 pr-4 text-[12px] font-semibold text-muted">Total</td>
-                        <td className="py-2.5 px-4 text-right font-semibold text-ink tabular-nums">
-                          {clientRows.length}
-                        </td>
-                        <td className="py-2.5 px-4 text-right font-semibold text-ink tabular-nums">
-                          {currency.format(setupTotal)}
-                        </td>
-                        <td className="py-2.5 px-4 text-right font-semibold text-ink tabular-nums">
-                          {currency.format(monthlyTotal)}
-                        </td>
-                        <td className="py-2.5 pl-4 text-right font-extrabold text-ink tabular-nums">
-                          {currency.format(grandTotal)}
-                        </td>
-                        {passThroughTotal > 0 && (
-                          <td className="py-2.5 pl-4 text-right font-semibold text-subtle tabular-nums">
-                            {currency.format(passThroughTotal)}
-                          </td>
-                        )}
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-              </>
+      <HeroCard
+        label={`${statusLabel} ${scopeLabel}`}
+        value={currency.format(grandTotal)}
+        hint={
+          <>
+            {forecastTotal > 0 && <>Inclui {currency.format(forecastTotal)} de meses que ainda vão chegar. </>}
+            {showMeta && <>Fora deste total: {currency.format(passThroughTotal)} de custo da Meta, só repassado. </>}
+            {hasFilter && (
+              <Link href={PATH} className="font-medium text-brand-ink hover:text-brand-ink-hover">
+                Limpar filtros
+              </Link>
             )}
-          </section>
+          </>
+        }
+      >
+        {grandTotal > 0 && (
+          <>
+            <div aria-hidden="true" className="mb-4 flex h-2 gap-0.5 overflow-hidden rounded-full">
+              {monthlyTotal > 0 && <span className="min-w-1 bg-series-1" style={{ flexGrow: monthlyTotal, flexBasis: 0 }} />}
+              {setupTotal > 0 && <span className="min-w-1 bg-series-2" style={{ flexGrow: setupTotal, flexBasis: 0 }} />}
+            </div>
+            <div className="flex flex-wrap gap-x-10 gap-y-3">
+              {(
+                [
+                  ["Mensalidades", monthlyTotal, "bg-series-1"],
+                  ["Implantação", setupTotal, "bg-series-2"],
+                ] as const
+              ).map(([name, value, fill]) => (
+                <div key={name}>
+                  <p className="flex items-center gap-2 text-xs text-muted">
+                    <span aria-hidden="true" className={`h-2 w-2 rounded-full ${fill}`} />
+                    {name} · {pctFmt.format(value / grandTotal)}
+                  </p>
+                  <p className="mt-1 text-[15px] font-semibold tabular-nums text-ink">{currency.format(value)}</p>
+                  {fill === "bg-series-1" && commissionTotal + metaFeeTotal > 0 && (
+                    <p className="text-xs text-secondary-ink">
+                      {[
+                        commissionTotal > 0 && `${currency.format(commissionTotal)} de comissão`,
+                        metaFeeTotal > 0 && `${currency.format(metaFeeTotal)} de adicional por disparo`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  )}
+                </div>
+              ))}
+              <div>
+                <p className="text-xs text-muted">Clientes que entraram</p>
+                <p className="mt-1 text-[15px] font-semibold tabular-nums text-ink">{enteredClients.length}</p>
+              </div>
+            </div>
+          </>
         )}
+      </HeroCard>
 
-        {/* Faturamento por cliente */}
-        <section className="rounded-3xl bg-card shadow-card p-6 sm:p-8">
-          <div className="mb-5">
-            <h2 className="text-sm font-bold text-ink">Faturamento por cliente</h2>
-            <p className="text-xs text-subtle">
-              {scopeLabel === "todo o período" ? "Todo o período" : scopeLabel} · implantação e
-              mensalidades separadas
-            </p>
-          </div>
-
-          {clientRows.length === 0 ? (
-            <p className="text-sm text-secondary-ink">Nenhum faturamento no filtro selecionado.</p>
+      <div className={`mt-4 grid gap-4 ${cashFlow ? "xl:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
+        <Panel className="min-w-0 sm:p-6">
+          <CardHeader
+            title="Faturamento por mês"
+            description="Clique em um mês para filtrar a página"
+            aside={
+              <ChartLegend
+                items={[
+                  { name: "Mensalidades", fill: "bg-series-1" },
+                  { name: "Implantação", fill: "bg-series-2" },
+                  ...(months.some((m) => m.key > thisMonth)
+                    ? [{ name: "Previsto", fill: "bg-ink/60", hatch: true }]
+                    : []),
+                ]}
+              />
+            }
+          />
+          {months.length === 0 ? (
+            <p className="py-10 text-center text-[13px] text-secondary-ink">Nenhum faturamento com esses filtros.</p>
           ) : (
             <>
-            <ul className="divide-y divide-hairline md:hidden">
-              {clientRows.map((r) => (
-                <li key={r.id}>
-                  <Link
-                    href={`/financeiro/${r.id}`}
-                    className="flex items-start justify-between gap-3 py-3.5"
-                  >
-                    <span className="min-w-0">
-                      <span className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink">
-                        {r.name}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-secondary-ink">
-                        {[
-                          r.setup > 0 && `Implantação ${currency.format(r.setup)}`,
-                          r.monthly > 0 && `Mensalidade ${currency.format(r.monthly)}`,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-right">
-                      <span className="block text-[15px] font-bold tabular-nums text-ink">
-                        {currency.format(r.total)}
-                      </span>
-                      {r.passThrough > 0 && (
-                        <span className="block text-[12px] text-subtle tabular-nums">
-                          + {currency.format(r.passThrough)} Meta
-                        </span>
-                      )}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-              <li className="flex items-center justify-between gap-3 py-3.5">
-                <span className="text-xs font-semibold text-secondary-ink">
-                  Total ({clientRows.length} cliente{clientRows.length === 1 ? "" : "s"})
-                </span>
-                <span className="text-base font-extrabold tabular-nums text-ink">
-                  {currency.format(grandTotal)}
-                </span>
-              </li>
-            </ul>
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border">
-                    <th className="py-2 pr-4 text-left text-[12px] font-semibold text-muted">
-                      Cliente
-                    </th>
-                    <th className="py-2 px-4 text-right text-[12px] font-semibold text-muted">
-                      Implantação
-                    </th>
-                    <th className="py-2 px-4 text-right text-[12px] font-semibold text-muted">
-                      Mensalidades
-                    </th>
-                    <th className="py-2 pl-4 text-right text-[12px] font-semibold text-muted">
-                      Total
-                    </th>
-                    {passThroughTotal > 0 && (
-                      <th className="py-2 pl-4 text-right text-[12px] font-semibold text-subtle">
-                        Repasse Meta
-                      </th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {clientRows.map((r) => (
-                    <tr
-                      key={r.id}
-                      className="border-b border-neutral-bg last:border-b-0 hover:bg-surface transition-colors"
-                    >
-                      <td className="py-2.5 pr-4">
-                        <Link
-                          href={`/financeiro/${r.id}`}
-                          className="text-ink hover:text-brand-ink font-medium transition-colors"
-                        >
-                          {r.name}
-                        </Link>
-                      </td>
-                      <td className="py-2.5 px-4 text-right text-muted tabular-nums">
-                        {r.setup > 0 ? currency.format(r.setup) : "—"}
-                      </td>
-                      <td className="py-2.5 px-4 text-right text-muted tabular-nums">
-                        {r.monthly > 0 ? currency.format(r.monthly) : "—"}
-                      </td>
-                      <td className="py-2.5 pl-4 text-right font-semibold text-ink tabular-nums">
-                        {currency.format(r.total)}
-                      </td>
-                      {passThroughTotal > 0 && (
-                        <td className="py-2.5 pl-4 text-right text-subtle tabular-nums">
-                          {r.passThrough > 0 ? currency.format(r.passThrough) : "—"}
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t-2 border-border">
-                    <td className="py-2.5 pr-4 text-[12px] font-semibold text-muted">
-                      Total ({clientRows.length} cliente{clientRows.length === 1 ? "" : "s"})
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-semibold text-ink tabular-nums">
-                      {currency.format(setupTotal)}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-semibold text-ink tabular-nums">
-                      {currency.format(monthlyTotal)}
-                    </td>
-                    <td className="py-2.5 pl-4 text-right font-extrabold text-ink tabular-nums">
-                      {currency.format(grandTotal)}
-                    </td>
-                    {passThroughTotal > 0 && (
-                      <td className="py-2.5 pl-4 text-right font-semibold text-subtle tabular-nums">
-                        {currency.format(passThroughTotal)}
-                      </td>
-                    )}
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
+              <MonthBars
+                label="Faturamento por mês, em reais"
+                height={230}
+                months={months.map((m) => ({
+                  key: m.key,
+                  label: monthLabel(m.key, monthShortFmt).replace(" de ", " "),
+                  title: monthLabel(m.key, monthLongFmt),
+                  segments: [
+                    { name: "Mensalidades", value: m.monthly, fill: "bg-series-1" },
+                    { name: "Implantação", value: m.setup, fill: "bg-series-2" },
+                  ],
+                  tip: [
+                    ["Total", currency.format(m.total)],
+                    ["Mensalidades", currency.format(m.monthly)],
+                    ["Implantação", currency.format(m.setup)],
+                  ],
+                  forecast: m.key > thisMonth,
+                  dimmed: activeMonth !== "" && m.key !== activeMonth,
+                  href: monthHref(m.key),
+                }))}
+              />
+              <ChartTable
+                head={["Mês", "Mensalidades", "Implantação", "Total"]}
+                rows={months.toReversed().map((m) => ({
+                  key: m.key,
+                  cells: [
+                    monthLabel(m.key, monthLongFmt) + (m.key > thisMonth ? " (previsto)" : ""),
+                    currency.format(m.monthly),
+                    currency.format(m.setup),
+                    currency.format(m.total),
+                  ],
+                }))}
+              />
             </>
           )}
-        </section>
+          <p className="mt-4 text-xs text-secondary-ink">
+            A implantação entra no mês em que vence, e a mensalidade, no mês de referência.
+          </p>
+        </Panel>
+        {cashFlow && <CashFlowPanel windows={cashFlow} />}
+      </div>
+
+      {clientRows.length > 0 && (
+        <>
+          {segmentSuggestions.length > 0 && !activeSegment && !activeClient && (
+            <Panel padded={false} className="mt-4 p-1.5 sm:p-3">
+              <h2 className="px-3 pb-1 pt-2.5 text-[15px] font-semibold tracking-[-0.01em] text-ink">Por segmento</h2>
+              <RevenueTable
+                what="Segmento"
+                rows={segmentRows.map((r) => ({
+                  ...r,
+                  key: r.segment,
+                  name: r.segment,
+                  detail: `${r.clientCount} ${r.clientCount === 1 ? "cliente" : "clientes"}`,
+                }))}
+                max={Math.max(1, ...segmentRows.map((r) => r.total))}
+                showMeta={showMeta}
+              />
+            </Panel>
+          )}
+
+          <Panel padded={false} className="mt-4 p-1.5 sm:p-3">
+            <h2 className="flex flex-wrap items-baseline gap-x-2 px-3 pb-1 pt-2.5 text-[15px] font-semibold tracking-[-0.01em] text-ink">
+              Por cliente
+              <span className="text-xs font-normal tracking-normal text-secondary-ink">
+                {clientRows.length} {clientRows.length === 1 ? "cliente" : "clientes"} · {currency.format(grandTotal)}
+              </span>
+            </h2>
+            <RevenueTable what="Cliente" rows={clientTable.slice(0, TOP_CLIENTS)} max={maxClient} showMeta={showMeta} />
+            {clientTable.length > TOP_CLIENTS && (
+              <details className="group">
+                <summary className="w-fit cursor-pointer list-none px-3 py-2.5 text-[13px] font-medium text-brand-ink hover:text-brand-ink-hover group-open:hidden">
+                  Ver os outros {clientTable.length - TOP_CLIENTS} clientes
+                </summary>
+                <RevenueTable
+                  what="Cliente"
+                  rows={clientTable.slice(TOP_CLIENTS)}
+                  max={maxClient}
+                  showMeta={showMeta}
+                  hideHead
+                />
+              </details>
+            )}
+          </Panel>
+        </>
+      )}
     </>
   );
 }
