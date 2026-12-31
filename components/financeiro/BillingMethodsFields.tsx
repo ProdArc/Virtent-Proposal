@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
+import { inputClass, labelClass } from "./ui";
 
 export interface BillingMethodsDefaults {
   billFixed: boolean;
@@ -22,12 +23,10 @@ export interface BillingMethodsDefaults {
 export function BillingMethodsFields({
   defaults,
   metaDateHint,
-  inputClassName,
 }: {
   defaults: BillingMethodsDefaults;
   /** Explica de onde vem a data sugerida do 1º repasse (muda entre cadastro e edição). */
   metaDateHint: string;
-  inputClassName: string;
 }) {
   const [fixed, setFixed] = useState(defaults.billFixed);
   const [commission, setCommission] = useState(defaults.billCommission);
@@ -36,35 +35,45 @@ export function BillingMethodsFields({
   const none = !fixed && !commission && !meta;
 
   return (
-    <fieldset className="sm:col-span-2">
-      <legend className="block text-xs font-semibold text-muted mb-1.5">Formas de cobrança</legend>
-      <p className="text-[12px] text-subtle mb-2.5">
-        Marque todas que valem pra este cliente. Fixo e % saem no mesmo boleto; o repasse Meta sai num
-        boleto separado.
+    <fieldset>
+      <legend className={labelClass}>Formas de cobrança</legend>
+      <p className="mb-2.5 text-xs text-secondary-ink">
+        Marque todas que valem para este cliente. A mensalidade e o percentual saem no mesmo boleto; o repasse
+        Meta sai em outro.
       </p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <MethodTile
+      <div className="space-y-2">
+        <Method
           name="billFixed"
           checked={fixed}
           onChange={setFixed}
           title="Mensalidade fixa"
-          description="Valor fixo todo mês."
+          description="O mesmo valor todo mês."
         >
-          <label className="block text-[12px] font-semibold text-muted mb-1">Valor</label>
-          <CurrencyInput name="monthlyValue" required={fixed} defaultValue={defaults.monthlyValue} />
-        </MethodTile>
+          <label htmlFor="cobranca-valor" className={labelClass}>
+            Valor
+          </label>
+          <CurrencyInput
+            id="cobranca-valor"
+            name="monthlyValue"
+            required={fixed}
+            defaultValue={defaults.monthlyValue}
+          />
+        </Method>
 
-        <MethodTile
+        <Method
           name="billCommission"
           checked={commission}
           onChange={setCommission}
-          title="% sobre arrecadação"
-          description="Percentual do que a unidade arrecadou no mês."
+          title="Percentual da arrecadação"
+          description="Uma parte do que a unidade arrecadou no mês."
         >
-          <label className="block text-[12px] font-semibold text-muted mb-1">Percentual</label>
-          <div className="flex items-center rounded-lg border border-border bg-card focus-within:ring-2 focus-within:ring-brand/30 focus-within:border-brand">
+          <label htmlFor="cobranca-percentual" className={labelClass}>
+            Percentual
+          </label>
+          <div className={AFFIX}>
             <input
+              id="cobranca-percentual"
               name="commissionPct"
               type="number"
               step="0.1"
@@ -72,54 +81,62 @@ export function BillingMethodsFields({
               max={100}
               required={commission}
               defaultValue={defaults.commissionPct || 5}
-              className="w-full min-w-0 bg-transparent pl-3 py-2 text-sm text-ink focus:outline-none"
+              className={`${AFFIX_INPUT} pl-3`}
             />
-            <span className="pr-3 text-sm text-subtle select-none">%</span>
+            <span className="select-none pr-3 text-sm text-secondary-ink">%</span>
           </div>
-        </MethodTile>
+        </Method>
 
-        <MethodTile
+        <Method
           name="billMeta"
           checked={meta}
           onChange={setMeta}
           title="Repasse Meta"
-          description="Custo da Meta no nosso cartão + adicional por contato disparado (não conta mensagem na janela de atendimento)."
+          description="O custo da Meta pago no nosso cartão, mais um adicional por contato disparado. Mensagem na janela de atendimento não conta."
         >
-          <label className="block text-[12px] font-semibold text-muted mb-1">
+          <label htmlFor="cobranca-disparo" className={labelClass}>
             Adicional por disparo
           </label>
-          <div className="flex items-center rounded-lg border border-border bg-card focus-within:ring-2 focus-within:ring-brand/30 focus-within:border-brand mb-2.5">
-            <span className="pl-3 text-sm text-subtle select-none">R$</span>
+          <div className={AFFIX}>
+            <span className="select-none pl-3 text-sm text-secondary-ink">R$</span>
             <input
+              id="cobranca-disparo"
               name="metaFeePerDispatch"
               type="text"
               inputMode="decimal"
               required={meta}
               defaultValue={String(defaults.metaFeePerDispatch || 0.005).replace(".", ",")}
-              className="w-full min-w-0 bg-transparent px-2 py-2 text-sm text-ink focus:outline-none"
+              className={`${AFFIX_INPUT} px-2`}
             />
           </div>
-          <label className="block text-[12px] font-semibold text-muted mb-1">
+          <label htmlFor="cobranca-repasse" className={`${labelClass} mt-3`}>
             1º vencimento do repasse
           </label>
           <input
+            id="cobranca-repasse"
             name="metaFirstBillingDate"
             type="date"
             defaultValue={defaults.metaFirstBillingDate ?? ""}
-            className={inputClassName}
+            className={inputClass}
           />
-          <p className="text-[12px] text-subtle mt-1">{metaDateHint}</p>
-        </MethodTile>
+          <p className="mt-1 text-xs text-secondary-ink">{metaDateHint}</p>
+        </Method>
       </div>
 
       {none && (
-        <p className="mt-2 text-[12px] text-pending-ink">Marque ao menos uma forma de cobrança.</p>
+        <p role="alert" className="mt-2 text-xs font-medium text-pending-ink">
+          Marque ao menos uma forma de cobrança.
+        </p>
       )}
     </fieldset>
   );
 }
 
-function MethodTile({
+const AFFIX =
+  "flex items-center rounded-lg border border-border bg-card focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/25";
+const AFFIX_INPUT = "-my-px w-full min-w-0 bg-transparent text-sm text-ink focus:outline-none";
+
+function Method({
   name,
   checked,
   onChange,
@@ -135,10 +152,8 @@ function MethodTile({
   children: ReactNode;
 }) {
   return (
-    <div
-      className={`rounded-xl border p-3 transition-colors ${checked ? "border-brand/40 bg-brand-light" : "border-border bg-card"}`}
-    >
-      <label className="flex cursor-pointer items-start gap-2.5">
+    <div className="rounded-2xl bg-surface p-4 sm:flex sm:items-start sm:justify-between sm:gap-6">
+      <label className="flex min-w-0 cursor-pointer items-start gap-2.5">
         <input
           type="checkbox"
           name={name}
@@ -147,12 +162,12 @@ function MethodTile({
           className="mt-0.5 h-4 w-4 shrink-0"
         />
         <span>
-          <span className="block text-sm font-semibold text-ink">{title}</span>
-          <span className="block text-[12px] leading-snug text-secondary-ink">{description}</span>
+          <span className="block text-sm font-medium text-ink">{title}</span>
+          <span className="block text-xs text-secondary-ink">{description}</span>
         </span>
       </label>
       {/* Escondido, não removido: o valor continua indo no form. */}
-      <div className={checked ? "mt-3" : "hidden"}>{children}</div>
+      <div className={checked ? "mt-3 sm:mt-0 sm:w-48 sm:shrink-0" : "hidden"}>{children}</div>
     </div>
   );
 }

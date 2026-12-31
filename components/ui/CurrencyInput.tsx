@@ -54,7 +54,7 @@ export function CurrencyInput({
         placeholder="0,00"
         value={display}
         onChange={(e) => setDisplay(formatFromDigits(e.target.value))}
-        className="w-full min-w-0 bg-transparent pl-1.5 pr-3 py-2.5 text-sm text-ink placeholder:text-subtle focus:outline-none"
+        className="w-full min-w-0 bg-transparent pl-1.5 pr-3 py-2.5 in-[.fin-app]:-my-px in-[.fin-app]:py-0 text-sm text-ink placeholder:text-subtle focus:outline-none"
       />
     </div>
   );

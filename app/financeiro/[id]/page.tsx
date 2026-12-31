@@ -20,7 +20,8 @@ import { ConfirmButton } from "./ConfirmButton";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { SendEmailButton } from "@/components/ui/SendEmailButton";
-import { btnSecondary, PageHeader } from "@/components/financeiro/ui";
+import { btnSecondary, labelClass, PageHeader } from "@/components/financeiro/ui";
+import { MetaEntryForm } from "@/components/financeiro/MetaEntryForm";
 import { RegisterPaymentButton } from "@/components/financeiro/RegisterPaymentButton";
 import { missingValueWarning, paymentLabel } from "@/lib/financeiro-status";
 import { formatCnpj } from "@/lib/cnpj";
@@ -50,7 +51,6 @@ import {
 } from "./actions";
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-const intFmt = new Intl.NumberFormat("pt-BR");
 const monthYearFmt = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" });
 const dateFmt = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("pt-BR");
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -161,7 +161,7 @@ export default async function FinanceiroClientPage({
   const hasMetaBillings = billings.some((b) => billingKindOf(b) === "meta");
 
   function billingCard(b: FinancialBillingRow) {
-    const { commission_value, meta_fee_value, pass_through_value, total_value } = calcBillingTotal(b);
+    const { commission_value, total_value } = calcBillingTotal(b);
     const isMeta = billingKindOf(b) === "meta";
     // Valor arrecadado só importa pra quem cobra % — em cliente de valor fixo vira ruído.
     const showRevenue = Number(b.commission_pct) > 0 || Number(b.revenue_amount) > 0;
@@ -239,61 +239,29 @@ export default async function FinanceiroClientPage({
           )}
           <div className="mb-4 mt-5 flex flex-wrap items-end gap-3">
             {isMeta ? (
-              <>
-                <form action={updateBillingMetaAction} className="flex flex-wrap items-end gap-2">
-                  <input type="hidden" name="billingId" value={b.id} />
-                  <input type="hidden" name="clientId" value={client.id} />
-                  <div>
-                    <label className="block text-[12px] font-semibold text-muted mb-1">
-                      Contatos disparados
-                    </label>
-                    <input
-                      name="metaDispatches"
-                      type="text"
-                      inputMode="numeric"
-                      defaultValue={b.meta_dispatches ? intFmt.format(b.meta_dispatches) : ""}
-                      placeholder="Ex: 100.000"
-                      className="w-36 rounded-lg border border-border bg-card px-3 py-2 text-sm text-ink placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[12px] font-semibold text-muted mb-1">
-                      Custo Meta no mês
-                    </label>
-                    <CurrencyInput name="metaCost" defaultValue={b.meta_cost} className="w-36" />
-                  </div>
-                  <SubmitButton
-                    pendingLabel="Salvando..."
-                    className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
-                  >
-                    Salvar
-                  </SubmitButton>
-                </form>
-
-                <div className="text-xs text-secondary-ink ml-auto text-right">
-                  <p>
-                    Custo Meta {currency.format(pass_through_value)} · {intFmt.format(b.meta_dispatches)}{" "}
-                    disparos × {formatFee(b.meta_fee_per_dispatch)} = {currency.format(meta_fee_value)}
-                  </p>
-                  <p className="font-semibold text-ink tabular-nums">
-                    Total a cobrar: {currency.format(total_value)}
-                  </p>
-                </div>
-              </>
+              <MetaEntryForm
+                billingId={b.id}
+                clientId={client.id}
+                cycle={cycleLabel(b.due_date).toLowerCase()}
+                dispatches={Number(b.meta_dispatches ?? 0)}
+                cost={Number(b.meta_cost ?? 0)}
+                fee={Number(b.meta_fee_per_dispatch)}
+                action={updateBillingMetaAction}
+              />
             ) : (
               <>
                 <form action={updateBillingMonthlyValueAction} className="flex items-end gap-2">
                   <input type="hidden" name="billingId" value={b.id} />
                   <input type="hidden" name="clientId" value={client.id} />
                   <div>
-                    <label className="block text-[12px] font-semibold text-muted mb-1">
+                    <label className={labelClass}>
                       Mensalidade deste ciclo
                     </label>
                     <CurrencyInput name="monthlyValue" defaultValue={b.monthly_value} className="w-36" />
                   </div>
                   <SubmitButton
                     pendingLabel="Salvando..."
-                    className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
+                    className={btnSecondary}
                   >
                     Salvar
                   </SubmitButton>
@@ -304,14 +272,14 @@ export default async function FinanceiroClientPage({
                     <input type="hidden" name="billingId" value={b.id} />
                     <input type="hidden" name="clientId" value={client.id} />
                     <div>
-                      <label className="block text-[12px] font-semibold text-muted mb-1">
+                      <label className={labelClass}>
                         Valor arrecadado
                       </label>
                       <CurrencyInput name="revenueAmount" defaultValue={b.revenue_amount} className="w-36" />
                     </div>
                     <SubmitButton
                       pendingLabel="Salvando..."
-                      className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
+                      className={btnSecondary}
                     >
                       Salvar
                     </SubmitButton>
@@ -440,7 +408,7 @@ export default async function FinanceiroClientPage({
                 <input type="hidden" name="billingId" value={b.id} />
                 <input type="hidden" name="clientId" value={client.id} />
                 <div className="flex-1">
-                  <label className="block text-[12px] font-semibold text-muted mb-1">
+                  <label className={labelClass}>
                     Link de cobrança PIX
                   </label>
                   <input
@@ -773,7 +741,7 @@ export default async function FinanceiroClientPage({
               <form action={updateSetupPixLinkAction} className="flex items-end gap-2">
                 <input type="hidden" name="clientId" value={client.id} />
                 <div className="flex-1">
-                  <label className="block text-[12px] font-semibold text-muted mb-1">
+                  <label className={labelClass}>
                     Link de cobrança PIX
                   </label>
                   <input
@@ -825,7 +793,7 @@ export default async function FinanceiroClientPage({
                 <input type="hidden" name="clientId" value={client.id} />
                 <button
                   type="submit"
-                  className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
+                  className={btnSecondary}
                 >
                   Gerar {cycleLabel(nextCycleDate)}
                 </button>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Megaphone, Plus, ProhibitInset, Rows, SquaresFour } from "@phosphor-icons/react/dist/ssr";
+import { Megaphone, ProhibitInset, Rows, SquaresFour } from "@phosphor-icons/react/dist/ssr";
 import {
   distinctSegments,
   listAllBillings,
@@ -31,10 +31,10 @@ import { ClientBoard, type BoardGroup, type BoardRow } from "@/components/financ
 import { ClientMatrix } from "@/components/financeiro/ClientMatrix";
 import { ClientPreview } from "@/components/financeiro/ClientPreview";
 import { OpenAging } from "@/components/financeiro/OpenAging";
+import { NewClientButton } from "./novo/NewClientButton";
 import { SearchInput } from "@/components/financeiro/SearchInput";
 import {
   btnGhost,
-  btnPrimary,
   btnSecondary,
   ConfigError,
   EmptyState,
@@ -265,10 +265,7 @@ export default async function FinanceiroPage({
         title="A receber"
         subtitle={plural(activeCount, "cliente ativo", "clientes ativos")}
         actions={
-          <Link href="/financeiro/novo" className={btnPrimary}>
-            <Plus size={15} weight="bold" aria-hidden="true" />
-            Novo cliente
-          </Link>
+          <NewClientButton segmentSuggestions={segments} />
         }
       />
 
@@ -277,10 +274,7 @@ export default async function FinanceiroPage({
           title="Nenhum cliente cadastrado"
           description="Cadastre o primeiro cliente para começar a acompanhar as cobranças."
           action={
-            <Link href="/financeiro/novo" className={btnPrimary}>
-              <Plus size={15} weight="bold" aria-hidden="true" />
-              Novo cliente
-            </Link>
+            <NewClientButton segmentSuggestions={segments} />
           }
         />
       ) : (

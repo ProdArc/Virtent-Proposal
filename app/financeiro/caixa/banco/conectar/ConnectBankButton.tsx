@@ -1,8 +1,14 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
-import { PluggyConnect } from "react-pluggy-connect";
-import { createConnectTokenAction, saveConnectionAction } from "./actions";
+import { Plus } from "@phosphor-icons/react";
+import { toast } from "@/components/financeiro/Toast";
+import { btnPrimary } from "@/components/financeiro/ui";
+import { createConnectTokenAction, saveConnectionAction, type ConnectResult } from "./actions";
+
+// A biblioteca usa `window` ao ser carregada: no servidor, derrubava a página.
+const PluggyConnect = dynamic(() => import("react-pluggy-connect").then((m) => m.PluggyConnect), { ssr: false });
 
 // Conector "MeuPluggy" (meu.pluggy.ai) — id fixo no catálogo da Pluggy,
 // confirmado via GET /connectors?name=MeuPluggy. É o plano gratuito: conecta
@@ -21,36 +27,26 @@ export function ConnectBankButton() {
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   async function startConnect() {
-    setError(null);
     setLoading(true);
-    const result = await createConnectTokenAction();
+    const result = await createConnectTokenAction().catch((): ConnectResult => ({
+      error: "Não foi possível abrir a conexão. Tente de novo.",
+    }));
     setLoading(false);
     if (result.error) {
-      setError(result.error);
+      toast(result.error, "error");
       return;
     }
     setToken(result.token ?? null);
   }
 
   return (
-    <div className="flex flex-col items-start gap-2">
-      <button
-        type="button"
-        onClick={startConnect}
-        disabled={loading || saving}
-        className="inline-flex h-[30px] pointer-coarse:h-11 items-center justify-center gap-2 rounded-lg bg-brand px-3 text-[13px] font-medium text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {loading ? "Abrindo..." : saving ? "Salvando conta..." : "Conectar via Meu Pluggy (grátis)"}
+    <>
+      <button type="button" onClick={startConnect} disabled={loading || saving} className={btnPrimary}>
+        <Plus size={15} weight="bold" aria-hidden="true" />
+        {loading ? "Abrindo..." : saving ? "Salvando conta..." : "Conectar conta"}
       </button>
-
-      {error && (
-        <p className="rounded-lg border border-overdue-line bg-overdue-bg px-3 py-2 text-xs text-overdue-ink">
-          {error}
-        </p>
-      )}
 
       {token && (
         <PluggyConnect
@@ -61,16 +57,16 @@ export function ConnectBankButton() {
             setSaving(true);
             const result = await saveConnectionAction(item.id);
             setSaving(false);
-            if (result.error) setError(result.error);
+            if (result.error) toast(result.error, "error");
             else window.location.reload();
           }}
           onError={({ message }) => {
             setToken(null);
-            setError(message);
+            toast(message, "error");
           }}
           onClose={() => setToken(null)}
         />
       )}
-    </div>
+    </>
   );
 }

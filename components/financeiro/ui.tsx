@@ -200,20 +200,28 @@ function detectBank(name: string): { label: string; src: string } | null {
   return null;
 }
 
+/** Logo do banco reconhecido pelo nome da conta; sem ele, o ícone genérico. */
+export function BankLogo({ name }: { name: string }) {
+  const bank = detectBank(name);
+  return (
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-hairline">
+      {bank ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={bank.src} alt="" className="h-5 w-5 object-contain" />
+      ) : (
+        <Bank size={18} weight="fill" className="text-brand" aria-hidden="true" />
+      )}
+    </span>
+  );
+}
+
 /** Cartão de saldo de uma conta bancária conectada via Open Finance, com o logo do banco quando reconhecido. */
 export function BankBalanceCard({ name, value, error }: { name: string; value?: string; error?: string }) {
   const bank = detectBank(name);
   return (
     <div className="rounded-2xl border border-hairline bg-card p-4">
       <div className="flex items-center gap-2.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-hairline">
-          {bank ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={bank.src} alt="" className="h-5 w-5 object-contain" />
-          ) : (
-            <Bank size={18} weight="fill" className="text-brand-ink" aria-hidden="true" />
-          )}
-        </span>
+        <BankLogo name={name} />
         <p className="truncate text-sm font-bold leading-tight text-ink">{bank?.label ?? name}</p>
       </div>
       {error ? (

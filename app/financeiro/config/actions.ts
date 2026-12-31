@@ -4,27 +4,33 @@ import { revalidatePath } from "next/cache";
 import { getSessionUser, requireSession } from "@/lib/auth";
 import { removeAvatar, uploadAvatar } from "@/lib/profile";
 
-export async function uploadAvatarAction(formData: FormData): Promise<void> {
-  const authError = await requireSession();
-  if (authError) throw new Error(authError);
-
-  const username = await getSessionUser();
-  if (!username) throw new Error("Não autorizado.");
-
-  const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) throw new Error("Selecione uma foto.");
-
-  await uploadAvatar(username, file);
-  revalidatePath("/financeiro/config");
+export interface AvatarResult {
+  error?: string;
 }
 
-export async function removeAvatarAction(): Promise<void> {
+async function changeAvatar(change: (username: string) => Promise<void>): Promise<AvatarResult> {
   const authError = await requireSession();
-  if (authError) throw new Error(authError);
+  if (authError) return { error: authError };
 
   const username = await getSessionUser();
-  if (!username) throw new Error("Não autorizado.");
+  if (!username) return { error: "Não autorizado." };
 
-  await removeAvatar(username);
-  revalidatePath("/financeiro/config");
+  try {
+    await change(username);
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Não foi possível salvar a foto." };
+  }
+  // A foto também aparece no cabeçalho do celular, que é do layout.
+  revalidatePath("/financeiro", "layout");
+  return {};
+}
+
+export async function uploadAvatarAction(formData: FormData): Promise<AvatarResult> {
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Selecione uma foto." };
+  return changeAvatar((username) => uploadAvatar(username, file));
+}
+
+export async function removeAvatarAction(): Promise<AvatarResult> {
+  return changeAvatar(removeAvatar);
 }

@@ -1,15 +1,16 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
 import { createFinancialClient, parseBillingMethodsForm, parseDecimalInput } from "@/lib/financial";
 
 export interface NewFinancialClientState {
   error?: string;
+  /** Cliente recém-criado: quem chamou leva para a ficha dele. */
+  id?: string;
 }
 
 export async function createFinancialClientAction(
-  _prevState: NewFinancialClientState,
   formData: FormData
 ): Promise<NewFinancialClientState> {
   const authError = await requireSession();
@@ -66,5 +67,6 @@ export async function createFinancialClientAction(
     return { error: err instanceof Error ? err.message : "Erro desconhecido ao criar cliente." };
   }
 
-  redirect(`/financeiro/${clientId}`);
+  revalidatePath("/financeiro");
+  return { id: clientId };
 }

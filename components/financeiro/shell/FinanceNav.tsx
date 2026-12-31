@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import {
   ChartLineUp,
   HandCoins,
+  Gear,
   Megaphone,
   Receipt,
   Wallet,
@@ -24,9 +25,11 @@ const ITEMS: { key: NavKey; label: string; href: string; icon: Icon }[] = [
 
 /**
  * Qual item do menu a rota atual pertence. Tudo que não é pagar/caixa/meta/
- * dashboard (lista de clientes, ficha do cliente, cadastro) é "A receber".
+ * dashboard (lista de clientes, ficha do cliente) é "A receber". Configurações
+ * não é de nenhum: tem o próprio atalho no pé do menu.
  */
-function activeKey(pathname: string): NavKey {
+function activeKey(pathname: string): NavKey | null {
+  if (pathname.startsWith("/financeiro/config")) return null;
   if (pathname.startsWith("/financeiro/pagar")) return "pagar";
   if (pathname.startsWith("/financeiro/caixa")) return "caixa";
   if (pathname.startsWith("/financeiro/meta")) return "meta";
@@ -56,6 +59,23 @@ export function FinanceSidebarNav() {
         );
       })}
     </nav>
+  );
+}
+
+/** Atalho de Configurações no pé do menu lateral. */
+export function FinanceSettingsLink() {
+  const isActive = usePathname().startsWith("/financeiro/config");
+  return (
+    <Link
+      href="/financeiro/config"
+      aria-current={isActive ? "page" : undefined}
+      className={`flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13.5px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+        isActive ? "bg-track text-ink" : "text-muted hover:bg-track/60 hover:text-ink"
+      }`}
+    >
+      <Gear size={18} weight={isActive ? "fill" : "regular"} aria-hidden="true" />
+      Configurações
+    </Link>
   );
 }
 
@@ -92,7 +112,7 @@ export function FinanceBottomNav() {
       className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-3xl bg-card/95 p-1.5 shadow-float ring-1 ring-hairline backdrop-blur lg:hidden"
     >
       <ul ref={listRef} className="relative grid grid-cols-5 gap-1">
-        {pill && (
+        {pill && active && (
           <span
             aria-hidden="true"
             style={{

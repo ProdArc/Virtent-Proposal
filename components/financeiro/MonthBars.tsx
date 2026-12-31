@@ -132,11 +132,19 @@ export function ChartLegend({ items }: { items: { name: string; fill: string; ha
 }
 
 /** Os números do gráfico em texto. A primeira coluna é o nome da linha. */
-export function ChartTable({ head, rows }: { head: string[]; rows: { key: string; cells: string[] }[] }) {
+export function ChartTable({
+  head,
+  rows,
+  label = "Ver em tabela",
+}: {
+  head: string[];
+  rows: { key: string; cells: string[] }[];
+  label?: string;
+}) {
   return (
     <details className="mt-4">
       <summary className="w-fit cursor-pointer list-none text-[13px] font-medium text-brand-ink hover:text-brand-ink-hover">
-        Ver em tabela
+        {label}
       </summary>
       <div className="mt-2 overflow-x-auto">
         <table className="w-full border-separate border-spacing-0 whitespace-nowrap text-[13px]">

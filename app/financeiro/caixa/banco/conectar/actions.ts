@@ -54,11 +54,16 @@ export async function removeConnectionAction(formData: FormData): Promise<void> 
   revalidatePath("/financeiro/caixa/banco/conectar");
 }
 
-export async function syncNowAction(): Promise<void> {
+export async function syncNowAction(): Promise<SaveResult> {
   const authError = await requireSession();
-  if (authError) throw new Error(authError);
+  if (authError) return { error: authError };
 
-  await syncAllConnections();
+  try {
+    await syncAllConnections();
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Erro ao sincronizar as contas." };
+  }
   revalidatePath("/financeiro/caixa/banco/conectar");
   revalidatePath("/financeiro/caixa/banco");
+  return { ok: true };
 }

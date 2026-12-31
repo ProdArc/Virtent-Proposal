@@ -8,6 +8,7 @@ import { getAvatarSignedUrl } from "@/lib/profile";
 import { logoutAction } from "@/app/logout/actions";
 import {
   FinanceBottomNav,
+  FinanceSettingsLink,
   FinanceSidebarNav,
 } from "@/components/financeiro/shell/FinanceNav";
 import { Toaster } from "@/components/financeiro/Toast";
@@ -69,13 +70,7 @@ export default async function FinanceiroLayout({ children }: { children: React.R
         </div>
 
         <div className="mt-auto flex flex-col gap-1 border-t border-hairline pt-4">
-          <Link
-            href="/financeiro/config"
-            className="flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13.5px] text-muted transition-colors hover:bg-track/60 hover:text-ink"
-          >
-            <Gear size={18} aria-hidden="true" />
-            Configurações
-          </Link>
+          <FinanceSettingsLink />
           <Link
             href="/painel"
             className="flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13.5px] text-muted transition-colors hover:bg-track/60 hover:text-ink"

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { CaretRight } from "@phosphor-icons/react/dist/ssr";
 import {
   calcBillingTotal,
   listAllBillings,
@@ -8,9 +7,12 @@ import {
   type FinancialClientRow,
 } from "@/lib/financial";
 import { formatFee } from "@/lib/billing-methods";
-import { ConfigError, EmptyState, Panel, PageHeader } from "@/components/financeiro/ui";
-import { CurrencyInput } from "@/components/ui/CurrencyInput";
-import { SubmitButton } from "@/components/ui/SubmitButton";
+import { dueText } from "@/lib/financeiro-status";
+import { splitClientName } from "@/lib/format";
+import { daysUntil, URGENT_WINDOW_DAYS } from "@/lib/urgency";
+import { btnSecondary, CardHeader, ConfigError, EmptyState, HeroCard, PageHeader, Panel } from "@/components/financeiro/ui";
+import { ChartTable } from "@/components/financeiro/MonthBars";
+import { MetaEntryForm } from "@/components/financeiro/MetaEntryForm";
 import { updateMetaBillingAction } from "./actions";
 import { localToday } from "@/lib/dates";
 
@@ -19,7 +21,8 @@ const intFmt = new Intl.NumberFormat("pt-BR");
 const monthYearFmt = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" });
 const dateFmt = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("pt-BR");
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const cycleLabel = (iso: string) => capitalize(monthYearFmt.format(new Date(`${iso}T00:00:00`)));
+const cycleName = (iso: string) => monthYearFmt.format(new Date(`${iso}T00:00:00`));
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export const dynamic = "force-dynamic";
 
@@ -38,153 +41,183 @@ export default async function RepasseMetaPage() {
 
   const todayIso = localToday();
 
-  // Clientes com repasse Meta ligado — inclui cancelado com ciclo ainda em
-  // aberto (cancelar não apaga o que já é devido, só para de gerar ciclo novo).
-  const metaClients = clients
-    .filter((c) => c.bill_meta)
-    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-
   const metaBillingsByClient = new Map<string, FinancialBillingRow[]>();
   for (const b of billings) {
     if (b.kind !== "meta") continue;
     metaBillingsByClient.set(b.client_id, [...(metaBillingsByClient.get(b.client_id) ?? []), b]);
   }
 
+  const hasOpen = (id: string) => (metaBillingsByClient.get(id) ?? []).some((b) => !b.paid);
+  // Clientes com repasse Meta ligado — inclui cancelado com ciclo ainda em
+  // aberto (cancelar não apaga o que já é devido, só para de gerar ciclo novo).
+  // Quem tem ciclo em aberto vem primeiro.
+  const metaClients = clients
+    .filter((c) => c.bill_meta)
+    .sort((a, b) => Number(hasOpen(b.id)) - Number(hasOpen(a.id)) || a.name.localeCompare(b.name, "pt-BR"));
+
   const openMeta = billings.filter((b) => b.kind === "meta" && !b.paid);
   const pendingEntry = openMeta.filter((b) => b.due_date <= todayIso && Number(b.meta_dispatches) === 0);
   const openTotal = openMeta.reduce((s, b) => s + calcBillingTotal(b).total_value, 0);
 
+  const passThrough = openMeta.reduce((s, b) => s + calcBillingTotal(b).pass_through_value, 0);
+  const ownFee = openMeta.reduce((s, b) => s + calcBillingTotal(b).meta_fee_value, 0);
+
   if (metaClients.length === 0) {
     return (
       <>
-        <PageHeader title="Repasse Meta" subtitle="Clientes com cobrança de repasse Meta." />
+        <PageHeader title="Repasse Meta" />
         <EmptyState
           title="Nenhum cliente com repasse Meta"
-          description="Ative 'Repasse Meta' nas formas de cobrança de um cliente pra ele aparecer aqui."
+          description="Marque Repasse Meta nas formas de cobrança de um cliente para ele aparecer aqui."
+          action={
+            <Link href="/financeiro" className={btnSecondary}>
+              Ver clientes
+            </Link>
+          }
         />
       </>
     );
   }
 
+  const totals = (
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:text-right">
+      {pendingEntry.length > 0 && (
+        <div className="col-span-2">
+          <dt className="text-[13px] font-medium text-secondary-ink">Já lançado, em aberto</dt>
+          <dd className="text-[22px] font-semibold leading-tight tracking-[-0.02em] tabular-nums text-ink">
+            {currency.format(openTotal)}
+          </dd>
+        </div>
+      )}
+      <div>
+        <dt className="text-xs text-secondary-ink">Custo da Meta</dt>
+        <dd className="text-[15px] font-semibold tabular-nums text-ink">{currency.format(passThrough)}</dd>
+      </div>
+      <div>
+        <dt className="text-xs text-secondary-ink">Adicional da Virtent</dt>
+        <dd className="text-[15px] font-semibold tabular-nums text-ink">{currency.format(ownFee)}</dd>
+      </div>
+    </dl>
+  );
+
   return (
     <>
       <PageHeader
         title="Repasse Meta"
-        subtitle={`${metaClients.length} cliente${metaClients.length === 1 ? "" : "s"} com repasse Meta ligado`}
+        subtitle={`${plural(metaClients.length, "cliente", "clientes")} com repasse ligado`}
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-hairline bg-card p-4">
-          <p className="text-[12px] text-secondary-ink">Ciclos em aberto</p>
-          <p className="text-lg font-bold tabular-nums text-ink">{openMeta.length}</p>
-        </div>
-        <div className="rounded-2xl border border-hairline bg-card p-4">
-          <p className="text-[12px] text-secondary-ink">Sem disparos lançados</p>
-          <p className={`text-lg font-bold tabular-nums ${pendingEntry.length > 0 ? "text-pending-ink" : "text-ink"}`}>
-            {pendingEntry.length}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-hairline bg-card p-4 col-span-2 sm:col-span-1">
-          <p className="text-[12px] text-secondary-ink">Total em aberto</p>
-          <p className="text-lg font-bold tabular-nums text-ink">{currency.format(openTotal)}</p>
-        </div>
-      </div>
+      {pendingEntry.length > 0 ? (
+        <HeroCard
+          label="Para lançar agora"
+          value={plural(pendingEntry.length, "ciclo", "ciclos")}
+          hint="Sem os disparos e o custo da Meta, a cobrança sai zerada."
+          side={totals}
+        />
+      ) : (
+        <HeroCard
+          label="Repasse em aberto"
+          value={currency.format(openTotal)}
+          hint="✓ Nenhum ciclo esperando lançamento"
+          side={totals}
+        />
+      )}
 
-      <div className="space-y-3">
+      <div className="mt-4 space-y-4">
         {metaClients.map((client) => {
-          const all = (metaBillingsByClient.get(client.id) ?? []).sort((a, b) =>
+          const all = (metaBillingsByClient.get(client.id) ?? []).toSorted((a, b) =>
             a.due_date.localeCompare(b.due_date)
           );
           const open = all.filter((b) => !b.paid);
-          const paidCount = all.length - open.length;
+          const paid = all.filter((b) => b.paid).toReversed();
+          const { unit, brand } = splitClientName(client.name);
 
           return (
-            <Panel key={client.id} padded={false}>
-              <div className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-4">
-                <div className="min-w-0">
-                  <Link
-                    href={`/financeiro/${client.id}`}
-                    className="inline-flex items-center gap-1 text-[15px] font-bold text-ink hover:text-brand-ink transition-colors"
-                  >
-                    {client.name}
-                    <CaretRight size={14} weight="bold" aria-hidden="true" className="text-subtle" />
+            <Panel key={client.id} className="sm:p-6">
+              <CardHeader
+                title={
+                  <Link href={`/financeiro/${client.id}`} className="hover:text-brand-ink hover:underline">
+                    {unit}
                   </Link>
-                  <p className="text-xs text-secondary-ink">
-                    {formatFee(Number(client.meta_fee_per_dispatch))} por disparo
-                    {client.canceled_at && " · cliente cancelado"}
-                  </p>
-                </div>
-                {paidCount > 0 && (
-                  <p className="shrink-0 text-xs text-secondary-ink">
-                    {paidCount} ciclo{paidCount === 1 ? "" : "s"} pago{paidCount === 1 ? "" : "s"}
-                  </p>
-                )}
-              </div>
+                }
+                description={[
+                  brand,
+                  `${formatFee(Number(client.meta_fee_per_dispatch))} por disparo`,
+                  client.canceled_at && "Cliente cancelado",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              />
 
               {open.length === 0 ? (
-                <p className="px-5 py-4 text-sm text-secondary-ink">Em dia — nenhum ciclo em aberto.</p>
+                <p className="text-[13px] text-secondary-ink">✓ Em dia, nenhum ciclo em aberto.</p>
               ) : (
-                <div className="divide-y divide-hairline">
+                <ul className="space-y-2">
                   {open.map((b) => {
-                    const { meta_fee_value, pass_through_value, total_value } = calcBillingTotal(b);
-                    const needsEntry = Number(b.meta_dispatches) === 0;
+                    const days = daysUntil(b.due_date, todayIso);
+                    const missing = Number(b.meta_dispatches) === 0;
+                    const urgent = days <= URGENT_WINDOW_DAYS;
                     return (
-                      <div key={b.id} className="px-5 py-4">
-                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <p className="text-sm font-semibold text-ink">{cycleLabel(b.due_date)}</p>
-                            <p className="text-xs text-subtle">Vencimento {dateFmt(b.due_date)}</p>
+                      <li
+                        key={b.id}
+                        className="flex flex-col gap-4 rounded-2xl bg-surface p-4 lg:flex-row lg:items-end lg:gap-6"
+                      >
+                        <div className="shrink-0 lg:w-56">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              href={`/financeiro/${client.id}?ref=${b.due_date.slice(0, 7)}`}
+                              className="text-sm font-semibold text-ink hover:text-brand-ink hover:underline"
+                            >
+                              {capitalize(cycleName(b.due_date))}
+                            </Link>
+                            {missing && urgent && (
+                              <span className="rounded-md bg-pending-bg px-1.5 py-0.5 text-[12px] font-medium text-pending-ink">
+                                Falta lançar
+                              </span>
+                            )}
                           </div>
-                          {needsEntry && (
-                            <span className="rounded-md bg-pending-bg px-2.5 py-1 text-[12px] font-semibold text-pending-ink">
-                              Falta lançar
-                            </span>
-                          )}
+                          <p className="mt-0.5 text-xs text-secondary-ink">
+                            <span
+                              className={days < 0 ? "font-medium text-overdue-ink" : urgent ? "font-medium text-pending-ink" : ""}
+                            >
+                              {dueText(days)}
+                            </span>{" "}
+                            · {dateFmt(b.due_date)}
+                          </p>
                         </div>
-
-                        <form action={updateMetaBillingAction} className="flex flex-wrap items-end gap-2">
-                          <input type="hidden" name="billingId" value={b.id} />
-                          <div>
-                            <label className="block text-[12px] font-semibold text-muted mb-1">
-                              Contatos disparados
-                            </label>
-                            <input
-                              name="metaDispatches"
-                              type="text"
-                              inputMode="numeric"
-                              defaultValue={b.meta_dispatches ? intFmt.format(b.meta_dispatches) : ""}
-                              placeholder="Ex: 100.000"
-                              className="w-36 rounded-lg border border-border bg-card px-3 py-2 text-sm text-ink placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[12px] font-semibold text-muted mb-1">
-                              Custo Meta no mês
-                            </label>
-                            <CurrencyInput name="metaCost" defaultValue={b.meta_cost} className="w-36" />
-                          </div>
-                          <SubmitButton
-                            pendingLabel="Salvando..."
-                            className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
-                          >
-                            Salvar
-                          </SubmitButton>
-
-                          <div className="ml-auto text-right text-xs text-secondary-ink">
-                            <p>
-                              Custo Meta {currency.format(pass_through_value)} ·{" "}
-                              {intFmt.format(b.meta_dispatches)} disparos × {formatFee(b.meta_fee_per_dispatch)} ={" "}
-                              {currency.format(meta_fee_value)}
-                            </p>
-                            <p className="font-semibold text-ink tabular-nums">
-                              Total a cobrar: {currency.format(total_value)}
-                            </p>
-                          </div>
-                        </form>
-                      </div>
+                        <MetaEntryForm
+                          billingId={b.id}
+                          clientId={client.id}
+                          cycle={cycleName(b.due_date)}
+                          dispatches={Number(b.meta_dispatches ?? 0)}
+                          cost={Number(b.meta_cost ?? 0)}
+                          fee={Number(b.meta_fee_per_dispatch)}
+                          action={updateMetaBillingAction}
+                        />
+                      </li>
                     );
                   })}
-                </div>
+                </ul>
+              )}
+
+              {paid.length > 0 && (
+                <ChartTable
+                  label={paid.length === 1 ? "Ver 1 ciclo pago" : `Ver ${paid.length} ciclos pagos`}
+                  head={["Ciclo", "Disparos", "Custo da Meta", "Adicional", "Total"]}
+                  rows={paid.map((b) => {
+                    const t = calcBillingTotal(b);
+                    return {
+                      key: b.id,
+                      cells: [
+                        capitalize(cycleName(b.due_date)),
+                        intFmt.format(Number(b.meta_dispatches)),
+                        currency.format(t.pass_through_value),
+                        currency.format(t.meta_fee_value),
+                        currency.format(t.total_value),
+                      ],
+                    };
+                  })}
+                />
               )}
             </Panel>
           );
