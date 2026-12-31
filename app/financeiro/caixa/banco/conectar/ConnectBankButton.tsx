@@ -41,7 +41,7 @@ export function ConnectBankButton() {
         type="button"
         onClick={startConnect}
         disabled={loading || saving}
-        className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex h-[30px] pointer-coarse:h-11 items-center justify-center gap-2 rounded-lg bg-brand px-3 text-[13px] font-medium text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60"
       >
         {loading ? "Abrindo..." : saving ? "Salvando conta..." : "Conectar via Meu Pluggy (grátis)"}
       </button>

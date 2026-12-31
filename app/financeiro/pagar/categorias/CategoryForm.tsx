@@ -7,7 +7,7 @@ import { mergeCategoryAction, saveCategoryAction, type FormState } from "../acti
 const initial: FormState = {};
 const FIELD =
   "w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-ink placeholder:text-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
-const LABEL = "block text-[11px] font-semibold text-neutral-ink mb-1";
+const LABEL = "block text-[12px] font-semibold text-neutral-ink mb-1";
 
 export function CategoryForm({ category }: { category?: CategoryRow }) {
   const [state, formAction, pending] = useActionState(saveCategoryAction, initial);
@@ -74,7 +74,7 @@ export function MergeCategoryForm({
 }) {
   if (options.length === 0) {
     return (
-      <p className="text-[11px] text-secondary-ink">
+      <p className="text-[12px] text-secondary-ink">
         Cadastre outra categoria para poder mesclar esta.
       </p>
     );
@@ -102,7 +102,7 @@ export function MergeCategoryForm({
       >
         Mesclar e arquivar
       </button>
-      <p className="w-full text-[11px] text-secondary-ink">
+      <p className="w-full text-[12px] text-secondary-ink">
         As contas passam para a categoria escolhida e esta é arquivada.
       </p>
     </form>

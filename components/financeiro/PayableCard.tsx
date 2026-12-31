@@ -76,7 +76,7 @@ export function PayableCard({
               <span className="block text-[15px] font-bold tabular-nums text-ink">
                 {currency.format(remaining > 0 ? remaining : Number(payable.amount))}
               </span>
-              <span className="hidden text-[11px] text-secondary-ink sm:block">
+              <span className="hidden text-[12px] text-secondary-ink sm:block">
                 {partial ? `de ${currency.format(Number(payable.amount))}` : dateFmt(payable.due_date)}
               </span>
             </span>
@@ -195,12 +195,12 @@ export function PayableCard({
         <div className="flex flex-wrap items-center gap-3">
           <Link
             href={`/financeiro/pagar/${payable.id}`}
-            className="inline-flex h-10 items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-hover"
+            className="inline-flex h-[30px] pointer-coarse:h-11 items-center justify-center rounded-lg bg-brand px-3 text-[13px] font-medium text-white transition-colors hover:bg-brand-hover"
           >
             Abrir conta
           </Link>
           {payable.status_changed_at && (
-            <span className="text-[11px] text-secondary-ink">
+            <span className="text-[12px] text-secondary-ink">
               Última atualização de status em {stampFmt(payable.status_changed_at)}
             </span>
           )}

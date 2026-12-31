@@ -67,14 +67,14 @@ export default async function BusinessHealthPage() {
         title="Dashboard"
         subtitle="Margem, potencial, churn e crescimento"
         actions={
-          <div className="inline-flex rounded-full bg-card p-1 shadow-card">
+          <div className="inline-flex rounded-[10px] bg-raised p-[3px] shadow-bevel-in">
             <Link
               href="/financeiro/dashboard"
-              className="inline-flex h-9 items-center rounded-full px-3.5 text-[13px] font-semibold text-muted transition-colors hover:text-ink"
+              className="inline-flex h-7 items-center rounded-[7px] px-3 text-[13px] text-muted pointer-coarse:h-10 transition-colors hover:text-ink"
             >
               Faturamento
             </Link>
-            <span className="inline-flex h-9 items-center rounded-full bg-strong px-3.5 text-[13px] font-semibold text-on-strong">
+            <span className="inline-flex h-7 items-center rounded-[7px] bg-selected px-3 text-[13px] font-medium text-ink shadow-bevel-selected pointer-coarse:h-10">
               Saúde do negócio
             </span>
           </div>
@@ -83,25 +83,25 @@ export default async function BusinessHealthPage() {
 
       {/* Potencial */}
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-3xl bg-card px-5 py-4 shadow-card">
+        <div className="min-w-0 rounded-3xl bg-card p-4 shadow-card">
           <p className="mb-1 text-xs font-medium text-secondary-ink">
             <span className="mr-1.5 inline-block h-2 w-2 rounded-sm align-middle" style={{ backgroundColor: SERIES_MRR }} />
             MRR (receita recorrente)
           </p>
           <p className="text-xl font-extrabold tracking-tight text-ink tabular-nums">{currency.format(mrrNow)}</p>
-          <p className="text-[11.5px] text-subtle">por mês, clientes ativos hoje</p>
+          <p className="text-[12px] text-subtle">por mês, clientes ativos hoje</p>
         </div>
-        <div className="rounded-3xl bg-card px-5 py-4 shadow-card">
+        <div className="min-w-0 rounded-3xl bg-card p-4 shadow-card">
           <p className="mb-1 text-xs font-medium text-secondary-ink">Potencial anualizado (ARR)</p>
           <p className="text-xl font-extrabold tracking-tight text-ink tabular-nums">{currency.format(arrNow)}</p>
-          <p className="text-[11.5px] text-subtle">MRR × 12</p>
+          <p className="text-[12px] text-subtle">MRR × 12</p>
         </div>
-        <div className="rounded-3xl bg-card px-5 py-4 shadow-card">
+        <div className="min-w-0 rounded-3xl bg-card p-4 shadow-card">
           <p className="mb-1 text-xs font-medium text-secondary-ink">Ticket médio</p>
           <p className="text-xl font-extrabold tracking-tight text-ink tabular-nums">{currency.format(avgTicketNow)}</p>
-          <p className="text-[11.5px] text-subtle">{activeClientsNow} cliente{activeClientsNow === 1 ? "" : "s"} ativo{activeClientsNow === 1 ? "" : "s"}</p>
+          <p className="text-[12px] text-subtle">{activeClientsNow} cliente{activeClientsNow === 1 ? "" : "s"} ativo{activeClientsNow === 1 ? "" : "s"}</p>
         </div>
-        <div className="rounded-3xl bg-card px-5 py-4 shadow-card">
+        <div className="min-w-0 rounded-3xl bg-card p-4 shadow-card">
           <p className="mb-1 text-xs font-medium text-secondary-ink">Crescimento do MRR</p>
           <p
             className={`text-xl font-extrabold tracking-tight tabular-nums ${
@@ -110,13 +110,13 @@ export default async function BusinessHealthPage() {
           >
             {latest ? fmtPctSigned(latest.mrrGrowthPct) : "—"}
           </p>
-          <p className="text-[11.5px] text-subtle">{latest ? monthLabel(latest.key, monthLongFmt) : "sem dado"} vs mês anterior</p>
+          <p className="text-[12px] text-subtle">{latest ? monthLabel(latest.key, monthLongFmt) : "sem dado"} vs mês anterior</p>
         </div>
       </div>
 
       {/* Margem e churn do último mês fechado */}
       <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="rounded-3xl bg-card px-5 py-4 shadow-card">
+        <div className="min-w-0 rounded-3xl bg-card p-4 shadow-card">
           <p className="mb-1 text-xs font-medium text-secondary-ink">
             Margem de {latest ? monthLabel(latest.key, monthLongFmt) : "—"}
           </p>
@@ -127,7 +127,7 @@ export default async function BusinessHealthPage() {
           >
             {latest ? currency.format(latest.margin) : "—"}
           </p>
-          <p className="text-[11.5px] text-subtle">
+          <p className="text-[12px] text-subtle">
             {latest
               ? `${currency.format(latest.revenue)} recebido − ${currency.format(latest.costs)} pago${
                   latest.marginPct !== null ? ` · ${pctFmt.format(latest.marginPct)}% de margem` : ""
@@ -135,7 +135,7 @@ export default async function BusinessHealthPage() {
               : "sem dado"}
           </p>
         </div>
-        <div className="rounded-3xl bg-card px-5 py-4 shadow-card">
+        <div className="min-w-0 rounded-3xl bg-card p-4 shadow-card">
           <p className="mb-1 text-xs font-medium text-secondary-ink">
             Churn de {latest ? monthLabel(latest.key, monthLongFmt) : "—"}
           </p>
@@ -146,7 +146,7 @@ export default async function BusinessHealthPage() {
           >
             {latest ? fmtPctRate(latest.churnRatePct) : "—"}
           </p>
-          <p className="text-[11.5px] text-subtle">
+          <p className="text-[12px] text-subtle">
             {latest ? `${latest.churnedClients} cancelado${latest.churnedClients === 1 ? "" : "s"} · ${latest.newClients} novo${latest.newClients === 1 ? "" : "s"}` : "sem dado"}
           </p>
         </div>
@@ -178,9 +178,9 @@ export default async function BusinessHealthPage() {
                       {monthLabel(m.key, monthShortFmt)}
                     </p>
                     <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-strong px-3 py-2 text-left shadow-lg group-hover:block">
-                      <p className="text-[11px] font-semibold text-on-strong mb-1">{monthLabel(m.key, monthLongFmt)}</p>
-                      <p className="text-[11px] text-on-strong-soft tabular-nums">MRR: {currency.format(m.mrr)}</p>
-                      <p className="text-[11px] text-on-strong-soft tabular-nums">Crescimento: {fmtPctSigned(m.mrrGrowthPct)}</p>
+                      <p className="text-[12px] font-semibold text-on-strong mb-1">{monthLabel(m.key, monthLongFmt)}</p>
+                      <p className="text-[12px] text-on-strong-soft tabular-nums">MRR: {currency.format(m.mrr)}</p>
+                      <p className="text-[12px] text-on-strong-soft tabular-nums">Crescimento: {fmtPctSigned(m.mrrGrowthPct)}</p>
                     </div>
                   </div>
                 );
@@ -236,10 +236,10 @@ export default async function BusinessHealthPage() {
                         {monthLabel(m.key, monthShortFmt)}
                       </p>
                       <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-strong px-3 py-2 text-left shadow-lg group-hover:block">
-                        <p className="text-[11px] font-semibold text-on-strong mb-1">{monthLabel(m.key, monthLongFmt)}</p>
-                        <p className="text-[11px] text-on-strong-soft tabular-nums">Receita: {currency.format(m.revenue)}</p>
-                        <p className="text-[11px] text-on-strong-soft tabular-nums">Custos: {currency.format(m.costs)}</p>
-                        <p className="text-[11px] text-on-strong-soft tabular-nums">
+                        <p className="text-[12px] font-semibold text-on-strong mb-1">{monthLabel(m.key, monthLongFmt)}</p>
+                        <p className="text-[12px] text-on-strong-soft tabular-nums">Receita: {currency.format(m.revenue)}</p>
+                        <p className="text-[12px] text-on-strong-soft tabular-nums">Custos: {currency.format(m.costs)}</p>
+                        <p className="text-[12px] text-on-strong-soft tabular-nums">
                           Margem: {currency.format(m.margin)}
                           {m.marginPct !== null && ` (${pctFmt.format(m.marginPct)}%)`}
                         </p>
@@ -261,11 +261,11 @@ export default async function BusinessHealthPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="py-2 pr-4 text-left text-[11px] font-semibold text-muted">Mês</th>
-                      <th className="py-2 px-4 text-right text-[11px] font-semibold text-muted">Receita</th>
-                      <th className="py-2 px-4 text-right text-[11px] font-semibold text-muted">Custos</th>
-                      <th className="py-2 px-4 text-right text-[11px] font-semibold text-muted">Margem</th>
-                      <th className="py-2 pl-4 text-right text-[11px] font-semibold text-muted">Churn</th>
+                      <th className="py-2 pr-4 text-left text-[12px] font-semibold text-muted">Mês</th>
+                      <th className="py-2 px-4 text-right text-[12px] font-semibold text-muted">Receita</th>
+                      <th className="py-2 px-4 text-right text-[12px] font-semibold text-muted">Custos</th>
+                      <th className="py-2 px-4 text-right text-[12px] font-semibold text-muted">Margem</th>
+                      <th className="py-2 pl-4 text-right text-[12px] font-semibold text-muted">Churn</th>
                     </tr>
                   </thead>
                   <tbody>

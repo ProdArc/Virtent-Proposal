@@ -105,7 +105,7 @@ export default async function PayableDetailPage({
                 Vencimento
               </p>
               <p className="text-lg font-bold tabular-nums text-ink">{dateFmt(payable.due_date)}</p>
-              <p className="text-[11px] text-secondary-ink">{dueLabel(payable, today)}</p>
+              <p className="text-[12px] text-secondary-ink">{dueLabel(payable, today)}</p>
             </div>
           </div>
 
@@ -117,13 +117,13 @@ export default async function PayableDetailPage({
               <form action={partialPayAction} className="flex flex-wrap items-end gap-2">
                 <input type="hidden" name="id" value={payable.id} />
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-ink mb-1">
+                  <label className="block text-[12px] font-semibold text-neutral-ink mb-1">
                     Valor pago agora
                   </label>
                   <CurrencyInput name="amount" defaultValue={remaining} className="w-40" />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-ink mb-1">
+                  <label className="block text-[12px] font-semibold text-neutral-ink mb-1">
                     Data do pagamento
                   </label>
                   <input
@@ -137,11 +137,11 @@ export default async function PayableDetailPage({
                 </div>
                 <SubmitButton
                   pendingLabel="Registrando..."
-                  className="rounded-full bg-brand px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-hover min-h-10"
+                  className="rounded-lg bg-brand px-3 py-1 text-[13px] font-medium text-white transition-colors hover:bg-brand-hover min-h-[30px] pointer-coarse:min-h-11"
                 >
                   Registrar
                 </SubmitButton>
-                <p className="w-full text-[11px] text-secondary-ink">
+                <p className="w-full text-[12px] text-secondary-ink">
                   Valor menor que o restante registra pagamento parcial e mantém a conta em aberto.
                   A data do pagamento é a que entra no caixa e no DRE.
                 </p>
@@ -154,7 +154,7 @@ export default async function PayableDetailPage({
               <form action={setPaymentDateAction} className="flex flex-wrap items-end gap-2">
                 <input type="hidden" name="id" value={payable.id} />
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-ink mb-1">
+                  <label className="block text-[12px] font-semibold text-neutral-ink mb-1">
                     Data do pagamento
                   </label>
                   <input
@@ -167,11 +167,11 @@ export default async function PayableDetailPage({
                 </div>
                 <SubmitButton
                   pendingLabel="Salvando..."
-                  className="rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface min-h-10"
+                  className="rounded-lg border border-border bg-card px-3 py-1 text-[13px] font-medium text-ink transition-colors hover:bg-surface min-h-[30px] pointer-coarse:min-h-11"
                 >
                   Salvar data
                 </SubmitButton>
-                <p className="w-full text-[11px] text-secondary-ink">
+                <p className="w-full text-[12px] text-secondary-ink">
                   Deu baixa depois de pagar? Corrija aqui: a saída muda de data no caixa e no DRE.
                 </p>
               </form>
@@ -179,7 +179,7 @@ export default async function PayableDetailPage({
                 <input type="hidden" name="id" value={payable.id} />
                 <SubmitButton
                   pendingLabel="Reabrindo..."
-                  className="rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface min-h-10"
+                  className="rounded-lg border border-border bg-card px-3 py-1 text-[13px] font-medium text-ink transition-colors hover:bg-surface min-h-[30px] pointer-coarse:min-h-11"
                 >
                   Reabrir conta
                 </SubmitButton>
@@ -188,7 +188,7 @@ export default async function PayableDetailPage({
           )}
 
           {payable.status_changed_at && (
-            <p className="mt-4 text-[11px] text-secondary-ink">
+            <p className="mt-4 text-[12px] text-secondary-ink">
               Última mudança de status em {stampFmt(payable.status_changed_at)}
               {payable.paid_at && ` · quitada em ${stampFmt(payable.paid_at)}`}
             </p>
@@ -233,11 +233,11 @@ export default async function PayableDetailPage({
                 name="file"
                 accept=".pdf,.xml,.jpg,.jpeg,.png"
                 required
-                className="text-xs text-neutral-ink file:mr-2 file:rounded-full file:border file:border-border file:bg-card file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-ink hover:file:bg-surface file:cursor-pointer min-h-10"
+                className="text-xs text-neutral-ink file:mr-2 file:rounded-md file:border file:border-border file:bg-card file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-ink hover:file:bg-surface file:cursor-pointer min-h-10"
               />
               <SubmitButton
                 pendingLabel="Enviando..."
-                className="rounded-full border border-border bg-card px-4 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface min-h-10"
+                className="rounded-lg border border-border bg-card px-3 py-1 text-[13px] font-medium text-ink transition-colors hover:bg-surface min-h-[30px] pointer-coarse:min-h-11"
               >
                 Enviar
               </SubmitButton>
@@ -259,7 +259,7 @@ export default async function PayableDetailPage({
             <input type="hidden" name="id" value={payable.id} />
             <SubmitButton
               pendingLabel="Duplicando..."
-              className="rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface min-h-10"
+              className="rounded-lg border border-border bg-card px-3 py-1 text-[13px] font-medium text-ink transition-colors hover:bg-surface min-h-[30px] pointer-coarse:min-h-11"
             >
               Duplicar conta
             </SubmitButton>

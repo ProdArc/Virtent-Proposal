@@ -21,7 +21,7 @@ function ReceiveButton({ id }: { id: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="h-8 rounded-full bg-paid-solid px-3 text-[11.5px] font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-60"
+        className="h-[30px] pointer-coarse:h-11 rounded-lg bg-paid-solid px-3 text-[13px] font-medium text-white transition-colors hover:opacity-90 disabled:opacity-60"
       >
         {pending ? "Salvando..." : "Marcar como recebido"}
       </button>
@@ -37,7 +37,7 @@ function CancelButton({ id }: { id: string }) {
       <input type="hidden" name="id" value={id} />
       <ConfirmButton
         confirmText="Cancelar esta pendência? Ela some de 'o que falta cobrar' sem gerar movimentação no caixa."
-        className="text-[11.5px] font-semibold text-secondary-ink hover:text-overdue-ink transition-colors disabled:opacity-60"
+        className="text-[12px] font-semibold text-secondary-ink hover:text-overdue-ink transition-colors disabled:opacity-60"
       >
         {pending ? "Cancelando..." : "Cancelar"}
       </ConfirmButton>

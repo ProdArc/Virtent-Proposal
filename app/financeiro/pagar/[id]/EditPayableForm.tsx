@@ -9,7 +9,7 @@ import { updatePayableAction, type FormState } from "../actions";
 const initial: FormState = {};
 const FIELD =
   "w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-ink placeholder:text-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
-const LABEL = "block text-[11px] font-semibold text-neutral-ink mb-1";
+const LABEL = "block text-[12px] font-semibold text-neutral-ink mb-1";
 
 /**
  * Edição da conta. Vale a pena lembrar: cada ocorrência de uma recorrência é
@@ -85,7 +85,7 @@ export function EditPayableForm({
           </label>
           <CurrencyInput name="amount" required defaultValue={Number(payable.amount)} />
           {payable.recurrence && (
-            <p className="mt-1 text-[11px] text-secondary-ink">
+            <p className="mt-1 text-[12px] text-secondary-ink">
               Afeta só esta ocorrência, não as outras da recorrência.
             </p>
           )}
@@ -149,7 +149,7 @@ export function EditPayableForm({
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex items-center justify-center rounded-full bg-brand px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60 min-h-10"
+        className="inline-flex items-center justify-center rounded-lg bg-brand px-3 py-1 text-[13px] font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60 min-h-[30px] pointer-coarse:min-h-11"
       >
         {pending ? "Salvando..." : "Salvar alterações"}
       </button>

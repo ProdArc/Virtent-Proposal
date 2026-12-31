@@ -47,7 +47,7 @@ export function SendEmailButton({
   }
 
   const sentBadge = sentAt && (
-    <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-paid-bg text-brand-ink">
+    <span className="text-[12px] font-semibold px-2.5 py-1 rounded-md bg-paid-bg text-paid-ink">
       E-mail enviado em {new Date(sentAt).toLocaleDateString("pt-BR")}
     </span>
   );
@@ -73,7 +73,7 @@ export function SendEmailButton({
           className={
             sentAt
               ? "text-xs font-semibold text-brand-ink hover:underline"
-              : "text-xs font-semibold px-4 py-1.5 rounded-full border border-border text-ink hover:bg-surface transition-colors min-h-10"
+              : "text-[13px] font-medium px-3 py-1 rounded-lg border border-border text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
           }
         >
           {sentAt ? "Reenviar" : triggerLabel}
@@ -105,7 +105,7 @@ export function SendEmailButton({
                 type="button"
                 disabled={pending}
                 onClick={handleConfirm}
-                className="text-sm font-semibold px-4 py-2 rounded-full bg-brand text-white hover:bg-brand-hover disabled:opacity-60 disabled:cursor-not-allowed transition-colors min-h-10"
+                className="text-[13px] font-medium px-3 py-1 rounded-lg bg-brand text-white hover:bg-brand-hover disabled:opacity-60 disabled:cursor-not-allowed transition-colors min-h-[30px] pointer-coarse:min-h-11"
               >
                 {pending ? "Enviando..." : "Confirmar envio"}
               </button>

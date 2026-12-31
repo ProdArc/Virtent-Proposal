@@ -13,7 +13,7 @@ interface Current {
 }
 
 const FIELD =
-  "w-full rounded-2xl border-0 bg-card px-4 py-2.5 text-sm text-ink shadow-card placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-brand/30";
+  "w-full rounded-2xl border-0 bg-control px-4 py-2.5 text-sm text-ink shadow-bevel-in placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-brand/30";
 
 export function LedgerFilters({
   current,
@@ -40,23 +40,23 @@ export function LedgerFilters({
   }
 
   const chips = [
-    { value: "", label: "Tudo", active: "bg-strong text-on-strong border-strong" },
-    { value: "in", label: "Entradas", active: "bg-paid-solid text-white border-paid-solid" },
-    { value: "out", label: "Saídas", active: "bg-overdue-solid text-white border-overdue-solid" },
+    { value: "", label: "Tudo", active: "bg-brand-light text-brand-ink border-transparent" },
+    { value: "in", label: "Entradas", active: "bg-brand-light text-brand-ink border-transparent" },
+    { value: "out", label: "Saídas", active: "bg-brand-light text-brand-ink border-transparent" },
   ];
 
   const hasFilter = current.type || current.kind || current.q || current.from || current.to;
 
   return (
     <div className="mb-4 flex flex-col gap-3">
-      <div className="fin-scroll-x -mx-4 flex items-center gap-2 px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+      <div className="fin-scroll-x -mx-4 flex items-center gap-2 px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0">
         {chips.map((c) => (
           <button
             key={c.value || "all"}
             type="button"
             onClick={() => go({ type: c.value })}
             aria-pressed={current.type === c.value}
-            className={`inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+            className={`inline-flex h-[30px] pointer-coarse:h-11 shrink-0 items-center rounded-lg border px-3 text-[13px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
               current.type === c.value
                 ? c.active
                 : "border-transparent bg-card text-muted shadow-card hover:text-ink"

@@ -28,7 +28,7 @@ export function CashFlowPanel({ windows }: { windows: CashFlowWindow[] }) {
           const positive = balance >= 0;
           return (
             <div key={w.days} className="rounded-2xl border border-hairline p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-ink mb-3">
+              <p className="mb-3 text-[13px] font-medium text-muted">
                 Próximos {w.days} dias
               </p>
 
@@ -41,7 +41,7 @@ export function CashFlowPanel({ windows }: { windows: CashFlowWindow[] }) {
                 </div>
                 <div className="flex items-baseline justify-between gap-3">
                   <dt className="text-xs text-secondary-ink">A pagar</dt>
-                  <dd className="text-sm font-semibold tabular-nums text-overdue-ink">
+                  <dd className="text-sm font-semibold tabular-nums text-ink">
                     − {currency.format(w.toPay)}
                   </dd>
                 </div>
@@ -57,7 +57,7 @@ export function CashFlowPanel({ windows }: { windows: CashFlowWindow[] }) {
                 </span>
               </div>
               {!positive && (
-                <p className="mt-2 text-[11px] font-medium text-overdue-ink">
+                <p className="mt-2 text-[12px] font-medium text-overdue-ink">
                   Falta caixa nesse período — antecipe recebimentos ou renegocie vencimentos.
                 </p>
               )}

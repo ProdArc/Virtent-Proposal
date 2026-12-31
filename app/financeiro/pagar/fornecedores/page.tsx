@@ -77,7 +77,7 @@ export default async function FornecedoresPage() {
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 hover:bg-surface transition-colors">
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold text-ink">{s.name}</span>
-                      <span className="block truncate text-[11.5px] text-secondary-ink">
+                      <span className="block truncate text-[12px] text-secondary-ink">
                         {displayDocument(s.document) || "sem documento"}
                         {st.openCount > 0
                           ? ` · ${st.openCount} conta${st.openCount === 1 ? "" : "s"} em aberto`

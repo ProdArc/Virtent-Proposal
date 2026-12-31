@@ -31,11 +31,11 @@ export function OpeningBalanceForm({ amount, date }: { amount: number; date: str
 
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <label className="block text-[11px] font-semibold text-neutral-ink mb-1">Valor</label>
+            <label className="block text-[12px] font-semibold text-neutral-ink mb-1">Valor</label>
             <CurrencyInput name="amount" defaultValue={Math.abs(amount)} className="w-40" />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-neutral-ink mb-1">
+            <label className="block text-[12px] font-semibold text-neutral-ink mb-1">
               Data de referência
             </label>
             <input

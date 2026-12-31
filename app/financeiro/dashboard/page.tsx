@@ -279,13 +279,13 @@ export default async function DashboardPage({
         subtitle="Faturamento por mês e por cliente"
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-full bg-card p-1 shadow-card">
-              <span className="inline-flex h-9 items-center rounded-full bg-strong px-3.5 text-[13px] font-semibold text-on-strong">
+            <div className="inline-flex rounded-[10px] bg-raised p-[3px] shadow-bevel-in">
+              <span className="inline-flex h-7 items-center rounded-[7px] bg-selected px-3 text-[13px] font-medium text-ink shadow-bevel-selected pointer-coarse:h-10">
                 Faturamento
               </span>
               <Link
                 href="/financeiro/dashboard/saude"
-                className="inline-flex h-9 items-center rounded-full px-3.5 text-[13px] font-semibold text-muted transition-colors hover:text-ink"
+                className="inline-flex h-7 items-center rounded-[7px] px-3 text-[13px] text-muted pointer-coarse:h-10 transition-colors hover:text-ink"
               >
                 Saúde do negócio
               </Link>
@@ -353,18 +353,18 @@ export default async function DashboardPage({
 
       {/* Índices macro */}
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="rounded-3xl bg-card px-5 py-4 shadow-card">
+        <div className="min-w-0 rounded-3xl bg-card p-4 shadow-card">
           <p className="mb-1 text-xs font-medium text-secondary-ink">
             {activeMonth ? "Clientes que entraram" : "Clientes"}
           </p>
           <p className="text-xl font-extrabold tracking-tight text-ink tabular-nums">
             {enteredClients.length}
           </p>
-          <p className="text-[11.5px] text-subtle">
+          <p className="text-[12px] text-subtle">
             {activeMonth ? monthLabel(activeMonth, monthShortFmt) : "no total"}
           </p>
         </div>
-        <div className="rounded-3xl bg-card px-5 py-4 shadow-card">
+        <div className="min-w-0 rounded-3xl bg-card p-4 shadow-card">
           <p className="mb-1 text-xs font-medium text-secondary-ink">
             <span
               className="mr-1.5 inline-block h-2 w-2 rounded-sm align-middle"
@@ -376,7 +376,7 @@ export default async function DashboardPage({
             {currency.format(setupTotal)}
           </p>
         </div>
-        <div className="col-span-2 rounded-3xl bg-card px-5 py-4 shadow-card sm:col-span-1">
+        <div className="col-span-2 min-w-0 rounded-3xl bg-card p-4 shadow-card sm:col-span-1">
           <p className="mb-1 text-xs font-medium text-secondary-ink">
             <span
               className="mr-1.5 inline-block h-2 w-2 rounded-sm align-middle"
@@ -387,7 +387,7 @@ export default async function DashboardPage({
           <p className="text-xl font-extrabold tracking-tight text-ink tabular-nums">
             {currency.format(monthlyTotal)}
           </p>
-          <p className="text-[11.5px] text-subtle">
+          <p className="text-[12px] text-subtle">
             inclui {currency.format(commissionTotal)} de comissão
             {metaFeeTotal > 0 && <> e {currency.format(metaFeeTotal)} de adicional por disparo</>}
           </p>
@@ -473,13 +473,13 @@ export default async function DashboardPage({
                         </p>
 
                         <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-strong px-3 py-2 text-left shadow-lg group-hover:block">
-                          <p className="text-[11px] font-semibold text-on-strong mb-1">
+                          <p className="text-[12px] font-semibold text-on-strong mb-1">
                             {monthLabel(m.key, monthLongFmt)}
                           </p>
-                          <p className="text-[11px] text-on-strong-soft tabular-nums">
+                          <p className="text-[12px] text-on-strong-soft tabular-nums">
                             Implantação: {currency.format(m.setup)}
                           </p>
-                          <p className="text-[11px] text-on-strong-soft tabular-nums">
+                          <p className="text-[12px] text-on-strong-soft tabular-nums">
                             Mensalidades: {currency.format(m.monthly)}
                           </p>
                         </div>
@@ -510,16 +510,16 @@ export default async function DashboardPage({
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-border">
-                        <th className="py-2 pr-4 text-left text-[11px] font-semibold text-muted">
+                        <th className="py-2 pr-4 text-left text-[12px] font-semibold text-muted">
                           Mês
                         </th>
-                        <th className="py-2 px-4 text-right text-[11px] font-semibold text-muted">
+                        <th className="py-2 px-4 text-right text-[12px] font-semibold text-muted">
                           Implantação
                         </th>
-                        <th className="py-2 px-4 text-right text-[11px] font-semibold text-muted">
+                        <th className="py-2 px-4 text-right text-[12px] font-semibold text-muted">
                           Mensalidades
                         </th>
-                        <th className="py-2 pl-4 text-right text-[11px] font-semibold text-muted">
+                        <th className="py-2 pl-4 text-right text-[12px] font-semibold text-muted">
                           Total
                         </th>
                       </tr>
@@ -580,7 +580,7 @@ export default async function DashboardPage({
                           {currency.format(r.total)}
                         </span>
                         {r.passThrough > 0 && (
-                          <span className="block text-[11px] text-subtle tabular-nums">
+                          <span className="block text-[12px] text-subtle tabular-nums">
                             + {currency.format(r.passThrough)} Meta
                           </span>
                         )}
@@ -592,23 +592,23 @@ export default async function DashboardPage({
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-border">
-                        <th className="py-2 pr-4 text-left text-[11px] font-semibold text-muted">
+                        <th className="py-2 pr-4 text-left text-[12px] font-semibold text-muted">
                           Segmento
                         </th>
-                        <th className="py-2 px-4 text-right text-[11px] font-semibold text-muted">
+                        <th className="py-2 px-4 text-right text-[12px] font-semibold text-muted">
                           Clientes
                         </th>
-                        <th className="py-2 px-4 text-right text-[11px] font-semibold text-muted">
+                        <th className="py-2 px-4 text-right text-[12px] font-semibold text-muted">
                           Implantação
                         </th>
-                        <th className="py-2 px-4 text-right text-[11px] font-semibold text-muted">
+                        <th className="py-2 px-4 text-right text-[12px] font-semibold text-muted">
                           Mensalidades
                         </th>
-                        <th className="py-2 pl-4 text-right text-[11px] font-semibold text-muted">
+                        <th className="py-2 pl-4 text-right text-[12px] font-semibold text-muted">
                           Total
                         </th>
                         {passThroughTotal > 0 && (
-                          <th className="py-2 pl-4 text-right text-[11px] font-semibold text-subtle">
+                          <th className="py-2 pl-4 text-right text-[12px] font-semibold text-subtle">
                             Repasse Meta
                           </th>
                         )}
@@ -643,7 +643,7 @@ export default async function DashboardPage({
                     </tbody>
                     <tfoot>
                       <tr className="border-t-2 border-border">
-                        <td className="py-2.5 pr-4 text-[11px] font-semibold text-muted">Total</td>
+                        <td className="py-2.5 pr-4 text-[12px] font-semibold text-muted">Total</td>
                         <td className="py-2.5 px-4 text-right font-semibold text-ink tabular-nums">
                           {clientRows.length}
                         </td>
@@ -709,7 +709,7 @@ export default async function DashboardPage({
                         {currency.format(r.total)}
                       </span>
                       {r.passThrough > 0 && (
-                        <span className="block text-[11px] text-subtle tabular-nums">
+                        <span className="block text-[12px] text-subtle tabular-nums">
                           + {currency.format(r.passThrough)} Meta
                         </span>
                       )}
@@ -730,20 +730,20 @@ export default async function DashboardPage({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border">
-                    <th className="py-2 pr-4 text-left text-[11px] font-semibold text-muted">
+                    <th className="py-2 pr-4 text-left text-[12px] font-semibold text-muted">
                       Cliente
                     </th>
-                    <th className="py-2 px-4 text-right text-[11px] font-semibold text-muted">
+                    <th className="py-2 px-4 text-right text-[12px] font-semibold text-muted">
                       Implantação
                     </th>
-                    <th className="py-2 px-4 text-right text-[11px] font-semibold text-muted">
+                    <th className="py-2 px-4 text-right text-[12px] font-semibold text-muted">
                       Mensalidades
                     </th>
-                    <th className="py-2 pl-4 text-right text-[11px] font-semibold text-muted">
+                    <th className="py-2 pl-4 text-right text-[12px] font-semibold text-muted">
                       Total
                     </th>
                     {passThroughTotal > 0 && (
-                      <th className="py-2 pl-4 text-right text-[11px] font-semibold text-subtle">
+                      <th className="py-2 pl-4 text-right text-[12px] font-semibold text-subtle">
                         Repasse Meta
                       </th>
                     )}
@@ -782,7 +782,7 @@ export default async function DashboardPage({
                 </tbody>
                 <tfoot>
                   <tr className="border-t-2 border-border">
-                    <td className="py-2.5 pr-4 text-[11px] font-semibold text-muted">
+                    <td className="py-2.5 pr-4 text-[12px] font-semibold text-muted">
                       Total ({clientRows.length} cliente{clientRows.length === 1 ? "" : "s"})
                     </td>
                     <td className="py-2.5 px-4 text-right font-semibold text-ink tabular-nums">

@@ -14,8 +14,8 @@ const TONE_CLASS: Record<Tone, string> = {
 };
 
 const SIZE_CLASS = {
-  sm: "text-[10px] px-2 py-0.5 gap-1",
-  md: "text-[11px] px-2.5 py-1 gap-1.5",
+  sm: "text-[12px] px-1.5 py-0 gap-1",
+  md: "text-[12px] px-2 py-0.5 gap-1.5",
 } as const;
 
 export function StatusBadge({
@@ -36,7 +36,7 @@ export function StatusBadge({
   return (
     <span
       title={title}
-      className={`inline-flex items-center rounded-full border font-semibold whitespace-nowrap ${TONE_CLASS[tone]} ${SIZE_CLASS[size]} ${className ?? ""}`}
+      className={`inline-flex items-center rounded-md border font-medium whitespace-nowrap ${TONE_CLASS[tone]} ${SIZE_CLASS[size]} ${className ?? ""}`}
     >
       {icon}
       {children}

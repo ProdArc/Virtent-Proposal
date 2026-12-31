@@ -99,7 +99,7 @@ export default async function ConectarBancoPage() {
         <form action={syncNowAction} className="mt-4">
           <SubmitButton
             pendingLabel="Sincronizando..."
-            className="inline-flex h-10 items-center justify-center rounded-full bg-card px-4 text-xs font-semibold text-ink ring-1 ring-line transition-colors hover:bg-neutral-bg"
+            className="inline-flex h-[30px] pointer-coarse:h-11 items-center justify-center rounded-lg bg-card px-3 text-[13px] font-medium text-ink ring-1 ring-line transition-colors hover:bg-neutral-bg"
           >
             Sincronizar agora
           </SubmitButton>

@@ -128,7 +128,7 @@ export default async function CategoriasPage() {
                   >
                     <CategoryTag name={c.name} color={c.color} archived />
                     <div className="flex items-center gap-4">
-                      <span className="text-[11px] text-secondary-ink">
+                      <span className="text-[12px] text-secondary-ink">
                         {u.count} conta{u.count === 1 ? "" : "s"}
                       </span>
                       <form action={archiveCategoryAction}>

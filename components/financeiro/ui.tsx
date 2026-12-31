@@ -4,22 +4,22 @@ import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
 /**
- * Peças visuais do painel financeiro (banco digital, tema claro). Tudo aqui é
+ * Peças visuais do painel financeiro (UI_UX.md §7). Tudo aqui é
  * server-safe — sem hooks. Classes escritas por extenso pro Tailwind enxergar.
  */
 
 export const btnPrimary =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-white transition-[background-color,transform] hover:bg-brand-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2";
+  "inline-flex h-[30px] cursor-pointer items-center justify-center gap-[7px] whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-[background-color,scale] duration-150 active:scale-[0.97] pointer-coarse:h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 bg-brand text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50";
 
 export const btnSecondary =
-  "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-card px-5 text-sm font-semibold text-ink ring-1 ring-line transition-[background-color,transform] hover:bg-neutral-bg active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
+  "inline-flex h-[30px] cursor-pointer items-center justify-center gap-[7px] whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-[background-color,scale] duration-150 active:scale-[0.97] pointer-coarse:h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 bg-control text-ink shadow-bevel-in hover:bg-[color-mix(in_oklab,var(--color-control)_92%,var(--color-ink))]";
 
 export const btnGhost =
-  "inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand-light focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
+  "inline-flex h-[30px] cursor-pointer items-center justify-center gap-[7px] whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-[background-color,scale] duration-150 active:scale-[0.97] pointer-coarse:h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 text-muted hover:bg-neutral-bg hover:text-ink";
 
 /** Campo de texto padrão dos formulários. */
 export const inputClass =
-  "w-full rounded-2xl border border-hairline bg-card px-4 py-2.5 text-sm text-ink placeholder:text-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25";
+  "w-full rounded-lg border border-border bg-card px-3 text-sm text-ink placeholder:text-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25";
 
 /** Cartão branco flutuando no fundo cinza. */
 export function Panel({
@@ -33,7 +33,7 @@ export function Panel({
 }) {
   return (
     <section
-      className={`rounded-3xl bg-card shadow-card ${padded ? "p-5 sm:p-6" : ""} ${className}`}
+      className={`rounded-3xl bg-card shadow-card ${padded ? "p-4 sm:p-5" : ""} ${className}`}
     >
       {children}
     </section>
@@ -74,32 +74,32 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="mb-5 flex items-start justify-between gap-3 sm:mb-6">
+    <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3">
         {back && (
           <Link
             href={back.href}
             aria-label={back.label}
-            className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card text-ink shadow-card transition-colors hover:bg-neutral-bg active:scale-95"
+            className="mt-0.5 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg bg-card text-ink shadow-bevel-in transition-colors hover:bg-surface active:scale-95 pointer-coarse:h-11 pointer-coarse:w-11"
           >
-            <CaretLeft size={20} weight="bold" aria-hidden="true" />
+            <CaretLeft size={16} weight="bold" aria-hidden="true" />
           </Link>
         )}
         <div className="min-w-0">
-          <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-ink sm:text-3xl">
+          <h1 className="text-[26px] font-semibold leading-[1.15] tracking-[-0.025em] text-ink">
             {title}
           </h1>
           {subtitle && <div className="mt-1 text-sm text-secondary-ink">{subtitle}</div>}
         </div>
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="flex max-w-full items-center gap-2">{actions}</div>}
     </header>
   );
 }
 
 /**
  * Cartão de destaque do topo de cada módulo: o número que importa grande,
- * contexto embaixo e, opcionalmente, a fileira de ações rápidas redondas.
+ * contexto embaixo e, opcionalmente, a fileira de atalhos.
  */
 export function HeroCard({
   label,
@@ -120,17 +120,12 @@ export function HeroCard({
   const valueClass =
     tone === "overdue" ? "text-overdue-ink" : tone === "paid" ? "text-paid-ink" : "text-ink";
   return (
-    <section className="relative overflow-hidden rounded-[2rem] bg-card p-5 shadow-card sm:p-7">
-      {/* Brilho verde bem suave no canto — dá identidade sem escurecer o tema. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(16,185,129,0.16),transparent_68%)]"
-      />
-      <div className="relative flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+    <section className="rounded-3xl bg-card p-5 shadow-card sm:p-6">
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-medium text-secondary-ink">{label}</p>
           <p
-            className={`mt-1 text-[34px] font-extrabold leading-none tracking-tight tabular-nums sm:text-[44px] ${valueClass}`}
+            className={`mt-1 text-[34px] font-semibold leading-none tracking-[-0.025em] tabular-nums sm:text-[44px] ${valueClass}`}
           >
             {value}
           </p>
@@ -175,10 +170,10 @@ export function BankBalanceCard({ name, value, error }: { name: string; value?: 
         <p className="truncate text-sm font-bold leading-tight text-ink">{bank?.label ?? name}</p>
       </div>
       {error ? (
-        <p className="mt-2.5 text-[11px] text-overdue-ink">{error}</p>
+        <p className="mt-2.5 text-[12px] text-overdue-ink">{error}</p>
       ) : (
         <>
-          <p className="mt-3 text-[11px] font-medium text-secondary-ink">Saldo</p>
+          <p className="mt-3 text-[12px] font-medium text-secondary-ink">Saldo</p>
           <p className="text-xl font-extrabold tabular-nums leading-tight text-ink">{value}</p>
         </>
       )}
@@ -186,7 +181,7 @@ export function BankBalanceCard({ name, value, error }: { name: string; value?: 
   );
 }
 
-/** Botão redondo com rótulo embaixo (Pix, Pagar, Transferir...). */
+/** Atalho do topo do módulo: botão secundário com ícone e contagem opcional. */
 export function QuickAction({
   href,
   label,
@@ -197,27 +192,28 @@ export function QuickAction({
   href: string;
   label: string;
   icon: Icon;
-  /** Contagem no canto do botão (some quando 0). */
+  /** Contagem ao lado do rótulo (some quando 0). */
   badge?: number;
   tone?: "brand" | "danger";
 }) {
-  const circle =
-    tone === "danger"
-      ? "bg-overdue-bg text-overdue-ink group-hover:bg-overdue-bg-hover"
-      : "bg-brand-light text-brand-ink group-hover:bg-brand-light-hover";
+  const count = badge ?? 0;
   return (
-    <Link href={href} className="group flex w-[4.5rem] flex-col items-center gap-1.5 text-center">
-      <span
-        className={`relative flex h-14 w-14 items-center justify-center rounded-full transition-[background-color,transform] group-active:scale-95 ${circle}`}
-      >
-        <IconCmp size={24} weight="bold" aria-hidden="true" />
-        {badge !== undefined && badge > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-overdue-solid px-1 text-[10px] font-bold tabular-nums text-white ring-2 ring-card">
-            {badge}
-          </span>
-        )}
-      </span>
-      <span className="text-[11.5px] font-semibold leading-tight text-ink">{label}</span>
+    <Link href={href} className={btnSecondary}>
+      <IconCmp
+        size={15}
+        aria-hidden="true"
+        className={tone === "danger" && count > 0 ? "text-overdue-ink" : "text-muted"}
+      />
+      {label}
+      {count > 0 && (
+        <span
+          className={`flex h-[18px] min-w-[18px] items-center justify-center rounded-md px-1 text-[12px] font-medium tabular-nums ${
+            tone === "danger" ? "bg-overdue-bg text-overdue-ink" : "bg-neutral-bg text-neutral-ink"
+          }`}
+        >
+          {count}
+        </span>
+      )}
     </Link>
   );
 }
@@ -245,7 +241,7 @@ export function EmptyState({
 export function ConfigError({ message }: { message: string }) {
   return (
     <div className="mx-auto mt-16 max-w-md rounded-3xl bg-card p-8 text-center shadow-card">
-      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-pending-ink">
+      <p className="mb-2 text-[13px] font-medium text-pending-ink">
         Configuração pendente
       </p>
       <h1 className="mb-2 text-lg font-bold text-ink">Não foi possível conectar ao banco</h1>

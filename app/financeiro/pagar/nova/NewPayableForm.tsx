@@ -56,7 +56,7 @@ export function NewPayableForm({
               <option key={s} value={s} />
             ))}
           </datalist>
-          <p className="mt-1 text-[11px] text-secondary-ink">
+          <p className="mt-1 text-[12px] text-secondary-ink">
             Não existe ainda? É criado automaticamente ao salvar.
           </p>
         </div>
@@ -132,7 +132,7 @@ export function NewPayableForm({
                 onChange={(e) => setPaidOn(e.target.value)}
                 className={FIELD}
               />
-              <p className="mt-1 text-[11px] text-secondary-ink">
+              <p className="mt-1 text-[12px] text-secondary-ink">
                 É essa data que entra no caixa e no DRE.
               </p>
             </div>
@@ -142,7 +142,7 @@ export function NewPayableForm({
 
       {/* Repetição — some do caminho de quem só quer lançar uma conta */}
       <fieldset className="mb-5 rounded-2xl border border-hairline bg-surface p-4">
-        <legend className="px-1 text-[11px] font-semibold uppercase tracking-wide text-neutral-ink">
+        <legend className="px-1 text-[12px] font-semibold uppercase tracking-wide text-neutral-ink">
           Repetição
         </legend>
         <div className="flex flex-wrap gap-2 mb-3">
@@ -156,7 +156,7 @@ export function NewPayableForm({
               type="button"
               onClick={() => setMode(opt.key)}
               aria-pressed={mode === opt.key}
-              className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`rounded-lg border px-3 py-1 text-[13px] font-medium transition-colors ${
                 mode === opt.key
                   ? "border-brand bg-brand text-white"
                   : "border-border bg-card text-neutral-ink hover:text-ink"
@@ -181,7 +181,7 @@ export function NewPayableForm({
               defaultValue={2}
               className={FIELD}
             />
-            <p className="mt-1 text-[11px] text-secondary-ink">
+            <p className="mt-1 text-[12px] text-secondary-ink">
               O valor é dividido e os vencimentos seguem mês a mês.
             </p>
           </div>
@@ -213,7 +213,7 @@ export function NewPayableForm({
                 className={FIELD}
               />
             </div>
-            <p className="sm:col-span-2 text-[11px] text-secondary-ink">
+            <p className="sm:col-span-2 text-[12px] text-secondary-ink">
               Cada ocorrência vira uma conta própria — dá pra editar o valor de um mês (conta de
               luz varia) sem afetar os outros.
             </p>
@@ -299,7 +299,7 @@ export function NewPayableForm({
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex items-center justify-center rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60 min-h-10"
+        className="inline-flex items-center justify-center rounded-lg bg-brand px-3 py-1 text-[13px] font-medium text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60 min-h-[30px] pointer-coarse:min-h-11"
       >
         {pending ? "Lançando..." : alreadyPaid && mode === "single" ? "Lançar conta paga" : "Lançar conta"}
       </button>

@@ -11,8 +11,8 @@ import { formatCnpj } from "@/lib/cnpj";
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 const METHOD_TAG_CLASS: Record<BillingMethodTag["key"], string> = {
-  fixed: "bg-paid-bg text-paid-ink",
-  commission: "bg-paid-bg text-paid-ink",
+  fixed: "bg-neutral-bg text-neutral-ink",
+  commission: "bg-neutral-bg text-neutral-ink",
   meta: "bg-meta-bg text-meta-ink",
 };
 
@@ -73,7 +73,7 @@ export function ClientCard({
                 {client.name}
               </span>
               {client.canceled_at && (
-                <span className="shrink-0 rounded-full bg-neutral-bg px-1.5 py-0.5 text-[10px] font-semibold text-secondary-ink">
+                <span className="shrink-0 rounded-md bg-neutral-bg px-1.5 py-0.5 text-[10px] font-semibold text-secondary-ink">
                   Cancelado
                 </span>
               )}
@@ -82,7 +82,7 @@ export function ClientCard({
                 <span
                   key={t.key}
                   title={t.label}
-                  className={`hidden shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold sm:inline-flex ${METHOD_TAG_CLASS[t.key]}`}
+                  className={`hidden shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold sm:inline-flex ${METHOD_TAG_CLASS[t.key]}`}
                 >
                   {t.short}
                 </span>
@@ -153,7 +153,7 @@ export function ClientCard({
               {methodTags.map((t) => (
                 <span
                   key={t.key}
-                  className={`rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${METHOD_TAG_CLASS[t.key]}`}
+                  className={`rounded-md px-2.5 py-1 text-[12px] font-semibold ${METHOD_TAG_CLASS[t.key]}`}
                 >
                   {t.label}
                 </span>
@@ -208,7 +208,7 @@ export function ClientCard({
 
         <Link
           href={`/financeiro/${client.id}`}
-          className="inline-flex h-10 items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-hover"
+          className="inline-flex h-[30px] pointer-coarse:h-11 items-center justify-center rounded-lg bg-brand px-3 text-[13px] font-medium text-white transition-colors hover:bg-brand-hover"
         >
           Abrir cliente
         </Link>

@@ -65,7 +65,7 @@ export function EditClientForm({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-11 items-center justify-center rounded-full bg-card px-5 text-sm font-semibold text-ink ring-1 ring-line transition-colors hover:bg-neutral-bg"
+        className="inline-flex h-[30px] pointer-coarse:h-11 items-center justify-center rounded-lg bg-card px-3 text-[13px] font-medium text-ink ring-1 ring-line transition-colors hover:bg-neutral-bg"
       >
         Editar dados do cliente
       </button>
@@ -109,7 +109,7 @@ export function EditClientForm({
             placeholder="unidade@exemplo.com, financeiro@exemplo.com"
             className="w-full rounded-lg border border-border px-3 py-2 text-sm text-ink bg-card placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
           />
-          <p className="mt-1 text-[11px] text-subtle">Separe vários e-mails por vírgula.</p>
+          <p className="mt-1 text-[12px] text-subtle">Separe vários e-mails por vírgula.</p>
         </div>
         <div>
           <label className="block text-xs font-semibold text-muted mb-1.5">Segmento</label>
@@ -190,7 +190,7 @@ export function EditClientForm({
             defaultValue={client.first_billing_date}
             className="w-full rounded-lg border border-border px-3 py-2 text-sm text-ink bg-card focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
           />
-          <p className="text-[11px] text-subtle mt-1">
+          <p className="text-[12px] text-subtle mt-1">
             Só afeta o 1º ciclo, antes de qualquer cobrança já gerada.
           </p>
         </div>
@@ -206,7 +206,7 @@ export function EditClientForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex items-center justify-center text-sm font-semibold px-4 py-2 rounded-full bg-brand text-white hover:bg-brand-hover disabled:opacity-60 disabled:cursor-not-allowed transition-colors min-h-10"
+          className="inline-flex items-center justify-center text-[13px] font-medium px-3 py-1 rounded-lg bg-brand text-white hover:bg-brand-hover disabled:opacity-60 disabled:cursor-not-allowed transition-colors min-h-[30px] pointer-coarse:min-h-11"
         >
           {pending ? "Salvando..." : "Salvar alterações"}
         </button>

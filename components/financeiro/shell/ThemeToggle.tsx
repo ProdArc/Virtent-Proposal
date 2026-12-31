@@ -29,7 +29,7 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label="Alternar tema claro e escuro"
-      className="flex h-10 w-10 items-center justify-center rounded-full bg-card text-muted shadow-card transition-colors active:bg-neutral-bg"
+      className="flex h-10 w-10 items-center justify-center rounded-full bg-card text-muted shadow-card transition-colors hover:text-ink active:bg-neutral-bg lg:h-8 lg:w-8 lg:rounded-lg lg:bg-transparent lg:shadow-none lg:hover:bg-track/60"
     >
       <Moon size={20} aria-hidden="true" className="fin-when-light" />
       <Sun size={20} aria-hidden="true" className="fin-when-dark" />

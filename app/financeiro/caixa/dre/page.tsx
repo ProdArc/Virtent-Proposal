@@ -218,11 +218,11 @@ export default async function DrePage({
       />
 
       {/* Navegação de mês */}
-      <div className="mb-5 flex items-center justify-between gap-2 rounded-full bg-card p-1.5 shadow-card">
+      <div className="mb-5 flex items-center justify-between gap-2 rounded-2xl bg-card p-1 shadow-card">
         <Link
           href={`/financeiro/caixa/dre?month=${prevMonth}`}
           aria-label="Mês anterior"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-neutral-bg active:scale-95"
+          className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg text-ink transition-colors hover:bg-neutral-bg active:scale-95 pointer-coarse:h-11 pointer-coarse:w-11"
         >
           <CaretLeft size={20} weight="bold" aria-hidden="true" />
         </Link>
@@ -230,7 +230,7 @@ export default async function DrePage({
         <Link
           href={`/financeiro/caixa/dre?month=${nextMonth}`}
           aria-label="Próximo mês"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-neutral-bg active:scale-95"
+          className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg text-ink transition-colors hover:bg-neutral-bg active:scale-95 pointer-coarse:h-11 pointer-coarse:w-11"
         >
           <CaretRight size={20} weight="bold" aria-hidden="true" />
         </Link>
@@ -241,11 +241,11 @@ export default async function DrePage({
           name="month"
           defaultValue={month}
           aria-label="Escolher mês do DRE"
-          className="min-w-0 flex-1 rounded-2xl border-0 bg-card px-4 py-2.5 text-sm text-ink shadow-card focus:outline-none focus:ring-2 focus:ring-brand/30"
+          className="min-w-0 flex-1 rounded-2xl border-0 bg-control px-4 py-2.5 text-sm text-ink shadow-bevel-in focus:outline-none focus:ring-2 focus:ring-brand/30"
         />
         <button
           type="submit"
-          className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-card px-5 text-sm font-semibold text-ink ring-1 ring-line transition-colors hover:bg-neutral-bg"
+          className="inline-flex h-[30px] pointer-coarse:h-11 shrink-0 items-center justify-center rounded-lg bg-card px-3 text-[13px] font-medium text-ink ring-1 ring-line transition-colors hover:bg-neutral-bg"
         >
           Ir
         </button>
@@ -285,12 +285,12 @@ export default async function DrePage({
                       hover do resto do app (grupo + hidden/group-hover). */}
                   {c.items.length > 0 && (
                     <div className="pointer-events-none absolute left-0 top-full z-10 mt-1 hidden min-w-[14rem] max-w-xs rounded-lg bg-strong px-3 py-2 text-left shadow-lg group-hover:block">
-                      <p className="mb-1.5 text-[11px] font-semibold text-on-strong">{c.name}</p>
+                      <p className="mb-1.5 text-[12px] font-semibold text-on-strong">{c.name}</p>
                       <ul className="space-y-1">
                         {c.items.map((item, i) => (
                           <li
                             key={i}
-                            className="flex items-baseline justify-between gap-3 text-[11px] text-on-strong-soft"
+                            className="flex items-baseline justify-between gap-3 text-[12px] text-on-strong-soft"
                           >
                             <span className="min-w-0 truncate">
                               {item.title}
@@ -323,7 +323,7 @@ export default async function DrePage({
             <div>
               <p className="text-xs font-bold text-ink">Resultado do mês</p>
               {margem !== null && (
-                <p className="text-[11px] text-secondary-ink">
+                <p className="text-[12px] text-secondary-ink">
                   Margem de {margem.toFixed(1).replace(".", ",")}%
                 </p>
               )}
@@ -339,7 +339,7 @@ export default async function DrePage({
           </div>
 
           {Math.abs(foraDoResultado) > 0.004 && (
-            <p className="mt-3 text-[11px] text-secondary-ink leading-relaxed">
+            <p className="mt-3 text-[12px] text-secondary-ink leading-relaxed">
               Fora do resultado: {currency.format(foraDoResultado)} em saldo inicial e/ou entradas
               manuais (aporte, devolução...) neste mês — não é receita operacional.
             </p>
@@ -386,7 +386,7 @@ export default async function DrePage({
               <div>
                 <p className="text-xs font-bold text-ink">Resultado simulado</p>
                 {margemSimulada !== null && (
-                  <p className="text-[11px] text-secondary-ink">
+                  <p className="text-[12px] text-secondary-ink">
                     Margem de {margemSimulada.toFixed(1).replace(".", ",")}%
                   </p>
                 )}
@@ -401,7 +401,7 @@ export default async function DrePage({
               </p>
             </div>
 
-            <p className="mt-3 text-[11px] text-secondary-ink leading-relaxed">
+            <p className="mt-3 text-[12px] text-secondary-ink leading-relaxed">
               Despesas continuam só as já pagas — esta simulação projeta apenas o lado da receita (o
               que está em aberto pra receber), não o que ainda falta pagar.
             </p>
@@ -449,7 +449,7 @@ export default async function DrePage({
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-[11px] uppercase tracking-wide text-neutral-ink">
+                  <tr className="text-[12px] uppercase tracking-wide text-neutral-ink">
                     <th className="px-2 py-2 text-left font-semibold">Mês</th>
                     <th className="px-2 py-2 text-right font-semibold">Receita</th>
                     <th className="px-2 py-2 text-right font-semibold">Despesa</th>

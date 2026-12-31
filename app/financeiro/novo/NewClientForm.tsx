@@ -67,7 +67,7 @@ export function NewClientForm({ segmentSuggestions }: { segmentSuggestions: stri
             placeholder="unidade@exemplo.com, financeiro@exemplo.com"
             className="w-full rounded-lg border border-border px-3 py-2.5 text-sm text-ink placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
           />
-          <p className="mt-1 text-[11px] text-subtle">Separe vários e-mails por vírgula.</p>
+          <p className="mt-1 text-[12px] text-subtle">Separe vários e-mails por vírgula.</p>
         </div>
 
         <div>
@@ -158,7 +158,7 @@ export function NewClientForm({ segmentSuggestions }: { segmentSuggestions: stri
             }}
             className="w-full rounded-lg border border-border px-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
           />
-          <p className="text-[11px] text-subtle mt-1">
+          <p className="text-[12px] text-subtle mt-1">
             Pós-pago: normalmente 1 mês após o cadastro, não o mês corrente.
           </p>
         </div>
@@ -174,7 +174,7 @@ export function NewClientForm({ segmentSuggestions }: { segmentSuggestions: stri
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex items-center justify-center text-sm font-semibold px-5 py-2.5 rounded-full bg-brand text-white hover:bg-brand-hover disabled:opacity-60 disabled:cursor-not-allowed transition-colors min-h-10"
+        className="inline-flex items-center justify-center text-[13px] font-medium px-3 py-1 rounded-lg bg-brand text-white hover:bg-brand-hover disabled:opacity-60 disabled:cursor-not-allowed transition-colors min-h-[30px] pointer-coarse:min-h-11"
       >
         {pending ? "Criando..." : "Criar cliente"}
       </button>

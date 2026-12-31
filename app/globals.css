@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+@custom-variant fin-escuro {
+  &:where([data-theme="dark"]) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-theme="auto"]) {
+      @slot;
+    }
+  }
+}
+
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -72,6 +83,8 @@
      avatar, trilho) → popover (menu/diálogo, usa strong/on-strong). */
   --color-raised: #EEF1EC;
   --color-track: #E6E9E3;
+  --color-selected: #FFFFFF;
+  --color-control: #FFFFFF;
   --shadow-bevel-in: inset 0 0 0 1px rgba(24, 24, 27, 0.08);
   --shadow-bevel-selected: 0 0 0 1px rgba(24, 24, 27, 0.05), 0 1px 3px rgba(24, 24, 27, 0.12);
   --shadow-pop: 0 18px 44px -10px rgba(16, 24, 20, 0.28), 0 0 0 1px rgba(16, 24, 20, 0.06);
@@ -320,24 +333,28 @@ body {
    dezenas de formulários; centralizar aqui evita refazer um a um.
    - 16px no celular: abaixo disso o iOS dá zoom ao focar o campo.
    - 44px de altura: alvo de toque mínimo recomendado.                */
-.fin-app input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-.fin-app select,
+.fin-app input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
+.fin-app select {
+  min-height: 34px;
+  padding-block: 6px;
+  border-radius: 9px;
+}
 .fin-app textarea {
-  min-height: 2.75rem;
-  border-radius: 0.875rem;
+  border-radius: 9px;
 }
 
-@media (max-width: 639px) {
-  .fin-app input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+@media (pointer: coarse) {
+  .fin-app input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
   .fin-app select,
   .fin-app textarea {
+    min-height: 44px;
     font-size: 16px;
   }
 }
 
 .fin-app input[type="checkbox"],
 .fin-app input[type="radio"] {
-  accent-color: #065F46;
+  accent-color: var(--color-brand);
 }
 
 /* Evita o "pulo" do toque duplo e o flash cinza do iOS nos botões. */
@@ -364,157 +381,170 @@ body {
 }
 /* ────────────────────────────────────────────────────────────── */
 
-/* ── Tema escuro do financeiro (qualquer largura de tela) ────────────
-   data-theme vem do cookie fin_theme (ver app/financeiro/layout.tsx):
-     "dark"  → escolhido no botão do topo
-     "light" → escolhido no botão do topo (ignora o sistema)
-     "auto"  → sem escolha: segue o tema do aparelho
-   Antes só valia em <1024px (celular/tablet); ver UI_UX.md §1 — os
-   dois temas valem em qualquer tamanho de tela, 1366×768 e 1920×1080
-   inclusive. */
-.fin-when-dark {
-  display: none;
+/* ── Tema do financeiro (UI_UX.md §3) ────────────────────────────────
+   Tudo vale só dentro de .fin-app: as propostas públicas usam os mesmos
+   nomes de token com o verde da marca. No financeiro o azul é ação e o
+   verde fica só para dinheiro que entrou.
+   data-theme vem do cookie fin_theme (app/financeiro/layout.tsx):
+   "light", "dark" ou "auto" (segue o aparelho). */
+.fin-app {
+  color-scheme: light;
+  font-size: 13.5px;
+  line-height: 1.45;
+
+  /* Escala do guia. As classes rounded-*, text-* e font-* leem estas variáveis. */
+  --radius-3xl: 16px;
+  --radius-2xl: 12px;
+  --radius-xl: 10px;
+  --radius-lg: 9px;
+  --radius-md: 6px;
+  --text-sm: 13.5px;
+  --text-xs: 12.5px;
+  --font-weight-extrabold: 600;
+  --font-weight-bold: 600;
+  --tracking-tight: -0.02em;
+
+  --color-canvas: #EDEBE9;
+  --color-card: #FBFAF9;
+  --color-surface: #F1EFED;
+  --color-surface-alt: #E7E4E1;
+  --color-raised: #F1EFED;
+  --color-selected: #FFFFFF;
+  --color-control: #FFFFFF;
+  --color-track: rgba(36, 32, 24, 0.09);
+  --color-wash: #F5F3F1;
+  --color-tint: #F1EFED;
+  --color-hairline: rgba(36, 32, 24, 0.09);
+  --color-line: rgba(36, 32, 24, 0.12);
+  --color-border: rgba(36, 32, 24, 0.14);
+  --color-ink: #24262C;
+  --color-muted: #4F535B;
+  --color-secondary-ink: #5B5F67;
+  --color-subtle: #666A72;
+  --color-strong: #24262C;
+  --color-on-strong: #FFFFFF;
+  --color-on-strong-soft: #D0D2D7;
+
+  --color-brand: #2F6AEB;
+  --color-brand-hover: #2A62DB;
+  --color-brand-ink: #1D59CF;
+  --color-brand-ink-hover: #1747A8;
+
+  --color-paid-ink: #0B6B36;
+  --color-pending-ink: #8F5004;
+  --color-overdue-ink: #B4292D;
+  --color-overdue-deep: #8F1F23;
+  --color-onboarding-ink: #1B5CA6;
+  --color-meta-ink: #6849AB;
+  --color-neutral-ink: #4F535B;
+
+  --color-paid-solid: #0D7A3E;
+  --color-pending-solid: #A45E05;
+  --color-overdue-solid: #C13234;
+  --color-onboarding-solid: #1F68BC;
+
+  /* Fundos e contornos de status saem da cor do texto: um tom só para manter. */
+  --tone-bg: 11%;
+  --color-brand-light: color-mix(in oklab, var(--color-brand) var(--tone-bg), var(--color-card));
+  --color-brand-light-hover: color-mix(in oklab, var(--color-brand) 18%, var(--color-card));
+  --color-paid-bg: color-mix(in oklab, var(--color-paid-ink) var(--tone-bg), var(--color-card));
+  --color-paid-wash: color-mix(in oklab, var(--color-paid-ink) 6%, var(--color-card));
+  --color-paid-line: color-mix(in oklab, var(--color-paid-ink) 28%, var(--color-card));
+  --color-pending-bg: color-mix(in oklab, var(--color-pending-ink) var(--tone-bg), var(--color-card));
+  --color-pending-line: color-mix(in oklab, var(--color-pending-ink) 28%, var(--color-card));
+  --color-overdue-bg: color-mix(in oklab, var(--color-overdue-ink) var(--tone-bg), var(--color-card));
+  --color-overdue-bg-hover: color-mix(in oklab, var(--color-overdue-ink) 18%, var(--color-card));
+  --color-overdue-line: color-mix(in oklab, var(--color-overdue-ink) 28%, var(--color-card));
+  --color-onboarding-bg: color-mix(in oklab, var(--color-onboarding-ink) var(--tone-bg), var(--color-card));
+  --color-onboarding-line: color-mix(in oklab, var(--color-onboarding-ink) 28%, var(--color-card));
+  --color-meta-bg: color-mix(in oklab, var(--color-meta-ink) var(--tone-bg), var(--color-card));
+  --color-neutral-bg: color-mix(in oklab, var(--color-ink) 7%, var(--color-card));
+  --color-neutral-line: color-mix(in oklab, var(--color-ink) 14%, var(--color-card));
+
+  --shadow-card: 0 0 0 1px rgba(36, 32, 24, 0.035), 0 1px 2px rgba(36, 32, 24, 0.05);
+  --shadow-float: 0 0 0 1px rgba(36, 32, 24, 0.06), 0 8px 24px -10px rgba(36, 32, 24, 0.24);
+  --shadow-bevel-in: inset 0 0 0 1px rgba(36, 32, 24, 0.1);
+  --shadow-bevel-selected: 0 0 0 1px rgba(36, 32, 24, 0.05), 0 1px 3px rgba(36, 32, 24, 0.14);
+  --shadow-pop: 0 18px 44px -10px rgba(36, 32, 24, 0.28), 0 0 0 1px rgba(36, 32, 24, 0.06);
+
+  @variant fin-escuro {
+    color-scheme: dark;
+    --color-canvas: #08090A;
+    --color-card: #161618;
+    --color-surface: #222225;
+    --color-surface-alt: #2A2A2E;
+    --color-raised: #222225;
+    --color-selected: #3A3A3F;
+    --color-control: #222225;
+    --color-track: rgba(255, 255, 255, 0.1);
+    --color-wash: #1C1C1F;
+    --color-tint: #222225;
+    --color-hairline: rgba(255, 255, 255, 0.07);
+    --color-line: rgba(255, 255, 255, 0.12);
+    --color-border: rgba(255, 255, 255, 0.14);
+    --color-ink: #F5F5F7;
+    --color-muted: #B8B8BE;
+    --color-secondary-ink: #9C9CA2;
+    --color-subtle: #909096;
+    --color-strong: #333337;
+    --color-on-strong: #F5F5F7;
+    --color-on-strong-soft: #C2C2C8;
+
+    --color-brand-ink: #7DB0FF;
+    --color-brand-ink-hover: #A8CAFF;
+
+    --color-paid-ink: #5DC879;
+    --color-pending-ink: #E49E22;
+    --color-overdue-ink: #FF847D;
+    --color-overdue-deep: #FFA9A4;
+    --color-onboarding-ink: #68B0FF;
+    --color-meta-ink: #B599FF;
+    --color-neutral-ink: #B8B8BE;
+    --tone-bg: 15%;
+
+    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --shadow-float: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 28px -10px rgba(0, 0, 0, 0.7);
+    --shadow-bevel-in: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+    --shadow-bevel-selected: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-pop: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 14px 36px -8px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
 }
 
-.fin-app[data-theme="dark"] {
-  color-scheme: dark;
-  --color-canvas: #0C110F;
-  --color-card: #151B18;
-  --color-surface: #1A221E;
-  --color-surface-alt: #1F2823;
-  --color-raised: #1F2823;
-  --color-track: #222B26;
-  --color-wash: #1B2420;
-  --color-tint: #1C2521;
-  --color-hairline: rgba(255, 255, 255, 0.08);
-  --color-line: rgba(255, 255, 255, 0.14);
-  --color-border: #2A332F;
-  --color-ink: #EEF2EF;
-  --color-muted: #C3CBC6;
-  --color-secondary-ink: #9BA6A0;
-  --color-subtle: #6E7A74;
-  --color-strong: #EEF2EF;
-  --color-on-strong: #0C110F;
-  --color-on-strong-soft: #3B4540;
-  --color-brand: #0E7A56;
-  --color-brand-hover: #12936A;
-  --color-brand-light: #12352A;
-  --color-brand-light-hover: #184536;
-  --color-brand-ink: #4ADE9E;
-  --color-brand-ink-hover: #86EFC0;
-  --color-paid-ink: #4ADE9E;
-  --color-paid-bg: #12352A;
-  --color-paid-line: #1F5A45;
-  --color-paid-wash: #112E25;
-  --color-paid-solid: #0B7050;
-  --color-pending-ink: #F5B561;
-  --color-pending-bg: #3A2A12;
-  --color-pending-line: #6B4A1C;
-  --color-pending-solid: #B45309;
-  --color-overdue-ink: #F87171;
-  --color-overdue-bg: #3B1818;
-  --color-overdue-line: #6B2A2A;
-  --color-overdue-deep: #FCA5A5;
-  --color-overdue-bg-hover: #4A1F1F;
-  --color-overdue-solid: #C42B2B;
-  --color-onboarding-ink: #7DB3FF;
-  --color-onboarding-bg: #14233F;
-  --color-onboarding-line: #25407A;
-  --color-onboarding-solid: #2F5FD0;
-  --color-neutral-ink: #B6BEB9;
-  --color-neutral-bg: #232B27;
-  --color-neutral-line: #2F3833;
-  --color-meta-bg: #2A1F4A;
-  --color-meta-ink: #C4B5FD;
-  --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 10px 28px -14px rgba(0, 0, 0, 0.6);
-  --shadow-float: 0 8px 30px -8px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08);
-  --shadow-bevel-in: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
-  --shadow-bevel-selected: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-pop: 0 14px 36px -8px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
+/* A regra global `* { transition }` fica fora das camadas do Tailwind e
+   anulava todas as classes transition-* do financeiro. */
+.fin-app,
+.fin-app * {
+  transition: revert-layer;
+}
+.fin-app *:hover {
+  scrollbar-color: color-mix(in oklab, var(--color-ink) 22%, transparent) transparent;
 }
 
-/* Sobra de rolagem (bounce do iOS) e áreas fora do .fin-app seguem o tema. */
+/* Sobra de rolagem e áreas fora do .fin-app seguem o tema. */
+body:has(.fin-app) {
+  background: #EDEBE9;
+}
 body:has(.fin-app[data-theme="dark"]) {
-  background: #0C110F;
+  background: #08090A;
+}
+@media (prefers-color-scheme: dark) {
+  body:has(.fin-app[data-theme="auto"]) {
+    background: #08090A;
+  }
 }
 
 /* Ícone do botão de tema: lua no claro, sol no escuro. */
-.fin-app[data-theme="dark"] .fin-when-light {
+.fin-when-dark {
   display: none;
 }
-.fin-app[data-theme="dark"] .fin-when-dark {
-  display: inline-block;
-}
-
-@media (prefers-color-scheme: dark) {
-  .fin-app[data-theme="auto"] {
-    color-scheme: dark;
-    --color-canvas: #0C110F;
-    --color-card: #151B18;
-    --color-surface: #1A221E;
-    --color-surface-alt: #1F2823;
-    --color-raised: #1F2823;
-    --color-track: #222B26;
-    --color-wash: #1B2420;
-    --color-tint: #1C2521;
-    --color-hairline: rgba(255, 255, 255, 0.08);
-    --color-line: rgba(255, 255, 255, 0.14);
-    --color-border: #2A332F;
-    --color-ink: #EEF2EF;
-    --color-muted: #C3CBC6;
-    --color-secondary-ink: #9BA6A0;
-    --color-subtle: #6E7A74;
-    --color-strong: #EEF2EF;
-    --color-on-strong: #0C110F;
-    --color-on-strong-soft: #3B4540;
-    --color-brand: #0E7A56;
-    --color-brand-hover: #12936A;
-    --color-brand-light: #12352A;
-    --color-brand-light-hover: #184536;
-    --color-brand-ink: #4ADE9E;
-    --color-brand-ink-hover: #86EFC0;
-    --color-paid-ink: #4ADE9E;
-    --color-paid-bg: #12352A;
-    --color-paid-line: #1F5A45;
-    --color-paid-wash: #112E25;
-    --color-paid-solid: #0B7050;
-    --color-pending-ink: #F5B561;
-    --color-pending-bg: #3A2A12;
-    --color-pending-line: #6B4A1C;
-    --color-pending-solid: #B45309;
-    --color-overdue-ink: #F87171;
-    --color-overdue-bg: #3B1818;
-    --color-overdue-line: #6B2A2A;
-    --color-overdue-deep: #FCA5A5;
-    --color-overdue-bg-hover: #4A1F1F;
-    --color-overdue-solid: #C42B2B;
-    --color-onboarding-ink: #7DB3FF;
-    --color-onboarding-bg: #14233F;
-    --color-onboarding-line: #25407A;
-    --color-onboarding-solid: #2F5FD0;
-    --color-neutral-ink: #B6BEB9;
-    --color-neutral-bg: #232B27;
-    --color-neutral-line: #2F3833;
-    --color-meta-bg: #2A1F4A;
-    --color-meta-ink: #C4B5FD;
-    --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 10px 28px -14px rgba(0, 0, 0, 0.6);
-    --shadow-float: 0 8px 30px -8px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08);
-    --shadow-bevel-in: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
-    --shadow-bevel-selected: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.35);
-    --shadow-pop: 0 14px 36px -8px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
-  }
-
-  /* Sobra de rolagem (bounce do iOS) e áreas fora do .fin-app seguem o tema. */
-  body:has(.fin-app[data-theme="auto"]) {
-    background: #0C110F;
-  }
-
-  /* Ícone do botão de tema: lua no claro, sol no escuro. */
-  .fin-app[data-theme="auto"] .fin-when-light {
-    display: none;
-  }
-  .fin-app[data-theme="auto"] .fin-when-dark {
-    display: inline-block;
+.fin-app {
+  @variant fin-escuro {
+    & .fin-when-light {
+      display: none;
+    }
+    & .fin-when-dark {
+      display: inline-block;
+    }
   }
 }
 /* ────────────────────────────────────────────────────────────── */

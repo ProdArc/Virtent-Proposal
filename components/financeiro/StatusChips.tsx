@@ -4,11 +4,11 @@ import { FILTER_LABEL, type StatusFilter } from "@/lib/financeiro-status";
 const ORDER: StatusFilter[] = ["", "urgent", "overdue", "upcoming", "ok"];
 
 const ACTIVE_CLASS: Record<StatusFilter, string> = {
-  "": "bg-strong text-on-strong border-strong",
-  urgent: "bg-overdue-solid text-white border-overdue-solid",
-  overdue: "bg-overdue-solid text-white border-overdue-solid",
-  upcoming: "bg-pending-solid text-white border-pending-solid",
-  ok: "bg-paid-solid text-white border-paid-solid",
+  "": "bg-brand-light text-brand-ink border-transparent",
+  urgent: "bg-overdue-bg text-overdue-ink border-transparent",
+  overdue: "bg-overdue-bg text-overdue-ink border-transparent",
+  upcoming: "bg-pending-bg text-pending-ink border-transparent",
+  ok: "bg-paid-bg text-paid-ink border-transparent",
 };
 
 /**
@@ -48,7 +48,7 @@ export function StatusChips({
   };
 
   return (
-    <div className="fin-scroll-x -mx-4 flex items-center gap-2 px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+    <div className="fin-scroll-x -mx-4 flex items-center gap-2 px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0">
       {ORDER.map((filter) => {
         const isActive = filter === active;
         return (
@@ -56,7 +56,7 @@ export function StatusChips({
             key={filter || "all"}
             href={hrefFor(filter)}
             aria-current={isActive ? "true" : undefined}
-            className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+            className={`inline-flex h-[30px] pointer-coarse:h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
               isActive
                 ? ACTIVE_CLASS[filter]
                 : "border-transparent bg-card text-muted shadow-card hover:text-ink"

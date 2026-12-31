@@ -38,7 +38,7 @@ function activeKey(pathname: string): NavKey {
 export function FinanceSidebarNav() {
   const active = activeKey(usePathname());
   return (
-    <nav aria-label="Financeiro" className="flex flex-col gap-1">
+    <nav aria-label="Financeiro" className="flex flex-col gap-0.5">
       {ITEMS.map(({ key, label, href, icon: IconCmp }) => {
         const isActive = key === active;
         return (
@@ -46,11 +46,11 @@ export function FinanceSidebarNav() {
             key={key}
             href={href}
             aria-current={isActive ? "page" : undefined}
-            className={`flex h-11 items-center gap-3 rounded-2xl px-3 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
-              isActive ? "bg-brand-light text-brand-ink" : "text-muted hover:bg-neutral-bg hover:text-ink"
+            className={`flex h-9 items-center gap-3 rounded-lg px-2.5 text-[14.5px] font-medium transition-colors pointer-coarse:h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+              isActive ? "bg-track text-ink" : "text-muted hover:bg-track/60 hover:text-ink"
             }`}
           >
-            <IconCmp size={22} weight={isActive ? "fill" : "regular"} aria-hidden="true" />
+            <IconCmp size={18} weight={isActive ? "fill" : "regular"} aria-hidden="true" />
             {label}
           </Link>
         );
@@ -89,7 +89,7 @@ export function FinanceBottomNav() {
   return (
     <nav
       aria-label="Financeiro"
-      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-[1.75rem] bg-card/95 p-1.5 shadow-float ring-1 ring-hairline backdrop-blur lg:hidden"
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-3xl bg-card/95 p-1.5 shadow-float ring-1 ring-hairline backdrop-blur lg:hidden"
     >
       <ul ref={listRef} className="relative grid grid-cols-5 gap-1">
         {pill && (
@@ -102,7 +102,7 @@ export function FinanceBottomNav() {
               transitionDuration: "420ms",
               transitionTimingFunction: "cubic-bezier(0.34, 1.56, 0.64, 1)",
             }}
-            className="absolute inset-y-0 z-0 rounded-[1.25rem] bg-brand-light"
+            className="absolute inset-y-0 z-0 rounded-2xl bg-brand-light"
           />
         )}
         {ITEMS.map(({ key, label, href, icon: IconCmp }, index) => {
@@ -112,7 +112,7 @@ export function FinanceBottomNav() {
               <Link
                 href={href}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex h-14 flex-col items-center justify-center gap-0.5 rounded-[1.25rem] text-[10.5px] font-semibold transition duration-200 active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+                className={`flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10.5px] font-semibold transition duration-200 active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
                   isActive ? "text-brand-ink" : "text-secondary-ink"
                 }`}
               >

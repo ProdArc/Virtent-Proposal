@@ -163,7 +163,7 @@ export function ClientMatrix({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-hairline px-4 py-3">
         {(["paid", "pending", "overdue", "future"] as BillingState[]).map((s) => (
-          <span key={s} className="inline-flex items-center gap-1.5 text-[11px] text-secondary-ink">
+          <span key={s} className="inline-flex items-center gap-1.5 text-[12px] text-secondary-ink">
             <span aria-hidden="true" className={`h-3 w-3 rounded ${CELL[s].split(" ").slice(0, 2).join(" ")}`} />
             {s === "pending" ? "Em aberto" : s === "overdue" ? "Atrasada / vencendo" : s === "future" ? "A vencer" : "Paga"}
           </span>

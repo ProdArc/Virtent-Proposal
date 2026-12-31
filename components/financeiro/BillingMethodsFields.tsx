@@ -38,7 +38,7 @@ export function BillingMethodsFields({
   return (
     <fieldset className="sm:col-span-2">
       <legend className="block text-xs font-semibold text-muted mb-1.5">Formas de cobrança</legend>
-      <p className="text-[11px] text-subtle mb-2.5">
+      <p className="text-[12px] text-subtle mb-2.5">
         Marque todas que valem pra este cliente. Fixo e % saem no mesmo boleto; o repasse Meta sai num
         boleto separado.
       </p>
@@ -51,7 +51,7 @@ export function BillingMethodsFields({
           title="Mensalidade fixa"
           description="Valor fixo todo mês."
         >
-          <label className="block text-[11px] font-semibold text-muted mb-1">Valor</label>
+          <label className="block text-[12px] font-semibold text-muted mb-1">Valor</label>
           <CurrencyInput name="monthlyValue" required={fixed} defaultValue={defaults.monthlyValue} />
         </MethodTile>
 
@@ -62,7 +62,7 @@ export function BillingMethodsFields({
           title="% sobre arrecadação"
           description="Percentual do que a unidade arrecadou no mês."
         >
-          <label className="block text-[11px] font-semibold text-muted mb-1">Percentual</label>
+          <label className="block text-[12px] font-semibold text-muted mb-1">Percentual</label>
           <div className="flex items-center rounded-lg border border-border bg-card focus-within:ring-2 focus-within:ring-brand/30 focus-within:border-brand">
             <input
               name="commissionPct"
@@ -85,7 +85,7 @@ export function BillingMethodsFields({
           title="Repasse Meta"
           description="Custo da Meta no nosso cartão + adicional por contato disparado (não conta mensagem na janela de atendimento)."
         >
-          <label className="block text-[11px] font-semibold text-muted mb-1">
+          <label className="block text-[12px] font-semibold text-muted mb-1">
             Adicional por disparo
           </label>
           <div className="flex items-center rounded-lg border border-border bg-card focus-within:ring-2 focus-within:ring-brand/30 focus-within:border-brand mb-2.5">
@@ -99,7 +99,7 @@ export function BillingMethodsFields({
               className="w-full min-w-0 bg-transparent px-2 py-2 text-sm text-ink focus:outline-none"
             />
           </div>
-          <label className="block text-[11px] font-semibold text-muted mb-1">
+          <label className="block text-[12px] font-semibold text-muted mb-1">
             1º vencimento do repasse
           </label>
           <input
@@ -108,12 +108,12 @@ export function BillingMethodsFields({
             defaultValue={defaults.metaFirstBillingDate ?? ""}
             className={inputClassName}
           />
-          <p className="text-[11px] text-subtle mt-1">{metaDateHint}</p>
+          <p className="text-[12px] text-subtle mt-1">{metaDateHint}</p>
         </MethodTile>
       </div>
 
       {none && (
-        <p className="mt-2 text-[11px] text-pending-ink">Marque ao menos uma forma de cobrança.</p>
+        <p className="mt-2 text-[12px] text-pending-ink">Marque ao menos uma forma de cobrança.</p>
       )}
     </fieldset>
   );
@@ -136,7 +136,7 @@ function MethodTile({
 }) {
   return (
     <div
-      className={`rounded-xl border p-3 transition-colors ${checked ? "border-brand/40 bg-paid-wash" : "border-border bg-card"}`}
+      className={`rounded-xl border p-3 transition-colors ${checked ? "border-brand/40 bg-brand-light" : "border-border bg-card"}`}
     >
       <label className="flex cursor-pointer items-start gap-2.5">
         <input
@@ -144,11 +144,11 @@ function MethodTile({
           name={name}
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
-          className="mt-0.5 h-4 w-4 shrink-0 accent-[#065F46]"
+          className="mt-0.5 h-4 w-4 shrink-0"
         />
         <span>
           <span className="block text-sm font-semibold text-ink">{title}</span>
-          <span className="block text-[11px] leading-snug text-secondary-ink">{description}</span>
+          <span className="block text-[12px] leading-snug text-secondary-ink">{description}</span>
         </span>
       </label>
       {/* Escondido, não removido: o valor continua indo no form. */}

@@ -61,7 +61,7 @@ export function BankTransactionCard({
           <span className="mt-0.5 flex items-center gap-1.5 text-xs text-secondary-ink">
             {dateFmt(tx.occurred_at)}
             {matches.length > 0 && (
-              <span className="rounded-full bg-paid-bg px-2 py-0.5 text-[10.5px] font-semibold text-paid-ink">
+              <span className="rounded-md bg-paid-bg px-2 py-0.5 text-[10.5px] font-semibold text-paid-ink">
                 já lançado — conciliar
               </span>
             )}
@@ -101,7 +101,7 @@ export function BankTransactionCard({
                     <input type="hidden" name="cashMovementId" value={m.id} />
                     <SubmitButton
                       pendingLabel="Conciliando..."
-                      className="inline-flex h-9 items-center justify-center rounded-full bg-paid-ink px-3 text-xs font-semibold text-white transition-colors hover:opacity-90"
+                      className="inline-flex h-[30px] pointer-coarse:h-11 items-center justify-center rounded-lg bg-paid-solid px-3 text-[13px] font-medium text-white transition-colors hover:opacity-90"
                     >
                       Conciliar
                     </SubmitButton>
@@ -146,7 +146,7 @@ export function BankTransactionCard({
             <div className="sm:col-span-2 flex items-center gap-3 pt-1">
               <SubmitButton
                 pendingLabel="Lançando..."
-                className="inline-flex h-10 items-center justify-center rounded-full bg-brand px-4 text-xs font-semibold text-white transition-colors hover:bg-brand-hover"
+                className="inline-flex h-[30px] pointer-coarse:h-11 items-center justify-center rounded-lg bg-brand px-3 text-[13px] font-medium text-white transition-colors hover:bg-brand-hover"
               >
                 Lançar como entrada
               </SubmitButton>
@@ -197,7 +197,7 @@ export function BankTransactionCard({
             <div className="sm:col-span-2 flex items-center gap-3 pt-1">
               <SubmitButton
                 pendingLabel="Lançando..."
-                className="inline-flex h-10 items-center justify-center rounded-full bg-brand px-4 text-xs font-semibold text-white transition-colors hover:bg-brand-hover"
+                className="inline-flex h-[30px] pointer-coarse:h-11 items-center justify-center rounded-lg bg-brand px-3 text-[13px] font-medium text-white transition-colors hover:bg-brand-hover"
               >
                 Lançar como conta paga
               </SubmitButton>

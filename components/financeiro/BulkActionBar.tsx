@@ -69,7 +69,7 @@ export function BulkActionBar({
             type="button"
             onClick={apply}
             disabled={pending || !segment.trim()}
-            className="h-10 shrink-0 rounded-full bg-brand px-4 text-xs font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+            className="h-[30px] pointer-coarse:h-11 shrink-0 rounded-lg bg-brand px-3 text-[13px] font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
           >
             {pending ? "Aplicando..." : `Aplicar a ${selected.size}`}
           </button>

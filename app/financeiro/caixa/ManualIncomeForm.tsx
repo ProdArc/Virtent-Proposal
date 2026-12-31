@@ -7,7 +7,7 @@ import { addManualEntryAction, type FormState } from "./actions";
 const initial: FormState = {};
 const FIELD =
   "w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-ink placeholder:text-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
-const LABEL = "block text-[11px] font-semibold text-neutral-ink mb-1";
+const LABEL = "block text-[12px] font-semibold text-neutral-ink mb-1";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -54,7 +54,7 @@ export function ManualIncomeForm() {
 
         <div className="mb-4">
           <label className={LABEL}>Situação</label>
-          <div role="radiogroup" aria-label="Situação da entrada" className="inline-flex rounded-full bg-neutral-bg p-1">
+          <div role="radiogroup" aria-label="Situação da entrada" className="inline-flex rounded-[10px] bg-raised p-[3px] shadow-bevel-in">
             {(
               [
                 ["received", "Já recebido"],
@@ -67,8 +67,8 @@ export function ManualIncomeForm() {
                 role="radio"
                 aria-checked={status === value}
                 onClick={() => setStatus(value)}
-                className={`h-8 rounded-full px-3.5 text-xs font-semibold transition-colors ${
-                  status === value ? "bg-card text-ink shadow-card" : "text-secondary-ink"
+                className={`h-7 rounded-[7px] px-3 text-[13px] font-medium pointer-coarse:h-10 transition-colors ${
+                  status === value ? "bg-selected text-ink shadow-bevel-selected" : "text-secondary-ink"
                 }`}
               >
                 {label}

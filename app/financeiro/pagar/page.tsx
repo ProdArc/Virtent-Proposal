@@ -207,7 +207,7 @@ export default async function ContasAPagarPage({
           )
         }
       >
-        <div className="flex items-start justify-between gap-2 sm:justify-start sm:gap-6">
+        <div className="flex flex-wrap gap-2">
           <QuickAction href="/financeiro/pagar/nova" label="Nova conta" icon={Plus} />
           <QuickAction
             href={paramsWith({ status: "overdue" })}

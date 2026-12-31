@@ -174,7 +174,7 @@ export default async function FinanceiroClientPage({
     const billingEmailBlocked = billingEmailBlockedReason(client, b);
     const statusLabel = b.paid ? "Paga" : overdue ? "Atrasada" : future ? "Futura" : "Pendente";
     const statusClass = b.paid
-      ? "bg-paid-bg text-brand-ink"
+      ? "bg-paid-bg text-paid-ink"
       : overdue
         ? "bg-overdue-bg text-overdue-ink"
         : future
@@ -194,18 +194,18 @@ export default async function FinanceiroClientPage({
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <p className="text-[15px] font-semibold text-ink">{cycleLabel(b.due_date)}</p>
                 {isMeta ? (
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-meta-bg text-meta-ink shrink-0">
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-meta-bg text-meta-ink shrink-0">
                     Repasse Meta
                   </span>
                 ) : (
                   hasMetaBillings && (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-neutral-bg text-muted shrink-0">
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-neutral-bg text-muted shrink-0">
                       Mensalidade
                     </span>
                   )
                 )}
                 {current && (
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-onboarding-bg text-onboarding-ink shrink-0">
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-onboarding-bg text-onboarding-ink shrink-0">
                     Ciclo atual
                   </span>
                 )}
@@ -217,7 +217,7 @@ export default async function FinanceiroClientPage({
             <span className="text-sm font-semibold text-ink tabular-nums hidden sm:inline">
               {currency.format(total_value)}
             </span>
-            <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${statusClass}`}>
+            <span className={`text-[12px] font-semibold px-2.5 py-1 rounded-md ${statusClass}`}>
               {statusLabel}
             </span>
           </div>
@@ -237,7 +237,7 @@ export default async function FinanceiroClientPage({
                   <input type="hidden" name="billingId" value={b.id} />
                   <input type="hidden" name="clientId" value={client.id} />
                   <div>
-                    <label className="block text-[11px] font-semibold text-muted mb-1">
+                    <label className="block text-[12px] font-semibold text-muted mb-1">
                       Contatos disparados
                     </label>
                     <input
@@ -250,14 +250,14 @@ export default async function FinanceiroClientPage({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-muted mb-1">
+                    <label className="block text-[12px] font-semibold text-muted mb-1">
                       Custo Meta no mês
                     </label>
                     <CurrencyInput name="metaCost" defaultValue={b.meta_cost} className="w-36" />
                   </div>
                   <SubmitButton
                     pendingLabel="Salvando..."
-                    className="text-xs font-semibold px-4 py-1.5 rounded-full border border-border text-ink hover:bg-surface transition-colors min-h-10"
+                    className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
                   >
                     Salvar
                   </SubmitButton>
@@ -279,14 +279,14 @@ export default async function FinanceiroClientPage({
                   <input type="hidden" name="billingId" value={b.id} />
                   <input type="hidden" name="clientId" value={client.id} />
                   <div>
-                    <label className="block text-[11px] font-semibold text-muted mb-1">
+                    <label className="block text-[12px] font-semibold text-muted mb-1">
                       Mensalidade deste ciclo
                     </label>
                     <CurrencyInput name="monthlyValue" defaultValue={b.monthly_value} className="w-36" />
                   </div>
                   <SubmitButton
                     pendingLabel="Salvando..."
-                    className="text-xs font-semibold px-4 py-1.5 rounded-full border border-border text-ink hover:bg-surface transition-colors min-h-10"
+                    className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
                   >
                     Salvar
                   </SubmitButton>
@@ -297,14 +297,14 @@ export default async function FinanceiroClientPage({
                     <input type="hidden" name="billingId" value={b.id} />
                     <input type="hidden" name="clientId" value={client.id} />
                     <div>
-                      <label className="block text-[11px] font-semibold text-muted mb-1">
+                      <label className="block text-[12px] font-semibold text-muted mb-1">
                         Valor arrecadado
                       </label>
                       <CurrencyInput name="revenueAmount" defaultValue={b.revenue_amount} className="w-36" />
                     </div>
                     <SubmitButton
                       pendingLabel="Salvando..."
-                      className="text-xs font-semibold px-4 py-1.5 rounded-full border border-border text-ink hover:bg-surface transition-colors min-h-10"
+                      className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
                     >
                       Salvar
                     </SubmitButton>
@@ -336,7 +336,7 @@ export default async function FinanceiroClientPage({
               <input type="hidden" name="paid" value={(!b.paid).toString()} />
               <SubmitButton
                 pendingLabel="Salvando..."
-                className="text-xs font-semibold px-4 py-1.5 rounded-full bg-brand text-white hover:bg-brand-hover transition-colors min-h-10"
+                className="text-[13px] font-medium px-3 py-1 rounded-lg bg-brand text-white hover:bg-brand-hover transition-colors min-h-[30px] pointer-coarse:min-h-11"
               >
                 {b.paid ? "Desfazer baixa" : "Dar baixa"}
               </SubmitButton>
@@ -359,7 +359,7 @@ export default async function FinanceiroClientPage({
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <p className="text-[11px] font-semibold text-muted mb-1.5">NFe</p>
+                <p className="text-[12px] font-semibold text-muted mb-1.5">NFe</p>
                 {b.nfe_path ? (
                   <div className="flex items-center gap-3">
                     <a
@@ -391,11 +391,11 @@ export default async function FinanceiroClientPage({
                       name="file"
                       accept=".pdf,.xml"
                       required
-                      className="text-xs text-secondary-ink file:mr-2 file:text-xs file:font-semibold file:px-2.5 file:py-1.5 file:rounded-full file:border file:border-border file:bg-card file:text-ink hover:file:bg-surface file:cursor-pointer min-h-10"
+                      className="text-xs text-secondary-ink file:mr-2 file:text-xs file:font-semibold file:px-2.5 file:py-1.5 file:rounded-md file:border file:border-border file:bg-card file:text-ink hover:file:bg-surface file:cursor-pointer min-h-10"
                     />
                     <SubmitButton
                       pendingLabel="Enviando..."
-                      className="text-xs font-semibold px-4 py-1.5 rounded-full border border-border bg-card text-ink hover:bg-surface transition-colors min-h-10"
+                      className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border bg-card text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
                     >
                       Enviar
                     </SubmitButton>
@@ -404,7 +404,7 @@ export default async function FinanceiroClientPage({
               </div>
 
               <div>
-                <p className="text-[11px] font-semibold text-muted mb-1.5">Comprovante de pagamento</p>
+                <p className="text-[12px] font-semibold text-muted mb-1.5">Comprovante de pagamento</p>
                 {b.comprovante_path ? (
                   <div className="flex items-center gap-3">
                     <a
@@ -440,11 +440,11 @@ export default async function FinanceiroClientPage({
                       name="file"
                       accept=".pdf,.jpg,.jpeg,.png"
                       required
-                      className="text-xs text-secondary-ink file:mr-2 file:text-xs file:font-semibold file:px-2.5 file:py-1.5 file:rounded-full file:border file:border-border file:bg-card file:text-ink hover:file:bg-surface file:cursor-pointer min-h-10"
+                      className="text-xs text-secondary-ink file:mr-2 file:text-xs file:font-semibold file:px-2.5 file:py-1.5 file:rounded-md file:border file:border-border file:bg-card file:text-ink hover:file:bg-surface file:cursor-pointer min-h-10"
                     />
                     <SubmitButton
                       pendingLabel="Enviando..."
-                      className="text-xs font-semibold px-4 py-1.5 rounded-full border border-border bg-card text-ink hover:bg-surface transition-colors min-h-10"
+                      className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border bg-card text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
                     >
                       Enviar
                     </SubmitButton>
@@ -458,7 +458,7 @@ export default async function FinanceiroClientPage({
                 <input type="hidden" name="billingId" value={b.id} />
                 <input type="hidden" name="clientId" value={client.id} />
                 <div className="flex-1">
-                  <label className="block text-[11px] font-semibold text-muted mb-1">
+                  <label className="block text-[12px] font-semibold text-muted mb-1">
                     Link de cobrança PIX
                   </label>
                   <input
@@ -471,7 +471,7 @@ export default async function FinanceiroClientPage({
                 </div>
                 <SubmitButton
                   pendingLabel="Salvando..."
-                  className="text-xs font-semibold px-4 py-2 rounded-full border border-border bg-card text-ink hover:bg-surface transition-colors min-h-10"
+                  className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border bg-card text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
                 >
                   Salvar
                 </SubmitButton>
@@ -556,7 +556,7 @@ export default async function FinanceiroClientPage({
           <span className="flex flex-wrap items-center gap-2">
             {client.name}
             {client.canceled_at && (
-              <span className="rounded-full bg-neutral-bg px-2.5 py-0.5 text-xs font-semibold text-secondary-ink">
+              <span className="rounded-md bg-neutral-bg px-2.5 py-0.5 text-xs font-semibold text-secondary-ink">
                 Cancelado
               </span>
             )}
@@ -575,7 +575,7 @@ export default async function FinanceiroClientPage({
         {methodTags.map((t) => (
           <span
             key={t.key}
-            className={`rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${t.key === "meta" ? "bg-meta-bg text-meta-ink" : "bg-paid-bg text-brand-ink"}`}
+            className={`rounded-md px-2.5 py-1 text-[12px] font-semibold ${t.key === "meta" ? "bg-meta-bg text-meta-ink" : "bg-neutral-bg text-neutral-ink"}`}
           >
             {t.label}
           </span>
@@ -633,8 +633,8 @@ export default async function FinanceiroClientPage({
               </div>
             </div>
             <span
-              className={`shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full ${
-                client.setup_paid ? "bg-paid-bg text-brand-ink" : "bg-pending-bg text-pending-ink"
+              className={`shrink-0 text-[12px] font-semibold px-2.5 py-1 rounded-md ${
+                client.setup_paid ? "bg-paid-bg text-paid-ink" : "bg-pending-bg text-pending-ink"
               }`}
             >
               {client.setup_paid ? "Paga" : "Pendente"}
@@ -647,7 +647,7 @@ export default async function FinanceiroClientPage({
               <input type="hidden" name="paid" value={(!client.setup_paid).toString()} />
               <SubmitButton
                 pendingLabel="Salvando..."
-                className="text-sm font-semibold px-4 py-1.5 rounded-full border border-border text-ink hover:bg-surface transition-colors min-h-10"
+                className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
               >
                 {client.setup_paid ? "Desfazer baixa" : "Dar baixa"}
               </SubmitButton>
@@ -659,7 +659,7 @@ export default async function FinanceiroClientPage({
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <p className="text-[11px] font-semibold text-muted mb-1.5">NFe</p>
+                <p className="text-[12px] font-semibold text-muted mb-1.5">NFe</p>
                 {client.setup_nfe_path ? (
                   <div className="flex items-center gap-3">
                     <a
@@ -693,11 +693,11 @@ export default async function FinanceiroClientPage({
                       name="file"
                       accept=".pdf,.xml"
                       required
-                      className="text-xs text-secondary-ink file:mr-2 file:text-xs file:font-semibold file:px-2.5 file:py-1.5 file:rounded-full file:border file:border-border file:bg-card file:text-ink hover:file:bg-surface file:cursor-pointer min-h-10"
+                      className="text-xs text-secondary-ink file:mr-2 file:text-xs file:font-semibold file:px-2.5 file:py-1.5 file:rounded-md file:border file:border-border file:bg-card file:text-ink hover:file:bg-surface file:cursor-pointer min-h-10"
                     />
                     <SubmitButton
                       pendingLabel="Enviando..."
-                      className="text-xs font-semibold px-4 py-1.5 rounded-full border border-border bg-card text-ink hover:bg-surface transition-colors min-h-10"
+                      className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border bg-card text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
                     >
                       Enviar
                     </SubmitButton>
@@ -706,7 +706,7 @@ export default async function FinanceiroClientPage({
               </div>
 
               <div>
-                <p className="text-[11px] font-semibold text-muted mb-1.5">Comprovante de pagamento</p>
+                <p className="text-[12px] font-semibold text-muted mb-1.5">Comprovante de pagamento</p>
                 {client.setup_comprovante_path ? (
                   <div className="flex items-center gap-3">
                     <a
@@ -740,11 +740,11 @@ export default async function FinanceiroClientPage({
                       name="file"
                       accept=".pdf,.jpg,.jpeg,.png"
                       required
-                      className="text-xs text-secondary-ink file:mr-2 file:text-xs file:font-semibold file:px-2.5 file:py-1.5 file:rounded-full file:border file:border-border file:bg-card file:text-ink hover:file:bg-surface file:cursor-pointer min-h-10"
+                      className="text-xs text-secondary-ink file:mr-2 file:text-xs file:font-semibold file:px-2.5 file:py-1.5 file:rounded-md file:border file:border-border file:bg-card file:text-ink hover:file:bg-surface file:cursor-pointer min-h-10"
                     />
                     <SubmitButton
                       pendingLabel="Enviando..."
-                      className="text-xs font-semibold px-4 py-1.5 rounded-full border border-border bg-card text-ink hover:bg-surface transition-colors min-h-10"
+                      className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border bg-card text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
                     >
                       Enviar
                     </SubmitButton>
@@ -757,7 +757,7 @@ export default async function FinanceiroClientPage({
               <form action={updateSetupPixLinkAction} className="flex items-end gap-2">
                 <input type="hidden" name="clientId" value={client.id} />
                 <div className="flex-1">
-                  <label className="block text-[11px] font-semibold text-muted mb-1">
+                  <label className="block text-[12px] font-semibold text-muted mb-1">
                     Link de cobrança PIX
                   </label>
                   <input
@@ -770,7 +770,7 @@ export default async function FinanceiroClientPage({
                 </div>
                 <SubmitButton
                   pendingLabel="Salvando..."
-                  className="text-xs font-semibold px-4 py-2 rounded-full border border-border bg-card text-ink hover:bg-surface transition-colors min-h-10"
+                  className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border bg-card text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
                 >
                   Salvar
                 </SubmitButton>
@@ -810,7 +810,7 @@ export default async function FinanceiroClientPage({
                 <input type="hidden" name="clientId" value={client.id} />
                 <button
                   type="submit"
-                  className="text-xs font-semibold px-4 py-1.5 rounded-full border border-border text-ink hover:bg-surface transition-colors min-h-10"
+                  className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
                 >
                   Gerar {cycleLabel(nextCycleDate)}
                 </button>
@@ -842,14 +842,14 @@ export default async function FinanceiroClientPage({
 
           <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-3">
             <div className="rounded-2xl bg-tint px-3 py-3 sm:px-4">
-              <p className="text-[11px] font-semibold text-muted mb-1">Em aberto</p>
+              <p className="text-[12px] font-semibold text-muted mb-1">Em aberto</p>
               <p className="text-[13px] font-bold sm:text-base text-ink tabular-nums">{currency.format(openTotal)}</p>
-              <p className="text-[11px] text-subtle">
+              <p className="text-[12px] text-subtle">
                 {openBillings.length} cobrança{openBillings.length === 1 ? "" : "s"}
               </p>
             </div>
             <div className="rounded-2xl bg-tint px-3 py-3 sm:px-4">
-              <p className="text-[11px] font-semibold text-muted mb-1">Atrasadas</p>
+              <p className="text-[12px] font-semibold text-muted mb-1">Atrasadas</p>
               <p
                 className={`text-[13px] font-bold sm:text-base tabular-nums ${overdueBillings.length > 0 ? "text-overdue-ink" : "text-ink"}`}
               >
@@ -857,11 +857,11 @@ export default async function FinanceiroClientPage({
               </p>
             </div>
             <div className="rounded-2xl bg-tint px-3 py-3 sm:px-4">
-              <p className="text-[11px] font-semibold text-muted mb-1">Recebido</p>
+              <p className="text-[12px] font-semibold text-muted mb-1">Recebido</p>
               <p className="text-[13px] font-bold sm:text-base text-ink tabular-nums">
                 {currency.format(receivedTotal)}
               </p>
-              <p className="text-[11px] text-subtle">
+              <p className="text-[12px] text-subtle">
                 {paidBillings.length} cobrança{paidBillings.length === 1 ? "" : "s"}
               </p>
             </div>

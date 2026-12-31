@@ -8,7 +8,7 @@ import { saveSupplierAction, type FormState } from "../actions";
 const initial: FormState = {};
 const FIELD =
   "w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-ink placeholder:text-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30";
-const LABEL = "block text-[11px] font-semibold text-neutral-ink mb-1";
+const LABEL = "block text-[12px] font-semibold text-neutral-ink mb-1";
 
 /** Mesmo formulário serve pra criar (sem `supplier`) e editar (com). */
 export function SupplierForm({ supplier }: { supplier?: SupplierRow }) {
@@ -65,7 +65,7 @@ export function SupplierForm({ supplier }: { supplier?: SupplierRow }) {
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex items-center justify-center rounded-full bg-brand px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60 min-h-10"
+        className="inline-flex items-center justify-center rounded-lg bg-brand px-3 py-1 text-[13px] font-medium text-white transition-colors hover:bg-brand-hover disabled:opacity-60 min-h-[30px] pointer-coarse:min-h-11"
       >
         {pending ? "Salvando..." : editing ? "Salvar alterações" : "Cadastrar fornecedor"}
       </button>

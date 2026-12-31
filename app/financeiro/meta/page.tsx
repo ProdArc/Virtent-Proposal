@@ -74,17 +74,17 @@ export default async function RepasseMetaPage() {
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-hairline bg-card p-4">
-          <p className="text-[11px] text-secondary-ink">Ciclos em aberto</p>
+          <p className="text-[12px] text-secondary-ink">Ciclos em aberto</p>
           <p className="text-lg font-bold tabular-nums text-ink">{openMeta.length}</p>
         </div>
         <div className="rounded-2xl border border-hairline bg-card p-4">
-          <p className="text-[11px] text-secondary-ink">Sem disparos lançados</p>
+          <p className="text-[12px] text-secondary-ink">Sem disparos lançados</p>
           <p className={`text-lg font-bold tabular-nums ${pendingEntry.length > 0 ? "text-pending-ink" : "text-ink"}`}>
             {pendingEntry.length}
           </p>
         </div>
         <div className="rounded-2xl border border-hairline bg-card p-4 col-span-2 sm:col-span-1">
-          <p className="text-[11px] text-secondary-ink">Total em aberto</p>
+          <p className="text-[12px] text-secondary-ink">Total em aberto</p>
           <p className="text-lg font-bold tabular-nums text-ink">{currency.format(openTotal)}</p>
         </div>
       </div>
@@ -135,7 +135,7 @@ export default async function RepasseMetaPage() {
                             <p className="text-xs text-subtle">Vencimento {dateFmt(b.due_date)}</p>
                           </div>
                           {needsEntry && (
-                            <span className="rounded-full bg-pending-bg px-2.5 py-1 text-[11px] font-semibold text-pending-ink">
+                            <span className="rounded-md bg-pending-bg px-2.5 py-1 text-[12px] font-semibold text-pending-ink">
                               Falta lançar
                             </span>
                           )}
@@ -144,7 +144,7 @@ export default async function RepasseMetaPage() {
                         <form action={updateMetaBillingAction} className="flex flex-wrap items-end gap-2">
                           <input type="hidden" name="billingId" value={b.id} />
                           <div>
-                            <label className="block text-[11px] font-semibold text-muted mb-1">
+                            <label className="block text-[12px] font-semibold text-muted mb-1">
                               Contatos disparados
                             </label>
                             <input
@@ -157,14 +157,14 @@ export default async function RepasseMetaPage() {
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-muted mb-1">
+                            <label className="block text-[12px] font-semibold text-muted mb-1">
                               Custo Meta no mês
                             </label>
                             <CurrencyInput name="metaCost" defaultValue={b.meta_cost} className="w-36" />
                           </div>
                           <SubmitButton
                             pendingLabel="Salvando..."
-                            className="text-xs font-semibold px-4 py-1.5 rounded-full border border-border text-ink hover:bg-surface transition-colors min-h-10"
+                            className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
                           >
                             Salvar
                           </SubmitButton>

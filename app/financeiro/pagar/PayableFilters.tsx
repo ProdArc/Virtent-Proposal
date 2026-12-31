@@ -7,11 +7,11 @@ import type { PayableFilter } from "@/lib/payables-status";
 const ORDER: PayableFilter[] = ["", "urgent", "overdue", "upcoming", "paid"];
 
 const ACTIVE_CLASS: Record<PayableFilter, string> = {
-  "": "bg-strong text-on-strong border-strong",
-  urgent: "bg-overdue-solid text-white border-overdue-solid",
-  overdue: "bg-overdue-solid text-white border-overdue-solid",
-  upcoming: "bg-pending-solid text-white border-pending-solid",
-  paid: "bg-paid-solid text-white border-paid-solid",
+  "": "bg-brand-light text-brand-ink border-transparent",
+  urgent: "bg-overdue-bg text-overdue-ink border-transparent",
+  overdue: "bg-overdue-bg text-overdue-ink border-transparent",
+  upcoming: "bg-pending-bg text-pending-ink border-transparent",
+  paid: "bg-paid-bg text-paid-ink border-transparent",
 };
 
 interface Current {
@@ -62,7 +62,7 @@ export function PayableFilters({
 
   return (
     <div className="mb-4 flex flex-col gap-3">
-      <div className="fin-scroll-x -mx-4 flex items-center gap-2 px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+      <div className="fin-scroll-x -mx-4 flex items-center gap-2 px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0">
         {ORDER.map((filter) => {
           const isActive = filter === active;
           return (
@@ -71,7 +71,7 @@ export function PayableFilters({
               type="button"
               onClick={() => go({ status: filter })}
               aria-pressed={isActive}
-              className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-[13px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+              className={`inline-flex h-[30px] pointer-coarse:h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
                 isActive
                   ? ACTIVE_CLASS[filter]
                   : "border-transparent bg-card text-muted shadow-card hover:text-ink"
@@ -86,8 +86,8 @@ export function PayableFilters({
         })}
       </div>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="lg:col-span-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_12rem_12rem_auto]">
+        <div>
           <input
             type="search"
             value={q}
@@ -99,7 +99,7 @@ export function PayableFilters({
               if (timer.current) clearTimeout(timer.current);
               timer.current = setTimeout(() => go({ q: next.trim() }), 300);
             }}
-            className="w-full w-full rounded-2xl border-0 bg-card px-4 py-2.5 text-sm text-ink shadow-card placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-brand/30"
+            className="w-full rounded-2xl border-0 bg-control px-4 py-2.5 text-sm text-ink shadow-bevel-in placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-brand/30"
           />
         </div>
 
@@ -107,7 +107,7 @@ export function PayableFilters({
           aria-label="Filtrar por fornecedor"
           value={current.supplier}
           onChange={(e) => go({ supplier: e.target.value })}
-          className="w-full rounded-2xl border-0 bg-card px-4 py-2.5 text-sm text-ink shadow-card focus:outline-none focus:ring-2 focus:ring-brand/30"
+          className="w-full rounded-2xl border-0 bg-control px-4 py-2.5 text-sm text-ink shadow-bevel-in focus:outline-none focus:ring-2 focus:ring-brand/30"
         >
           <option value="">Todos os fornecedores</option>
           {suppliers.map((s) => (
@@ -121,7 +121,7 @@ export function PayableFilters({
           aria-label="Filtrar por categoria"
           value={current.category}
           onChange={(e) => go({ category: e.target.value })}
-          className="w-full rounded-2xl border-0 bg-card px-4 py-2.5 text-sm text-ink shadow-card focus:outline-none focus:ring-2 focus:ring-brand/30"
+          className="w-full rounded-2xl border-0 bg-control px-4 py-2.5 text-sm text-ink shadow-bevel-in focus:outline-none focus:ring-2 focus:ring-brand/30"
         >
           <option value="">Todas as categorias</option>
           {categories.map((c) => (
@@ -138,7 +138,7 @@ export function PayableFilters({
             aria-label="Vencimento a partir de"
             value={current.from}
             onChange={(e) => go({ from: e.target.value })}
-            className="w-full min-w-0 rounded-2xl border-0 bg-card px-3 py-2.5 text-[13px] text-ink shadow-card focus:outline-none focus:ring-2 focus:ring-brand/30"
+            className="w-full min-w-0 xl:w-[8.75rem] rounded-2xl border-0 bg-control px-3 py-2.5 text-[13px] text-ink shadow-bevel-in focus:outline-none focus:ring-2 focus:ring-brand/30"
           />
           <span className="text-xs text-secondary-ink">até</span>
           <input
@@ -146,7 +146,7 @@ export function PayableFilters({
             aria-label="Vencimento até"
             value={current.to}
             onChange={(e) => go({ to: e.target.value })}
-            className="w-full min-w-0 rounded-2xl border-0 bg-card px-3 py-2.5 text-[13px] text-ink shadow-card focus:outline-none focus:ring-2 focus:ring-brand/30"
+            className="w-full min-w-0 xl:w-[8.75rem] rounded-2xl border-0 bg-control px-3 py-2.5 text-[13px] text-ink shadow-bevel-in focus:outline-none focus:ring-2 focus:ring-brand/30"
           />
         </div>
       </div>

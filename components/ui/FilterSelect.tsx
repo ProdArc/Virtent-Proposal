@@ -37,7 +37,7 @@ export function FilterSelect({
         const query = params.toString();
         router.push(query ? `${basePath}?${query}` : basePath);
       }}
-      className="w-full rounded-2xl border-0 bg-card px-4 py-2.5 text-sm font-medium text-ink shadow-card focus:outline-none focus:ring-2 focus:ring-brand/30"
+      className="w-full rounded-2xl border-0 bg-control px-4 py-2.5 text-sm font-medium text-ink shadow-bevel-in focus:outline-none focus:ring-2 focus:ring-brand/30"
     >
       {options.map((opt) => (
         <option key={opt.value} value={opt.value}>

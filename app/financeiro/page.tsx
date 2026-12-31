@@ -271,7 +271,7 @@ export default async function FinanceiroPage({
           </>
         }
       >
-        <div className="flex items-start justify-between gap-2 sm:justify-start sm:gap-6">
+        <div className="flex flex-wrap gap-2">
           <QuickAction href="/financeiro/novo" label="Novo cliente" icon={Plus} />
           <QuickAction
             href={hrefFor("overdue")}
@@ -333,8 +333,8 @@ export default async function FinanceiroPage({
               <Link
                 href={metaToggleHref()}
                 aria-pressed={metaOnly}
-                className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold transition-colors ${
-                  metaOnly ? "bg-strong text-on-strong" : "bg-card text-muted shadow-card hover:text-ink"
+                className={`inline-flex h-[30px] pointer-coarse:h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-colors ${
+                  metaOnly ? "bg-brand-light text-brand-ink" : "bg-card text-muted shadow-card hover:text-ink"
                 }`}
               >
                 <Megaphone size={16} weight={metaOnly ? "fill" : "regular"} aria-hidden="true" />
@@ -348,8 +348,8 @@ export default async function FinanceiroPage({
               <Link
                 href={inactiveToggleHref()}
                 aria-pressed={showInactive}
-                className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold transition-colors ${
-                  showInactive ? "bg-strong text-on-strong" : "bg-card text-muted shadow-card hover:text-ink"
+                className={`inline-flex h-[30px] pointer-coarse:h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-colors ${
+                  showInactive ? "bg-brand-light text-brand-ink" : "bg-card text-muted shadow-card hover:text-ink"
                 }`}
               >
                 {showInactive ? (
@@ -366,7 +366,7 @@ export default async function FinanceiroPage({
             <div
               role="group"
               aria-label="Modo de exibição"
-              className="inline-flex shrink-0 rounded-full bg-card p-1 shadow-card"
+              className="inline-flex shrink-0 rounded-[10px] bg-raised p-[3px] shadow-bevel-in"
             >
               {(
                 [
@@ -378,8 +378,8 @@ export default async function FinanceiroPage({
                   key={key}
                   href={viewHref(key)}
                   aria-current={view === key ? "true" : undefined}
-                  className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold transition-colors ${
-                    view === key ? "bg-strong text-on-strong" : "text-muted hover:text-ink"
+                  className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[7px] px-3 text-[13px] pointer-coarse:h-10 transition-colors ${
+                    view === key ? "bg-selected font-medium text-ink shadow-bevel-selected" : "text-muted hover:text-ink"
                   }`}
                 >
                   <IconCmp size={16} weight="bold" aria-hidden="true" />
