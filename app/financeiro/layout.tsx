@@ -35,7 +35,7 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export default async function FinanceiroLayout({ children }: { children: React.ReactNode }) {
   const user = await getSessionUser();
   // Tema escolhido no botão do topo (cookie fin_theme). Sem escolha, "auto" =
-  // segue o aparelho. O escuro só existe em telas < 1024px (ver globals.css).
+  // segue o aparelho.
   const saved = (await cookies()).get("fin_theme")?.value;
   const theme = saved === "dark" || saved === "light" ? saved : "auto";
   const name = user ? capitalize(user) : "";
@@ -46,19 +46,22 @@ export default async function FinanceiroLayout({ children }: { children: React.R
     <div data-theme={theme} className="fin-app min-h-dvh bg-canvas text-ink lg:pl-64">
       {/* Desktop */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-hairline bg-card px-4 py-6 lg:flex">
-        <Link href="/painel" className="flex items-center gap-3 px-2">
-          <Image
-            src="/images/virtent-logo-icon.png"
-            alt="Virtent"
-            width={36}
-            height={36}
-            className="rounded-xl"
-          />
-          <span>
-            <span className="block text-sm font-bold leading-tight text-ink">Virtent</span>
-            <span className="block text-xs text-secondary-ink">Financeiro</span>
-          </span>
-        </Link>
+        <div className="flex items-center justify-between gap-2">
+          <Link href="/painel" className="flex items-center gap-3 px-2">
+            <Image
+              src="/images/virtent-logo-icon.png"
+              alt="Virtent"
+              width={36}
+              height={36}
+              className="rounded-xl"
+            />
+            <span>
+              <span className="block text-sm font-bold leading-tight text-ink">Virtent</span>
+              <span className="block text-xs text-secondary-ink">Financeiro</span>
+            </span>
+          </Link>
+          <ThemeToggle />
+        </div>
 
         <div className="mt-8">
           <FinanceSidebarNav />
