@@ -3,6 +3,7 @@ import type { FinancialBillingRow } from "@/lib/financial";
 import { calcBillingTotal } from "@/lib/financial";
 import { billingState, STATE_LABEL, type BillingState } from "@/lib/financeiro-status";
 import { BILLING_KIND_LABEL, billingKindOf } from "@/lib/billing-methods";
+import { dayLabel } from "@/lib/dates";
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const monthLongFmt = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" });
@@ -64,7 +65,7 @@ export function MonthTimeline({
         const details = rows
           .map((b) => {
             const sent = b.email_sent_at
-              ? `e-mail enviado em ${new Date(b.email_sent_at).toLocaleDateString("pt-BR")}`
+              ? `e-mail enviado em ${dayLabel(b.email_sent_at)}`
               : "e-mail não enviado";
             const kind = rows.length > 1 ? `${BILLING_KIND_LABEL[billingKindOf(b)]}: ` : "";
             return `${kind}${STATE_LABEL[billingState(b, today)]} · ${currency.format(calcBillingTotal(b).total_value)} · ${sent}`;

@@ -24,6 +24,7 @@ import { btnSecondary, PageHeader } from "@/components/financeiro/ui";
 import { RegisterPaymentButton } from "@/components/financeiro/RegisterPaymentButton";
 import { missingValueWarning, paymentLabel } from "@/lib/financeiro-status";
 import { formatCnpj } from "@/lib/cnpj";
+import { dayLabel, localToday } from "@/lib/dates";
 import {
   deleteBillingAction,
   deleteBillingComprovanteAction,
@@ -137,8 +138,7 @@ export default async function FinanceiroClientPage({
   const setupEmailPreview = renderSetupEmail(client);
   const setupEmailBlocked = setupEmailBlockedReason(client);
 
-  const now = new Date();
-  const todayIso = now.toISOString().slice(0, 10);
+  const todayIso = localToday();
 
   const openBillings = billings.filter((b) => !b.paid);
   const overdueBillings = openBillings.filter((b) => isOverdue(b, todayIso));
@@ -201,7 +201,7 @@ export default async function FinanceiroClientPage({
             </p>
             <p className="text-xs text-secondary-ink">
               Vencimento {dateFmt(b.due_date)}
-              {b.paid && b.paid_at && ` · recebido em ${new Date(b.paid_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`}
+              {b.paid && b.paid_at && ` · recebido em ${dayLabel(b.paid_at)}`}
             </p>
           </div>
 

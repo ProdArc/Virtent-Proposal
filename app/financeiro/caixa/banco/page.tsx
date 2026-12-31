@@ -44,7 +44,7 @@ export default async function BankTransactionsPage() {
       <PageHeader
         back={{ href: "/financeiro/caixa", label: "Voltar para o Caixa" }}
         title="Extrato bancário"
-        subtitle="Tudo que entrou ou saiu da conta real, pra classificar e lançar — como já é feito hoje, só que automático a partir do banco."
+        subtitle={`${pending.length} ${pending.length === 1 ? "movimentação" : "movimentações"} do banco para lançar, conciliar ou ignorar.`}
         actions={
           <Link href="/financeiro/caixa/banco/conectar" className={btnSecondary}>
             <Plug size={18} weight="bold" aria-hidden="true" />

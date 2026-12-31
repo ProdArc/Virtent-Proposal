@@ -7,6 +7,7 @@ import {
   parsePlainDecimal,
   type BillingKind,
 } from "@/lib/billing-methods";
+import { localToday } from "@/lib/dates";
 
 export interface FinancialClientRow {
   id: string;
@@ -244,7 +245,7 @@ export async function getBillingSummaryByClient(): Promise<Record<string, Client
     throw new Error(`Falha ao resumir cobranças em aberto: ${error.message}`);
   }
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = localToday();
   const summary: Record<string, ClientBillingSummary> = {};
   for (const row of data ?? []) {
     const current = summary[row.client_id] ?? { openCount: 0, overdueCount: 0, openTotal: 0 };
@@ -393,7 +394,7 @@ export async function updateFinancialClient(
   if (!input.billMeta) disabledKinds.push("meta");
   if (disabledKinds.length === 0) return;
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = localToday();
   const { data: futureRows, error: selectError } = await supabase
     .from("financial_billings")
     .select(
@@ -724,7 +725,7 @@ export async function ensureCurrentBilling(client: FinancialClientRow): Promise<
   if (client.canceled_at) return;
 
   const supabase = getSupabaseServerClient();
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = localToday();
 
   // 1. Ciclos que deveriam existir, por série: do primeiro vencimento até o
   //    primeiro que ainda não venceu (inclusive).

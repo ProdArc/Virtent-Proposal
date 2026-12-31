@@ -3,6 +3,7 @@ import { listAllBillings, listFinancialClients } from "@/lib/financial";
 import { listCategories, listPayables } from "@/lib/payables";
 import { computeBusinessHealth, type MonthlyHealth } from "@/lib/business-health";
 import { btnSecondary, ConfigError, PageHeader } from "@/components/financeiro/ui";
+import { localToday } from "@/lib/dates";
 
 // Paleta: mesma do resto do dashboard (SERIES_SETUP/SERIES_MONTHLY em
 // app/financeiro/dashboard/page.tsx), mais um tom pra margem negativa.
@@ -46,7 +47,7 @@ export default async function BusinessHealthPage() {
       listPayables().catch(() => []),
       listCategories(true).catch(() => []),
     ]);
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = localToday();
     snapshot = computeBusinessHealth(clients, billings, payables, categories, todayIso);
     months = snapshot.months.slice(-12);
   } catch (err) {

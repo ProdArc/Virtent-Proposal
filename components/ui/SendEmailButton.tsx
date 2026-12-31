@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { SidePanel, usePanel } from "@/components/financeiro/Dialog";
 import { toast } from "@/components/financeiro/Toast";
 import { btnPrimary, btnSecondary } from "@/components/financeiro/ui";
+import { dayLabel } from "@/lib/dates";
 
 /**
  * Abre a prévia real do e-mail de cobrança antes de enviar. O painel fica
@@ -30,7 +31,7 @@ export function SendEmailButton({
   const panel = usePanel();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
-  const sentLabel = sentAt ? new Date(sentAt).toLocaleDateString("pt-BR") : null;
+  const sentLabel = sentAt ? dayLabel(sentAt) : null;
 
   function send() {
     const formData = new FormData();

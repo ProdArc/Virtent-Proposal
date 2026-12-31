@@ -3,6 +3,7 @@ import { listProposals, type ProposalListItem } from "@/lib/proposals";
 import { LogoutButton } from "@/components/ui/LogoutButton";
 import { ConfirmButton } from "@/app/financeiro/[id]/ConfirmButton";
 import { deleteProposalAction } from "./actions";
+import { dayLabel } from "@/lib/dates";
 
 // Ferramenta interna de consulta — sem os efeitos/animações da proposta em si,
 // só a paleta base do site pra consistência visual mínima. Acesso protegido
@@ -117,7 +118,7 @@ export default async function PropostasPage() {
                   </div>
                   <div className="flex items-center gap-4 shrink-0">
                     <span className="text-xs text-[#A1A1AA]">
-                      {new Date(p.created_at).toLocaleDateString("pt-BR")}
+                      {dayLabel(p.created_at)}
                     </span>
                     <span
                       className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${

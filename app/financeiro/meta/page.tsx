@@ -12,6 +12,7 @@ import { ConfigError, EmptyState, Panel, PageHeader } from "@/components/finance
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { updateMetaBillingAction } from "./actions";
+import { localToday } from "@/lib/dates";
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const intFmt = new Intl.NumberFormat("pt-BR");
@@ -35,7 +36,7 @@ export default async function RepasseMetaPage() {
 
   if (configError) return <ConfigError message={configError} />;
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = localToday();
 
   // Clientes com repasse Meta ligado — inclui cancelado com ciclo ainda em
   // aberto (cancelar não apaga o que já é devido, só para de gerar ciclo novo).

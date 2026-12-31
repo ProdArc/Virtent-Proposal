@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bank, CaretLeft } from "@phosphor-icons/react/dist/ssr";
+import { ArrowDown, ArrowUp, Bank, CaretLeft } from "@phosphor-icons/react/dist/ssr";
 import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
@@ -40,6 +40,43 @@ export function Panel({
     >
       {children}
     </section>
+  );
+}
+
+/** Título dentro de um cartão, com texto de apoio e algo à direita (valor, ação). */
+export function CardHeader({
+  title,
+  description,
+  aside,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  aside?: ReactNode;
+}) {
+  return (
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+      <div className="min-w-0">
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>
+        {description && <p className="mt-0.5 text-xs text-secondary-ink">{description}</p>}
+      </div>
+      {aside}
+    </div>
+  );
+}
+
+/** Seta de entrada (verde) ou saída (azul). Vermelho fica só para problema. */
+export function DirectionIcon({ direction }: { direction: "in" | "out" }) {
+  const isIn = direction === "in";
+  const IconCmp = isIn ? ArrowUp : ArrowDown;
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+        isIn ? "bg-paid-bg text-paid-ink" : "bg-onboarding-bg text-onboarding-ink"
+      }`}
+    >
+      <IconCmp size={15} weight="bold" />
+    </span>
   );
 }
 

@@ -4,9 +4,10 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ConfirmButton } from "@/app/financeiro/[id]/ConfirmButton";
 import { ConnectBankButton } from "./ConnectBankButton";
 import { removeConnectionAction, syncNowAction } from "./actions";
+import { stampLabel } from "@/lib/dates";
 
 const dateFmt = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "ainda não sincronizado";
+  iso ? stampLabel(iso) : "ainda não sincronizado";
 
 export const dynamic = "force-dynamic";
 

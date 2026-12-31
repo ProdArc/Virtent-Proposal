@@ -37,9 +37,7 @@ export const GROUP_TONE: Record<UrgencyGroup, Tone> = {
   ok: "paid",
 };
 
-export function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
+export { localToday as todayIso } from "@/lib/dates";
 
 /** Dias entre duas datas ISO. Negativo = já passou. */
 export function daysUntil(dueDateIso: string, fromIso: string): number {

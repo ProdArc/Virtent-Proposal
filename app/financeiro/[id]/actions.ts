@@ -32,6 +32,7 @@ import {
 } from "@/lib/financial";
 import { sendBillingEmail, sendSetupEmail } from "@/lib/email";
 import { parseIntegerInput } from "@/lib/billing-methods";
+import { localToday } from "@/lib/dates";
 
 async function assertAuthorized(): Promise<string | null> {
   return requireSession();
@@ -114,7 +115,7 @@ export async function registerPaymentAction(formData: FormData): Promise<{ error
   const clientId = String(formData.get("clientId") || "");
   const billingId = String(formData.get("billingId") || "");
   const date = String(formData.get("date") || "");
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localToday();
 
   if (!clientId) return { error: "Cliente inválido." };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {

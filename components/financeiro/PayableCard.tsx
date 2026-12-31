@@ -14,11 +14,10 @@ import type { Tone } from "@/lib/urgency";
 import { StatusBadge } from "./StatusBadge";
 import { CategoryTag } from "./CategoryTag";
 import { QuickPayButton } from "./QuickPayButton";
+import { stampLabel } from "@/lib/dates";
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const dateFmt = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("pt-BR");
-const stampFmt = (iso: string) =>
-  new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 /** Avatar redondo: a cor da inicial já diz a urgência, sem precisar ler. */
 const AVATAR_CLASS: Record<Tone, string> = {
@@ -201,7 +200,7 @@ export function PayableCard({
           </Link>
           {payable.status_changed_at && (
             <span className="text-[12px] text-secondary-ink">
-              Última atualização de status em {stampFmt(payable.status_changed_at)}
+              Última atualização de status em {stampLabel(payable.status_changed_at)}
             </span>
           )}
         </div>

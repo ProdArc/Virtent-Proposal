@@ -10,6 +10,7 @@ import { btnSecondary } from "./ui";
 import { missingValueWarning, paymentLabel } from "@/lib/financeiro-status";
 import { billingMethodTags, type BillingMethodTag } from "@/lib/billing-methods";
 import { formatCnpj } from "@/lib/cnpj";
+import { dayLabel, localToday } from "@/lib/dates";
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -51,7 +52,7 @@ export function ClientCard({
   status: ClientStatus;
 }) {
   const initial = client.name.trim().charAt(0).toUpperCase() || "?";
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localToday();
   const methodTags = billingMethodTags(client);
 
   return (
@@ -129,7 +130,7 @@ export function ClientCard({
             size="sm"
             title={
               client.setup_email_sent_at
-                ? `${status.setupLabel} · cobrança enviada em ${new Date(client.setup_email_sent_at).toLocaleDateString("pt-BR")}`
+                ? `${status.setupLabel} · cobrança enviada em ${dayLabel(client.setup_email_sent_at)}`
                 : `${status.setupLabel} · cobrança ainda não enviada`
             }
             icon={client.setup_email_sent_at ? <MailIcon className="h-2.5 w-2.5" /> : undefined}

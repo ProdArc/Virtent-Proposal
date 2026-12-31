@@ -13,6 +13,7 @@ import { CashFlowPanel, type CashFlowWindow } from "@/components/financeiro/Cash
 import { listPayables } from "@/lib/payables";
 import { remainingAmount } from "@/lib/payables-status";
 import { daysUntil } from "@/lib/financeiro-status";
+import { localToday } from "@/lib/dates";
 
 // Paleta das séries validada com scripts/validate_palette.js (skill dataviz):
 // ΔE 27.6 visão normal / 9.2 CVD no par adjacente. O contraste do verde fica
@@ -84,7 +85,7 @@ export default async function DashboardPage({
 
   if (configError) return <ConfigError message={configError} />;
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = localToday();
   const clientsById = new Map(clients.map((c) => [c.id, c]));
 
   // Meses de referência disponíveis: união das mensalidades e das entradas.

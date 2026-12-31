@@ -9,6 +9,7 @@ import {
   type Tone,
   type UrgencyGroup,
 } from "@/lib/urgency";
+import { dayLabel } from "@/lib/dates";
 
 // As primitivas puras moram em lib/urgency.ts (sem server-only, pra poderem
 // ser usadas por client component). Reexportadas aqui por conveniência.
@@ -113,7 +114,6 @@ export interface ClientStatus {
 }
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
-const dayFmt = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
 
 function shortMonth(iso: string): string {
   const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -267,7 +267,7 @@ function nextAction(
 
   return {
     tone: days < 0 ? "overdue" : "neutral",
-    label: `Enviada em ${dayFmt(alreadySent)} · ${when}`,
+    label: `Enviada em ${dayLabel(alreadySent)} · ${when}`,
   };
 }
 

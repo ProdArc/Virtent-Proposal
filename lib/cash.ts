@@ -278,7 +278,8 @@ export async function listMovements(): Promise<CashMovementRow[]> {
   const { data, error } = await supabase
     .from("cash_movements")
     .select("*")
-    .order("occurred_at", { ascending: false });
+    .order("occurred_at", { ascending: false })
+    .order("created_at", { ascending: false });
   if (error) throw new Error(`Falha ao listar movimentações: ${error.message}`);
   return (data ?? []) as CashMovementRow[];
 }

@@ -3,12 +3,6 @@
 import { useRef, useState } from "react";
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-const compact = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
 const monthShort = new Intl.DateTimeFormat("pt-BR", { month: "short", year: "2-digit" });
 const monthLong = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" });
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -94,7 +88,17 @@ export function BalanceChart({ series }: { series: BalancePoint[] }) {
     <div>
       <div
         ref={containerRef}
-        className="relative touch-pan-y select-none"
+        tabIndex={0}
+        aria-label="Evolução do saldo. Use as setas para ver cada mês."
+        role="group"
+        className="relative touch-pan-y select-none rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+        onKeyDown={(e) => {
+          const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+          if (!step) return;
+          e.preventDefault();
+          setHoverIndex((i) => Math.min(series.length - 1, Math.max(0, (i ?? series.length - 1) + step)));
+        }}
+        onBlur={() => setHoverIndex(null)}
         onPointerMove={(e) => updateFromClientX(e.clientX)}
         onPointerDown={(e) => updateFromClientX(e.clientX)}
         onPointerLeave={() => setHoverIndex(null)}
@@ -104,12 +108,12 @@ export function BalanceChart({ series }: { series: BalancePoint[] }) {
           preserveAspectRatio="none"
           role="img"
           aria-label={`Evolução do saldo. Último valor: ${currency.format(last.balance)}`}
-          className="h-52 w-full"
+          className="block h-52 w-full"
         >
           <defs>
             <linearGradient id="balance-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#1baf7a" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#1baf7a" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--color-brand)" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="var(--color-brand)" stopOpacity="0" />
             </linearGradient>
           </defs>
 
@@ -130,7 +134,7 @@ export function BalanceChart({ series }: { series: BalancePoint[] }) {
           <path
             d={line}
             fill="none"
-            stroke="#1baf7a"
+            stroke="var(--color-brand)"
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -149,33 +153,23 @@ export function BalanceChart({ series }: { series: BalancePoint[] }) {
               vectorEffect="non-scaling-stroke"
             />
           )}
-
-          {series.map((p, i) => {
-            const isLast = i === series.length - 1;
-            const isHovered = i === hoverIndex;
-            return (
-              <circle
-                key={p.key}
-                cx={x(i)}
-                cy={y(p.balance)}
-                r={isHovered ? 5 : isLast ? 4 : 2.5}
-                fill="#1baf7a"
-                className={isLast ? "fill-brand-ink" : undefined}
-                stroke={isHovered ? "var(--color-card)" : undefined}
-                strokeWidth={isHovered ? 2 : undefined}
-              />
-            );
-          })}
         </svg>
+
+        {/* Pontos em HTML: dentro do SVG esticado virariam elipses. */}
+        {[...new Set([series.length - 1, hoverIndex ?? series.length - 1])].map((i) => (
+          <span
+            key={i}
+            aria-hidden="true"
+            className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand ring-2 ring-card"
+            style={{ left: `${(x(i) / W) * 100}%`, top: `${(y(series[i].balance) / H) * 100}%` }}
+          />
+        ))}
 
         {/* Tooltip HTML por cima do SVG — texto nítido em qualquer escala, sem deformar com preserveAspectRatio="none". */}
         {active && (
           <div
-            className="pointer-events-none absolute top-1 z-10 rounded-xl px-3 py-2 text-white shadow-float"
+            className="pointer-events-none absolute top-1 z-10 rounded-xl bg-strong px-3 py-2 text-on-strong shadow-pop"
             style={{
-              // Cor fixa (não o token "ink", que inverte no tema escuro) — o
-              // tooltip precisa continuar escuro com texto branco nos dois temas.
-              backgroundColor: "#18181B",
               left: `${activeXPct}%`,
               transform:
                 tooltipAlign === "left"
@@ -185,7 +179,7 @@ export function BalanceChart({ series }: { series: BalancePoint[] }) {
                     : "translateX(-50%)",
             }}
           >
-            <p className="whitespace-nowrap text-[10px] font-medium text-white/70">
+            <p className="whitespace-nowrap text-[12px] text-on-strong-soft">
               {capitalize(monthLong.format(new Date(`${active.key}-01T00:00:00`)))}
             </p>
             <p className="whitespace-nowrap text-sm font-bold tabular-nums">
@@ -200,19 +194,38 @@ export function BalanceChart({ series }: { series: BalancePoint[] }) {
         {series.map((p, i) => (
           <span
             key={p.key}
-            className={`text-[10px] tabular-nums ${
+            className={`text-[12px] tabular-nums ${series.length > 6 && (series.length - 1 - i) % 2 ? "max-sm:hidden" : ""} ${
               i === hoverIndex ? "font-bold text-brand-ink" : i === series.length - 1 ? "font-bold text-ink" : "text-secondary-ink"
             }`}
           >
-            {monthShort.format(new Date(`${p.key}-01T00:00:00`)).replace(".", "")}
+            {monthShort.format(new Date(`${p.key}-01T00:00:00`)).replace(". de ", "/")}
           </span>
         ))}
       </div>
-      <p className="mt-3 text-xs text-secondary-ink">
-        Saldo ao fim de {monthShort.format(new Date(`${last.key}-01T00:00:00`))}:{" "}
-        <strong className="text-ink tabular-nums">{currency.format(last.balance)}</strong> · pico{" "}
-        {compact.format(max)}
-      </p>
+      <details className="mt-3 text-xs">
+        <summary className="w-fit cursor-pointer list-none font-medium text-brand-ink hover:text-brand-ink-hover pointer-coarse:min-h-11">
+          Ver em tabela
+        </summary>
+        <table className="mt-2 w-full max-w-sm">
+          <thead className="sr-only">
+            <tr>
+              <th>Mês</th>
+              <th>Saldo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...series].reverse().map((p) => (
+              <tr key={p.key}>
+                <td className="py-1 text-muted">{capitalize(monthLong.format(new Date(`${p.key}-01T00:00:00`)))}</td>
+                <td className={`py-1 text-right tabular-nums ${p.balance < 0 ? "text-overdue-ink" : "text-ink"}`}>
+                  {p.balance < 0 && "−"}
+                  {currency.format(Math.abs(p.balance))}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </div>
   );
 }

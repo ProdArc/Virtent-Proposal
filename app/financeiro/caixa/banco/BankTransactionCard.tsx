@@ -2,7 +2,8 @@ import type { BankTransactionRow } from "@/lib/bank-transactions";
 import { KIND_LABEL, type CashMovementRow } from "@/lib/cash";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ConfirmButton } from "@/app/financeiro/[id]/ConfirmButton";
-import { inputClass } from "@/components/financeiro/ui";
+import { btnGhost, btnPrimary, DirectionIcon, inputClass } from "@/components/financeiro/ui";
+import { dayLabel } from "@/lib/dates";
 import {
   dismissBankTransactionAction,
   linkAsIncomeAction,
@@ -37,43 +38,26 @@ export function BankTransactionCard({
   return (
     <details className="group border-b border-hairline last:border-b-0">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface sm:px-5">
-        <span
-          aria-hidden="true"
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-            isIn ? "bg-paid-bg text-paid-ink" : "bg-overdue-bg text-overdue-ink"
-          }`}
-        >
-          <svg viewBox="0 0 16 16" fill="none" className="h-5 w-5">
-            <path
-              d={isIn ? "M8 13V3M8 3L4 7M8 3l4 4" : "M8 3v10M8 13l-4-4M8 13l4-4"}
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </span>
+        <DirectionIcon direction={tx.direction} />
 
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink">
+          <span className="line-clamp-2 leading-snug text-ink">
             {tx.description}
           </span>
           <span className="mt-0.5 flex items-center gap-1.5 text-xs text-secondary-ink">
             {dateFmt(tx.occurred_at)}
             {matches.length > 0 && (
-              <span className="rounded-md bg-paid-bg px-2 py-0.5 text-[10.5px] font-semibold text-paid-ink">
-                já lançado — conciliar
+              <span className="rounded-md bg-paid-bg px-1.5 text-[12px] font-medium leading-5 text-paid-ink">
+                Já lançado, falta conciliar
               </span>
             )}
           </span>
         </span>
 
         <span
-          className={`shrink-0 text-[15px] font-bold tabular-nums ${
-            isIn ? "text-paid-ink" : "text-overdue-ink"
-          }`}
+          className="shrink-0 font-medium tabular-nums text-ink"
         >
-          {isIn ? "+" : "−"}
+          {!isIn && "−"}
           {currency.format(Number(tx.amount))}
         </span>
       </summary>
@@ -93,7 +77,7 @@ export function BankTransactionCard({
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-ink">{m.description}</p>
                     <p className="text-xs text-secondary-ink">
-                      {dateFmt(m.occurred_at.slice(0, 10))} · {KIND_LABEL[m.kind]}
+                      {dayLabel(m.occurred_at)} · {KIND_LABEL[m.kind]}
                     </p>
                   </div>
                   <form action={reconcileAction} className="shrink-0">
@@ -101,7 +85,7 @@ export function BankTransactionCard({
                     <input type="hidden" name="cashMovementId" value={m.id} />
                     <SubmitButton
                       pendingLabel="Conciliando..."
-                      className="inline-flex h-[30px] pointer-coarse:h-11 items-center justify-center rounded-lg bg-paid-solid px-3 text-[13px] font-medium text-white transition-colors hover:opacity-90"
+                      className={btnPrimary}
                     >
                       Conciliar
                     </SubmitButton>
@@ -143,14 +127,13 @@ export function BankTransactionCard({
               <label className={LABEL}>Observação</label>
               <input name="note" type="text" defaultValue={tx.note ?? ""} className={inputClass} />
             </div>
-            <div className="sm:col-span-2 flex items-center gap-3 pt-1">
+            <div className="pt-1 sm:col-span-2">
               <SubmitButton
                 pendingLabel="Lançando..."
-                className="inline-flex h-[30px] pointer-coarse:h-11 items-center justify-center rounded-lg bg-brand px-3 text-[13px] font-medium text-white transition-colors hover:bg-brand-hover"
+                className={btnPrimary}
               >
                 Lançar como entrada
               </SubmitButton>
-              <DismissButton bankTxId={tx.id} />
             </div>
           </form>
         ) : (
@@ -194,17 +177,19 @@ export function BankTransactionCard({
               <label className={LABEL}>Observação</label>
               <input name="note" type="text" defaultValue={tx.note ?? ""} className={inputClass} />
             </div>
-            <div className="sm:col-span-2 flex items-center gap-3 pt-1">
+            <div className="pt-1 sm:col-span-2">
               <SubmitButton
                 pendingLabel="Lançando..."
-                className="inline-flex h-[30px] pointer-coarse:h-11 items-center justify-center rounded-lg bg-brand px-3 text-[13px] font-medium text-white transition-colors hover:bg-brand-hover"
+                className={btnPrimary}
               >
                 Lançar como conta paga
               </SubmitButton>
-              <DismissButton bankTxId={tx.id} />
             </div>
           </form>
         )}
+
+        {/* Fora do formulário acima: o navegador descarta <form> dentro de <form>. */}
+        <DismissButton bankTxId={tx.id} />
 
         <datalist id="bank-supplier-options">
           {suppliers.map((s) => (
@@ -223,11 +208,11 @@ export function BankTransactionCard({
 
 function DismissButton({ bankTxId }: { bankTxId: string }) {
   return (
-    <form action={dismissBankTransactionAction}>
+    <form action={dismissBankTransactionAction} className="mt-2">
       <input type="hidden" name="bankTxId" value={bankTxId} />
       <ConfirmButton
-        confirmText="Ignorar esta movimentação? Ela some da fila sem virar conta a pagar nem entrada — use quando já estiver contabilizada por outro caminho."
-        className="text-xs font-medium text-secondary-ink transition-colors hover:text-ink"
+        confirmText="Ignorar esta movimentação? Ela sai da fila sem mudar o Caixa. Use quando o valor já estiver lançado de outro jeito."
+        className={`${btnGhost} -ml-3`}
       >
         Ignorar
       </ConfirmButton>

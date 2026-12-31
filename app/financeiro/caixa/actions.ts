@@ -9,6 +9,9 @@ import {
   createManualReceivable,
   receiveManualReceivable,
 } from "@/lib/manual-receivables";
+import { localToday } from "@/lib/dates";
+
+const FUTURE_DATE = "A data do recebimento não pode ser no futuro.";
 
 export interface FormState {
   error?: string;
@@ -76,6 +79,7 @@ export async function addManualEntryAction(
   }
   if (!description) return { error: "Descreva a origem da entrada." };
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Data inválida." };
+  if (status === "received" && date > localToday()) return { error: FUTURE_DATE };
 
   try {
     if (status === "pending") {
@@ -83,7 +87,7 @@ export async function addManualEntryAction(
         description,
         counterpart: counterpart || null,
         amount: parsed,
-        due_date: date || new Date().toISOString().slice(0, 10),
+        due_date: date || localToday(),
       });
     } else {
       await recordMovement({
@@ -118,6 +122,7 @@ export async function receiveManualReceivableAction(
   if (!id) return { error: "Pendência inválida." };
   const date = String(formData.get("date") || "").trim();
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Data inválida." };
+  if (date > localToday()) return { error: FUTURE_DATE };
 
   try {
     await receiveManualReceivable(id, date || undefined);

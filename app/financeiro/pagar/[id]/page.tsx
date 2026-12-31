@@ -20,10 +20,7 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ConfirmButton } from "@/app/financeiro/[id]/ConfirmButton";
 import { EditPayableForm } from "./EditPayableForm";
 
-/** Data (AAAA-MM-DD) de um timestamp no fuso de São Paulo — baixa dada às 22h não vira "amanhã". */
-function isoDateInSaoPaulo(iso: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
-}
+import { dayOf, stampLabel } from "@/lib/dates";
 import {
   cancelPayableAction,
   deleteAttachmentAction,
@@ -37,8 +34,6 @@ import {
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const dateFmt = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("pt-BR");
-const stampFmt = (iso: string) =>
-  new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 export const dynamic = "force-dynamic";
 
@@ -161,7 +156,7 @@ export default async function PayableDetailPage({
                     type="date"
                     name="paidOn"
                     required
-                    defaultValue={payable.paid_at ? isoDateInSaoPaulo(payable.paid_at) : payable.due_date}
+                    defaultValue={payable.paid_at ? dayOf(payable.paid_at) : payable.due_date}
                     className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30"
                   />
                 </div>
@@ -189,8 +184,8 @@ export default async function PayableDetailPage({
 
           {payable.status_changed_at && (
             <p className="mt-4 text-[12px] text-secondary-ink">
-              Última mudança de status em {stampFmt(payable.status_changed_at)}
-              {payable.paid_at && ` · quitada em ${stampFmt(payable.paid_at)}`}
+              Última mudança de status em {stampLabel(payable.status_changed_at)}
+              {payable.paid_at && ` · quitada em ${stampLabel(payable.paid_at)}`}
             </p>
           )}
         </section>
