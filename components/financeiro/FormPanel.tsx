@@ -19,6 +19,8 @@ export function FormPanel({
   action,
   success,
   onOpen,
+  wide,
+  after,
   children,
 }: {
   button: ReactNode;
@@ -30,6 +32,9 @@ export function FormPanel({
   action: (data: FormData) => Promise<{ error?: string }>;
   success: (data: FormData) => string;
   onOpen?: () => void;
+  wide?: boolean;
+  /** Fica abaixo do formulário e fora dele: ações com <form> próprio (excluir, arquivar). */
+  after?: ReactNode;
   children: ReactNode;
 }) {
   const panel = usePanel();
@@ -75,6 +80,7 @@ export function FormPanel({
           open={panel.open}
           onClose={panel.hide}
           busy={pending}
+          wide={wide}
           title={title}
           description={description}
           actions={(close) => (
@@ -96,6 +102,7 @@ export function FormPanel({
               </p>
             )}
           </form>
+          {after}
         </SidePanel>
       )}
     </>

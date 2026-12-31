@@ -1,35 +1,33 @@
-import Link from "next/link";
-import { PageHeader } from "@/components/financeiro/ui";
+import { Plus } from "@phosphor-icons/react/dist/ssr";
+import { btnPrimary, btnSecondary, ConfigError, EmptyState, PageHeader, Panel } from "@/components/financeiro/ui";
 import { listPayables, listSuppliers, type PayableRow, type SupplierRow } from "@/lib/payables";
 import { remainingAmount } from "@/lib/payables-status";
 import { todayIso } from "@/lib/urgency";
-import { displayDocument, displayPhone } from "@/lib/format";
-import { ConfirmButton } from "@/app/financeiro/[id]/ConfirmButton";
-import { SupplierForm } from "./SupplierForm";
-import { deleteSupplierAction } from "../actions";
+import { displayDocument } from "@/lib/format";
+import { SupplierButton } from "./SupplierButton";
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const NO_STATS = { openTotal: 0, openCount: 0, month: 0, year: 0, count: 0 };
 
 export const dynamic = "force-dynamic";
 
 export default async function FornecedoresPage() {
   let suppliers: SupplierRow[] = [];
   let payables: PayableRow[] = [];
-  let loadError: string | null = null;
-
   try {
     [suppliers, payables] = await Promise.all([listSuppliers(), listPayables()]);
   } catch (err) {
-    loadError = err instanceof Error ? err.message : "Erro ao carregar fornecedores.";
+    return <ConfigError message={err instanceof Error ? err.message : "Erro ao carregar fornecedores."} />;
   }
 
   const today = todayIso();
   const monthKey = today.slice(0, 7);
   const yearKey = today.slice(0, 4);
 
-  const stats = new Map<string, { openTotal: number; openCount: number; month: number; year: number }>();
+  const stats = new Map<string, typeof NO_STATS>();
   for (const p of payables) {
-    const s = stats.get(p.supplier_id) ?? { openTotal: 0, openCount: 0, month: 0, year: 0 };
+    const s = stats.get(p.supplier_id) ?? { ...NO_STATS };
+    s.count += 1;
     if (p.status === "pending") {
       s.openTotal += remainingAmount(p);
       s.openCount += 1;
@@ -42,113 +40,97 @@ export default async function FornecedoresPage() {
     stats.set(p.supplier_id, s);
   }
 
+  const newSupplier = (
+    <SupplierButton
+      button={
+        <>
+          <Plus size={15} weight="bold" aria-hidden="true" />
+          Novo fornecedor
+        </>
+      }
+      buttonClass={btnPrimary}
+    />
+  );
+
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-5xl">
       <PageHeader
         back={{ href: "/financeiro/pagar", label: "Voltar para A pagar" }}
         title="Fornecedores"
-        subtitle={`${suppliers.length} cadastrado${suppliers.length === 1 ? "" : "s"}. Os totais consideram as contas lançadas para cada um.`}
+        subtitle={`${suppliers.length} ${suppliers.length === 1 ? "cadastrado" : "cadastrados"}. Os valores pagos contam pela data de vencimento.`}
+        actions={newSupplier}
       />
 
-        {loadError && (
-          <p className="mb-6 rounded-lg border border-pending-line bg-pending-bg px-3 py-2 text-sm text-pending-ink">
-            {loadError}
-          </p>
-        )}
-
-        <div className="mb-8">
-          <SupplierForm />
-        </div>
-
-        {suppliers.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-hairline bg-card px-6 py-12 text-center">
-            <p className="text-sm font-semibold text-ink mb-1">Nenhum fornecedor cadastrado</p>
-            <p className="text-sm text-neutral-ink">
-              Cadastre acima, ou simplesmente digite o nome ao lançar uma conta — ele é criado
-              automaticamente.
-            </p>
-          </div>
-        ) : (
-          <div className="rounded-3xl bg-card shadow-card overflow-hidden">
-            {suppliers.map((s) => {
-              const st = stats.get(s.id) ?? { openTotal: 0, openCount: 0, month: 0, year: 0 };
-              return (
-                <details key={s.id} className="group border-b border-hairline last:border-b-0">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 hover:bg-surface transition-colors">
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-ink">{s.name}</span>
-                      <span className="block truncate text-[12px] text-secondary-ink">
-                        {displayDocument(s.document) || "sem documento"}
-                        {st.openCount > 0
-                          ? ` · ${st.openCount} conta${st.openCount === 1 ? "" : "s"} em aberto`
-                          : " · nada em aberto"}
+      {suppliers.length === 0 ? (
+        <EmptyState
+          title="Nenhum fornecedor cadastrado"
+          description="Cadastre aqui ou digite o nome ao lançar uma conta: ele é criado sozinho."
+          action={newSupplier}
+        />
+      ) : (
+        <Panel padded={false} className="p-1.5">
+          <table className="w-full table-fixed border-separate border-spacing-0 text-[13px]">
+            <thead>
+              <tr className="text-left text-[12px] text-muted">
+                <th className="px-3 py-2 font-medium">Fornecedor</th>
+                <th className="w-32 px-3 py-2 text-right font-medium">Em aberto</th>
+                <th className="hidden w-32 px-3 py-2 text-right font-medium md:table-cell">Pago no mês</th>
+                <th className="hidden w-32 px-3 py-2 text-right font-medium md:table-cell">Pago no ano</th>
+                <th className="w-20 px-3 py-2 sm:w-24">
+                  <span className="sr-only">Ação</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {suppliers.map((s) => {
+                const st = stats.get(s.id) ?? NO_STATS;
+                return (
+                  <tr key={s.id} className="[&>td]:transition-colors hover:[&>td]:bg-surface">
+                    <td className="h-12 rounded-l-lg px-3 py-2 align-middle">
+                      <span title={s.name} className="block truncate font-medium text-ink">
+                        {s.name}
                       </span>
-                    </span>
-                    <span className="shrink-0 text-right">
-                      <span className="block text-sm font-bold tabular-nums text-ink">
-                        {currency.format(st.openTotal)}
+                      <span className="block truncate text-xs text-secondary-ink">
+                        {displayDocument(s.document) || "Sem documento"}
                       </span>
-                      <span className="block text-[10.5px] text-secondary-ink">em aberto</span>
-                    </span>
-                  </summary>
-
-                  <div className="border-t border-hairline bg-surface px-4 py-4">
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
-                      <div>
-                        <p className="text-[10.5px] font-semibold uppercase tracking-wide text-secondary-ink">
-                          Pago no mês
-                        </p>
-                        <p className="text-sm font-semibold tabular-nums text-ink">
-                          {currency.format(st.month)}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-[10.5px] font-semibold uppercase tracking-wide text-secondary-ink">
-                          Pago no ano
-                        </p>
-                        <p className="text-sm font-semibold tabular-nums text-ink">
-                          {currency.format(st.year)}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-[10.5px] font-semibold uppercase tracking-wide text-secondary-ink">
-                          E-mail
-                        </p>
-                        <p className="text-sm text-ink truncate">{s.email || "—"}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10.5px] font-semibold uppercase tracking-wide text-secondary-ink">
-                          Telefone
-                        </p>
-                        <p className="text-sm text-ink truncate">{displayPhone(s.phone) || "—"}</p>
-                      </div>
-                    </div>
-
-                    <SupplierForm supplier={s} />
-
-                    <div className="mt-4 flex items-center gap-4">
-                      <Link
-                        href={`/financeiro/pagar?supplier=${s.id}`}
-                        className="text-xs font-semibold text-brand-ink hover:text-brand-ink-hover transition-colors"
-                      >
-                        Ver contas deste fornecedor →
-                      </Link>
-                      <form action={deleteSupplierAction}>
-                        <input type="hidden" name="id" value={s.id} />
-                        <ConfirmButton
-                          confirmText={`Excluir "${s.name}"? Só é possível se ele não tiver contas lançadas.`}
-                          className="text-xs font-medium text-overdue-ink hover:opacity-80 transition-opacity"
-                        >
-                          Excluir
-                        </ConfirmButton>
-                      </form>
-                    </div>
-                  </div>
-                </details>
-              );
-            })}
-          </div>
-        )}
+                    </td>
+                    <td className="px-3 py-2 text-right align-middle tabular-nums text-ink">
+                      {st.openCount > 0 ? (
+                        <>
+                          <span className="block font-medium">{currency.format(st.openTotal)}</span>
+                          <span className="block text-xs text-secondary-ink">
+                            {st.openCount} {st.openCount === 1 ? "conta" : "contas"}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-secondary-ink">Nada</span>
+                      )}
+                    </td>
+                    <td className="hidden px-3 text-right align-middle tabular-nums text-ink md:table-cell">
+                      {currency.format(st.month)}
+                    </td>
+                    <td className="hidden px-3 text-right align-middle tabular-nums text-ink md:table-cell">
+                      {currency.format(st.year)}
+                    </td>
+                    <td className="rounded-r-lg px-3 text-right align-middle">
+                      <SupplierButton
+                        supplier={s}
+                        payableCount={st.count}
+                        button={
+                          <>
+                            Editar<span className="sr-only"> {s.name}</span>
+                          </>
+                        }
+                        buttonClass={btnSecondary}
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </Panel>
+      )}
     </div>
   );
 }

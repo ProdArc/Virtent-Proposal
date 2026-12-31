@@ -2,17 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { PeriodSelect } from "@/components/financeiro/PeriodSelect";
+import { filterFieldClass } from "@/components/financeiro/ui";
 import type { PayableFilter } from "@/lib/payables-status";
 
 const ORDER: PayableFilter[] = ["", "urgent", "overdue", "upcoming", "paid"];
-
-const ACTIVE_CLASS: Record<PayableFilter, string> = {
-  "": "bg-brand-light text-brand-ink border-transparent",
-  urgent: "bg-overdue-bg text-overdue-ink border-transparent",
-  overdue: "bg-overdue-bg text-overdue-ink border-transparent",
-  upcoming: "bg-pending-bg text-pending-ink border-transparent",
-  paid: "bg-paid-bg text-paid-ink border-transparent",
-};
 
 interface Current {
   q: string;
@@ -58,8 +52,6 @@ export function PayableFilters({
 
   const go = (patch: Partial<Current & { status: PayableFilter }>) => router.push(urlWith(patch));
 
-  const hasExtra = current.supplier || current.category || current.from || current.to || current.q;
-
   return (
     <div className="mb-4 flex flex-col gap-3">
       <div className="fin-scroll-x -mx-4 flex items-center gap-2 px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0">
@@ -73,7 +65,7 @@ export function PayableFilters({
               aria-pressed={isActive}
               className={`inline-flex h-[30px] pointer-coarse:h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
                 isActive
-                  ? ACTIVE_CLASS[filter]
+                  ? "bg-brand-light text-brand-ink border-transparent"
                   : "border-transparent bg-card text-muted shadow-card hover:text-ink"
               }`}
             >
@@ -86,9 +78,8 @@ export function PayableFilters({
         })}
       </div>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_12rem_12rem_auto]">
-        <div>
-          <input
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_12rem_12rem_10rem]">
+        <input
             type="search"
             value={q}
             placeholder="Buscar por fornecedor, título ou categoria"
@@ -99,15 +90,14 @@ export function PayableFilters({
               if (timer.current) clearTimeout(timer.current);
               timer.current = setTimeout(() => go({ q: next.trim() }), 300);
             }}
-            className="w-full rounded-2xl border-0 bg-control px-4 py-2.5 text-sm text-ink shadow-bevel-in placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-brand/30"
+            className={filterFieldClass}
           />
-        </div>
 
         <select
           aria-label="Filtrar por fornecedor"
           value={current.supplier}
           onChange={(e) => go({ supplier: e.target.value })}
-          className="w-full rounded-2xl border-0 bg-control px-4 py-2.5 text-sm text-ink shadow-bevel-in focus:outline-none focus:ring-2 focus:ring-brand/30"
+          className={filterFieldClass}
         >
           <option value="">Todos os fornecedores</option>
           {suppliers.map((s) => (
@@ -121,7 +111,7 @@ export function PayableFilters({
           aria-label="Filtrar por categoria"
           value={current.category}
           onChange={(e) => go({ category: e.target.value })}
-          className="w-full rounded-2xl border-0 bg-control px-4 py-2.5 text-sm text-ink shadow-bevel-in focus:outline-none focus:ring-2 focus:ring-brand/30"
+          className={filterFieldClass}
         >
           <option value="">Todas as categorias</option>
           {categories.map((c) => (
@@ -132,34 +122,15 @@ export function PayableFilters({
           ))}
         </select>
 
-        <div className="flex items-center gap-1.5">
-          <input
-            type="date"
-            aria-label="Vencimento a partir de"
-            value={current.from}
-            onChange={(e) => go({ from: e.target.value })}
-            className="w-full min-w-0 xl:w-[8.75rem] rounded-2xl border-0 bg-control px-3 py-2.5 text-[13px] text-ink shadow-bevel-in focus:outline-none focus:ring-2 focus:ring-brand/30"
-          />
-          <span className="text-xs text-secondary-ink">até</span>
-          <input
-            type="date"
-            aria-label="Vencimento até"
-            value={current.to}
-            onChange={(e) => go({ to: e.target.value })}
-            className="w-full min-w-0 xl:w-[8.75rem] rounded-2xl border-0 bg-control px-3 py-2.5 text-[13px] text-ink shadow-bevel-in focus:outline-none focus:ring-2 focus:ring-brand/30"
-          />
-        </div>
+        <PeriodSelect
+          from={current.from}
+          to={current.to}
+          onChange={go}
+          future
+          className={filterFieldClass}
+          datesClassName="sm:col-span-2 lg:col-span-4 lg:justify-end"
+        />
       </div>
-
-      {hasExtra && (
-        <button
-          type="button"
-          onClick={() => router.push("/financeiro/pagar")}
-          className="self-start text-xs font-semibold text-brand-ink hover:text-brand-ink-hover transition-colors"
-        >
-          Limpar filtros
-        </button>
-      )}
     </div>
   );
 }

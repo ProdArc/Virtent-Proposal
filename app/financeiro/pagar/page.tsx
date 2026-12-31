@@ -11,28 +11,22 @@ import {
 import {
   matchesPayableFilter,
   payableGroup,
-  payableState,
   remainingAmount,
   PAYABLE_FILTER_LABEL,
   type PayableFilter,
 } from "@/lib/payables-status";
-import { GROUP_ORDER, todayIso, daysUntil, type UrgencyGroup } from "@/lib/urgency";
-import { Plus, Storefront, Tag, WarningCircle } from "@phosphor-icons/react/dist/ssr";
-import {
-  btnPrimary,
-  btnSecondary,
-  EmptyState,
-  HeroCard,
-  PageHeader,
-  QuickAction,
-} from "@/components/financeiro/ui";
+import { todayIso, daysUntil, type UrgencyGroup } from "@/lib/urgency";
+import { Storefront, Tag, WarningCircle } from "@phosphor-icons/react/dist/ssr";
+import { btnSecondary, EmptyState, HeroCard, PageHeader, Panel, QuickAction } from "@/components/financeiro/ui";
 import { SummaryCard } from "@/components/financeiro/SummaryCard";
-import { UrgencyGroupHeader } from "@/components/financeiro/UrgencyGroupHeader";
-import { PayableCard } from "@/components/financeiro/PayableCard";
 import { PayableFilters } from "./PayableFilters";
-import { quickPayAction } from "./actions";
+import { NewPayableButton } from "./NewPayableButton";
+import { PayablesTable } from "./PayablesTable";
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const monthFmt = new Intl.DateTimeFormat("pt-BR", { month: "long" });
+const PAID_PREVIEW = 10;
+const countLabel = (n: number) => `${n} ${n === 1 ? "conta" : "contas"}`;
 const FILTERS: PayableFilter[] = ["", "urgent", "overdue", "upcoming", "paid"];
 
 export const dynamic = "force-dynamic";
@@ -135,21 +129,31 @@ export default async function ContasAPagarPage({
     return true;
   });
 
-  const visibleTotal = visible.reduce((s, p) => s + remainingAmount(p), 0);
+  const visibleOpen = visible.filter((p) => p.status === "pending");
+  const visibleTotal = visibleOpen.reduce((s, p) => s + remainingAmount(p), 0);
+  const visibleOverdue = visibleOpen
+    .filter((p) => p.due_date < today)
+    .reduce((s, p) => s + remainingAmount(p), 0);
 
-  const grouped = GROUP_ORDER.map((group) => ({
-    group,
-    items: visible
-      .filter((p) => payableGroup(p, today) === group)
-      .sort((a, b) => {
-        // Dentro do grupo: vencimento primeiro (o que aperta antes vem antes),
-        // e fornecedor como desempate.
-        if (a.due_date !== b.due_date) return a.due_date.localeCompare(b.due_date);
-        const an = suppliersById.get(a.supplier_id)?.name ?? "";
-        const bn = suppliersById.get(b.supplier_id)?.name ?? "";
-        return an.localeCompare(bn, "pt-BR");
-      }),
-  })).filter((g) => g.items.length > 0);
+  const byDue = (a: PayableRow, b: PayableRow) =>
+    a.due_date.localeCompare(b.due_date) ||
+    (suppliersById.get(a.supplier_id)?.name ?? "").localeCompare(
+      suppliersById.get(b.supplier_id)?.name ?? "",
+      "pt-BR"
+    );
+  const openIn = (group: UrgencyGroup) => visibleOpen.filter((p) => payableGroup(p, today) === group).sort(byDue);
+  const done = visible
+    .filter((p) => p.status !== "pending")
+    .sort((a, b) => (b.paid_at ?? b.due_date).localeCompare(a.paid_at ?? a.due_date));
+  const hasFilter = Boolean(activeFilter || search || supplierFilter || categoryFilter || from || to);
+  const donePreview = hasFilter ? done : done.slice(0, PAID_PREVIEW);
+
+  const sections = [
+    { title: "Atrasadas", items: openIn("immediate") },
+    { title: "Vencem em até 7 dias", items: openIn("week") },
+    { title: "Vencem em até 30 dias", items: openIn("month") },
+    { title: "Vencem depois", items: openIn("ok") },
+  ].filter((g) => g.items.length > 0);
 
   const paramsWith = (patch: Record<string, string>) => {
     const params = new URLSearchParams();
@@ -167,48 +171,43 @@ export default async function ContasAPagarPage({
     return qs ? `/financeiro/pagar?${qs}` : "/financeiro/pagar";
   };
 
-  const exportParams = new URLSearchParams();
-  for (const [k, v] of Object.entries({
-    status: activeFilter,
-    q: search,
-    supplier: supplierFilter,
-    category: categoryFilter,
-    from,
-    to,
-  }))
-    if (v) exportParams.set(k, v);
+  const query = paramsWith({}).split("?")[1] ?? "";
+  const missingThisMonth = openPayables
+    .filter((p) => p.due_date.slice(0, 7) === monthKey)
+    .reduce((s, p) => s + remainingAmount(p), 0);
+  const newPayable = (
+    <NewPayableButton
+      suppliers={suppliers.map((s) => s.name)}
+      categories={categories.filter((c) => !c.archived).map((c) => c.name)}
+    />
+  );
+  const table = (items: PayableRow[]) => (
+    <PayablesTable items={items} suppliers={suppliersById} categories={categoriesById} today={today} />
+  );
 
   return (
     <>
       <PageHeader
         title="A pagar"
-        subtitle={`${payables.length} conta${payables.length === 1 ? "" : "s"} lançada${payables.length === 1 ? "" : "s"}`}
+        subtitle={`${countLabel(openPayables.length)} em aberto`}
         actions={
-          <span className="hidden sm:block">
-            <Link href="/financeiro/pagar/nova" className={btnPrimary}>
-              <Plus size={18} weight="bold" aria-hidden="true" />
-              Nova conta
-            </Link>
-          </span>
+          <>
+            {visible.length > 0 && (
+              <a href={`/financeiro/pagar/export?${query}`} className={btnSecondary}>
+                Exportar CSV
+              </a>
+            )}
+            {newPayable}
+          </>
         }
       />
 
       <HeroCard
-        label="A pagar no mês"
-        value={currency.format(dueThisMonth)}
-        hint={
-          overdue.length > 0 ? (
-            <span className="font-semibold text-overdue-ink">
-              {overdue.length} conta{overdue.length === 1 ? "" : "s"} atrasada
-              {overdue.length === 1 ? "" : "s"} · {currency.format(overdueTotal)}
-            </span>
-          ) : (
-            "lançado para este mês"
-          )
-        }
+        label={`Falta pagar em ${monthFmt.format(new Date(`${monthKey}-01T00:00:00`))}`}
+        value={currency.format(missingThisMonth)}
+        hint={`${currency.format(paidThisMonth)} já pagos de ${currency.format(dueThisMonth)} que vencem no mês`}
       >
         <div className="flex flex-wrap gap-2">
-          <QuickAction href="/financeiro/pagar/nova" label="Nova conta" icon={Plus} />
           <QuickAction
             href={paramsWith({ status: "overdue" })}
             label="Atrasadas"
@@ -223,97 +222,113 @@ export default async function ContasAPagarPage({
 
       <div className="mb-5 mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <SummaryCard
-          label="Vence em 7 dias"
-          value={currency.format(dueIn7Total)}
-          hint={`${dueIn7.length} conta${dueIn7.length === 1 ? "" : "s"}`}
-          tone={dueIn7.length > 0 ? "overdue" : "neutral"}
-          href={paramsWith({ status: "urgent" })}
-          active={activeFilter === "urgent"}
-        />
-        <SummaryCard
           label="Atrasadas"
           value={currency.format(overdueTotal)}
-          hint={`${overdue.length} conta${overdue.length === 1 ? "" : "s"}`}
-          tone={overdue.length > 0 ? "overdue" : "paid"}
+          hint={countLabel(overdue.length)}
+          tone={overdue.length > 0 ? "overdue" : "neutral"}
           href={paramsWith({ status: "overdue" })}
           active={activeFilter === "overdue"}
         />
         <SummaryCard
-          label="Pago no mês"
+          label="Vencem em até 7 dias"
+          value={currency.format(dueIn7Total)}
+          hint={countLabel(dueIn7.length)}
+          tone={dueIn7.length > 0 ? "pending" : "neutral"}
+          href={paramsWith({ status: "urgent" })}
+          active={activeFilter === "urgent"}
+        />
+        <SummaryCard
+          label="Contas do mês já pagas"
           value={currency.format(paidThisMonth)}
-          tone="paid"
-          hint="já quitado"
+          hint="pela data de vencimento"
           href={paramsWith({ status: "paid" })}
           active={activeFilter === "paid"}
           className="col-span-2 sm:col-span-1"
         />
       </div>
 
-        <PayableFilters
-          active={activeFilter}
-          counts={counts}
-          labels={PAYABLE_FILTER_LABEL}
-          suppliers={suppliers.map((s) => ({ id: s.id, name: s.name }))}
-          categories={categories.map((c) => ({ id: c.id, name: c.name, archived: c.archived }))}
-          current={{ q: search, supplier: supplierFilter, category: categoryFilter, from, to }}
-        />
+      <PayableFilters
+        active={activeFilter}
+        counts={counts}
+        labels={PAYABLE_FILTER_LABEL}
+        suppliers={suppliers.map((s) => ({ id: s.id, name: s.name }))}
+        categories={categories.map((c) => ({ id: c.id, name: c.name, archived: c.archived }))}
+        current={{ q: search, supplier: supplierFilter, category: categoryFilter, from, to }}
+      />
 
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-3 px-1">
-          <p className="text-xs text-secondary-ink">
-            {visible.length} de {payables.length} conta{payables.length === 1 ? "" : "s"} ·{" "}
-            <strong className="text-neutral-ink">{currency.format(visibleTotal)}</strong> em aberto
-            no recorte
-          </p>
-          {visible.length > 0 && (
-            <a
-              href={`/financeiro/pagar/export?${exportParams.toString()}`}
-              className="text-xs font-semibold text-brand-ink hover:text-brand-ink-hover transition-colors"
-            >
-              Exportar CSV
-            </a>
+      {hasFilter && visible.length > 0 && (
+        <p className="mb-3 px-1 text-xs text-secondary-ink">
+          {countLabel(visible.length)} ·{" "}
+          <strong className="font-medium text-ink">{currency.format(visibleTotal)}</strong> em aberto
+          {visibleOverdue > 0 && (
+            <>
+              {" "}
+              · <strong className="font-medium text-overdue-ink">{currency.format(visibleOverdue)}</strong> vencidos
+            </>
+          )}
+          <Link href="/financeiro/pagar" className="ml-2 font-medium text-brand-ink hover:text-brand-ink-hover">
+            Limpar filtros
+          </Link>
+        </p>
+      )}
+
+      {payables.length === 0 ? (
+        <EmptyState
+          title="Nenhuma conta lançada"
+          description="Use Nova conta para lançar a primeira e acompanhar os vencimentos."
+          action={newPayable}
+        />
+      ) : visible.length === 0 ? (
+        <EmptyState
+          title="Nenhuma conta neste filtro"
+          action={
+            <Link href="/financeiro/pagar" className={btnSecondary}>
+              Limpar filtros
+            </Link>
+          }
+        />
+      ) : (
+        <div className="space-y-4">
+          {!hasFilter && sections.length === 0 && (
+            <Panel>
+              <p className="font-medium text-ink">✓ Tudo em dia</p>
+              <p className="text-xs text-secondary-ink">Nenhuma conta em aberto.</p>
+            </Panel>
+          )}
+          {sections.map(({ title, items }) => (
+            <Panel key={title} padded={false} className="p-1.5">
+              <h2 className="flex flex-wrap items-baseline gap-x-2 px-3 pb-1 pt-2.5 text-[15px] font-semibold tracking-[-0.01em] text-ink">
+                {title}
+                <span className="text-xs font-normal tracking-normal text-secondary-ink">
+                  {countLabel(items.length)} · {currency.format(items.reduce((s, p) => s + remainingAmount(p), 0))}
+                </span>
+              </h2>
+              {table(items)}
+            </Panel>
+          ))}
+          {done.length > 0 && (
+            <Panel padded={false} className="p-1.5">
+              <h2 className="flex flex-wrap items-baseline gap-x-2 px-3 pb-1 pt-2.5 text-[15px] font-semibold tracking-[-0.01em] text-ink">
+                Pagas e canceladas
+                <span className="text-xs font-normal tracking-normal text-secondary-ink">
+                  {donePreview.length < done.length
+                    ? `${donePreview.length} mais recentes de ${done.length}`
+                    : countLabel(done.length)}
+                </span>
+              </h2>
+              {table(donePreview)}
+              {donePreview.length < done.length && (
+                <Link
+                  href={paramsWith({ status: "paid" })}
+                  className="block px-3 py-2.5 text-[13px] font-medium text-brand-ink hover:text-brand-ink-hover"
+                >
+                  Ver todas as pagas
+                </Link>
+              )}
+            </Panel>
           )}
         </div>
-
-        {payables.length === 0 ? (
-          <EmptyState
-            title="Nenhuma conta lançada"
-            description="Lance a primeira conta para começar a acompanhar os vencimentos."
-            action={
-              <Link href="/financeiro/pagar/nova" className={btnPrimary}>
-                <Plus size={18} weight="bold" aria-hidden="true" />
-                Nova conta
-              </Link>
-            }
-          />
-        ) : visible.length === 0 ? (
-          <EmptyState
-            title="Nenhuma conta encontrada"
-            description="Nada corresponde a esses filtros."
-            action={
-              <Link href="/financeiro/pagar" className={btnSecondary}>
-                Limpar filtros
-              </Link>
-            }
-          />
-        ) : (
-          grouped.map(({ group, items }) => (
-            <section key={group}>
-              <UrgencyGroupHeader group={group as UrgencyGroup} count={items.length} />
-              <div className="rounded-3xl bg-card shadow-card overflow-hidden">
-                {items.map((p) => (
-                  <PayableCard
-                    key={p.id}
-                    payable={p}
-                    supplier={suppliersById.get(p.supplier_id)}
-                    category={categoriesById.get(p.category_id)}
-                    today={today}
-                    quickPay={quickPayAction}
-                  />
-                ))}
-              </div>
-            </section>
-          ))
-        )}
+      )}
     </>
   );
 }

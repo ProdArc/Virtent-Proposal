@@ -120,7 +120,8 @@ export async function createPayableAction(
     return { error: err instanceof Error ? err.message : "Erro ao lançar a conta." };
   }
 
-  redirect(LIST);
+  refresh();
+  return {};
 }
 
 export async function updatePayableAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -160,14 +161,6 @@ export async function updatePayableAction(_prev: FormState, formData: FormData):
   revalidatePath(`/financeiro/pagar/${id}`);
   refresh();
   return {};
-}
-
-/** Quita o restante. Usada pela ação rápida do card compacto. */
-export async function quickPayAction(id: string): Promise<void> {
-  const authError = await guard();
-  if (authError) throw new Error(authError);
-  await payPayable(id);
-  refresh();
 }
 
 export async function partialPayAction(formData: FormData): Promise<void> {

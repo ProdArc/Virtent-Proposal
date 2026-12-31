@@ -2,10 +2,8 @@
 
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { FormPanel } from "@/components/financeiro/FormPanel";
-import { inputClass } from "@/components/financeiro/ui";
+import { inputClass, labelClass } from "@/components/financeiro/ui";
 import { saveOpeningBalanceAction } from "./actions";
-
-const LABEL = "mb-1.5 block text-[13px] font-medium text-muted";
 
 export function OpeningBalanceButton({ amount, date }: { amount: number; date: string }) {
   return (
@@ -21,7 +19,7 @@ export function OpeningBalanceButton({ amount, date }: { amount: number; date: s
         Mudar este valor muda o saldo do Caixa e o de todas as linhas do Extrato.
       </p>
       <div>
-        <label htmlFor="saldo-valor" className={LABEL}>
+        <label htmlFor="saldo-valor" className={labelClass}>
           Valor
         </label>
         <CurrencyInput id="saldo-valor" name="amount" required showZero defaultValue={Math.abs(amount)} className="w-44" />
@@ -31,7 +29,7 @@ export function OpeningBalanceButton({ amount, date }: { amount: number; date: s
         </label>
       </div>
       <div>
-        <label htmlFor="saldo-data" className={LABEL}>
+        <label htmlFor="saldo-data" className={labelClass}>
           Data de referência
         </label>
         <input id="saldo-data" name="date" type="date" required defaultValue={date} className={`${inputClass} max-w-44`} />

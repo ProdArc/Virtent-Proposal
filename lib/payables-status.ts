@@ -26,8 +26,8 @@ export const PAYABLE_STATE_TONE: Record<PayableState, Tone> = {
   paid: "paid",
   partial: "onboarding", // azul: é um estado de andamento, não um prazo
   overdue: "overdue",
-  "due-soon": "overdue",
-  pending: "pending",
+  "due-soon": "pending",
+  pending: "neutral",
   canceled: "neutral",
 };
 

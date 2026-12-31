@@ -32,8 +32,8 @@ export const GROUP_HINT: Record<UrgencyGroup, string> = {
 
 export const GROUP_TONE: Record<UrgencyGroup, Tone> = {
   immediate: "overdue",
-  week: "overdue",
-  month: "pending",
+  week: "pending",
+  month: "neutral",
   ok: "paid",
 };
 

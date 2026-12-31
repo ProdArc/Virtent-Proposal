@@ -24,6 +24,13 @@ export const btnDanger =
 export const inputClass =
   "w-full rounded-lg border border-border bg-card px-3 text-sm text-ink placeholder:text-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25";
 
+/** Busca e seletores das barras de filtro. */
+export const filterFieldClass =
+  "w-full rounded-lg border-0 bg-control px-3 text-sm text-ink shadow-bevel-in placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-brand/30";
+
+/** Rótulo em cima do campo. */
+export const labelClass = "mb-1.5 block text-[13px] font-medium text-muted";
+
 /** Cartão branco flutuando no fundo cinza. */
 export function Panel({
   children,

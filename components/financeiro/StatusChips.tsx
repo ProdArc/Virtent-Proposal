@@ -3,14 +3,6 @@ import { FILTER_LABEL, type StatusFilter } from "@/lib/financeiro-status";
 
 const ORDER: StatusFilter[] = ["", "urgent", "overdue", "upcoming", "ok"];
 
-const ACTIVE_CLASS: Record<StatusFilter, string> = {
-  "": "bg-brand-light text-brand-ink border-transparent",
-  urgent: "bg-overdue-bg text-overdue-ink border-transparent",
-  overdue: "bg-overdue-bg text-overdue-ink border-transparent",
-  upcoming: "bg-pending-bg text-pending-ink border-transparent",
-  ok: "bg-paid-bg text-paid-ink border-transparent",
-};
-
 /**
  * Filtro rápido por status. São links (não JS) pra manter a lista renderizada
  * no servidor e o filtro compartilhável pela URL. Preserva a busca ativa.
@@ -58,7 +50,7 @@ export function StatusChips({
             aria-current={isActive ? "true" : undefined}
             className={`inline-flex h-[30px] pointer-coarse:h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
               isActive
-                ? ACTIVE_CLASS[filter]
+                ? "bg-brand-light text-brand-ink border-transparent"
                 : "border-transparent bg-card text-muted shadow-card hover:text-ink"
             }`}
           >

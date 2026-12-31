@@ -1,33 +1,29 @@
-import { PageHeader } from "@/components/financeiro/ui";
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
-import {
-  getPayable,
-  getPayableAttachmentUrl,
-  listCategories,
-  listSuppliers,
-} from "@/lib/payables";
+import { getPayable, getPayableAttachmentUrl, listCategories, listSuppliers } from "@/lib/payables";
 import {
   dueLabel,
   payableState,
   remainingAmount,
   PAYABLE_STATE_LABEL,
   PAYABLE_STATE_TONE,
+  PAYMENT_METHOD_LABEL,
+  RECURRENCE_LABEL,
 } from "@/lib/payables-status";
+import { dayLabel, dayOf, stampLabel } from "@/lib/dates";
 import { todayIso } from "@/lib/urgency";
+import { btnGhost, btnSecondary, CardHeader, PageHeader, Panel } from "@/components/financeiro/ui";
 import { StatusBadge } from "@/components/financeiro/StatusBadge";
-import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ConfirmButton } from "@/app/financeiro/[id]/ConfirmButton";
-import { EditPayableForm } from "./EditPayableForm";
-
-import { dayOf, stampLabel } from "@/lib/dates";
+import { EditPayableButton } from "./EditPayableButton";
+import { PaymentDateButton } from "./PaymentDateButton";
+import { PayButton } from "../PayButton";
 import {
   cancelPayableAction,
   deleteAttachmentAction,
   deletePayableAction,
   duplicatePayableAction,
-  partialPayAction,
-  setPaymentDateAction,
   reopenPayableAction,
   uploadAttachmentAction,
 } from "../actions";
@@ -36,6 +32,15 @@ const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "
 const dateFmt = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("pt-BR");
 
 export const dynamic = "force-dynamic";
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs text-secondary-ink">{label}</dt>
+      <dd className="mt-0.5 break-words text-sm text-ink">{children}</dd>
+    </div>
+  );
+}
 
 export default async function PayableDetailPage({
   params,
@@ -46,242 +51,219 @@ export default async function PayableDetailPage({
   const payable = await getPayable(id);
   if (!payable) notFound();
 
-  const [suppliers, categories] = await Promise.all([listSuppliers(), listCategories(true)]);
-  const supplier = suppliers.find((s) => s.id === payable.supplier_id);
+  const [suppliers, categories, attachmentUrl] = await Promise.all([
+    listSuppliers(),
+    listCategories(true),
+    payable.attachment_path ? getPayableAttachmentUrl(payable.attachment_path) : null,
+  ]);
+  const supplierName = suppliers.find((s) => s.id === payable.supplier_id)?.name;
   const category = categories.find((c) => c.id === payable.category_id);
-  const attachmentUrl = payable.attachment_path
-    ? await getPayableAttachmentUrl(payable.attachment_path)
-    : null;
 
   const today = todayIso();
   const state = payableState(payable, today);
   const remaining = remainingAmount(payable);
+  const alreadyPaid = Number(payable.paid_amount);
+  const isOpen = payable.status === "pending";
+  const cashNote = alreadyPaid > 0 ? ` Os ${currency.format(alreadyPaid)} já pagos voltam para o Caixa.` : "";
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-3xl">
       <PageHeader
         back={{ href: "/financeiro/pagar", label: "Voltar para A pagar" }}
-        title={supplier?.name ?? "Fornecedor removido"}
-        subtitle={
-          <span className="flex flex-wrap items-center gap-2">
-            <span>{payable.title}</span>
-            <StatusBadge tone={PAYABLE_STATE_TONE[state]}>{PAYABLE_STATE_LABEL[state]}</StatusBadge>
-          </span>
+        title={supplierName ?? "Fornecedor removido"}
+        subtitle={payable.title}
+        actions={
+          <EditPayableButton
+            payable={payable}
+            supplierName={supplierName ?? ""}
+            categoryName={category?.name ?? ""}
+            suppliers={suppliers.map((s) => s.name)}
+            categories={categories.filter((c) => !c.archived).map((c) => c.name)}
+          />
         }
       />
 
-        {/* Resumo financeiro */}
-        <section className="rounded-3xl bg-card shadow-card p-6 mb-5">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
+      <div className="space-y-4">
+        <Panel className="sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-medium text-secondary-ink">
-                Valor
+              <div className="flex items-center gap-2 text-[13px] font-medium text-secondary-ink">
+                {isOpen ? "Falta pagar" : "Valor da conta"}
+                <StatusBadge tone={PAYABLE_STATE_TONE[state]}>
+                  {state === "paid" && "✓ "}
+                  {PAYABLE_STATE_LABEL[state]}
+                </StatusBadge>
+              </div>
+              <p className="mt-2 text-[34px] font-semibold leading-none tracking-[-0.025em] tabular-nums text-ink">
+                {currency.format(isOpen ? remaining : Number(payable.amount))}
               </p>
-              <p className="text-lg font-bold tabular-nums text-ink">
-                {currency.format(Number(payable.amount))}
+              <p className="mt-2 text-[13px] text-secondary-ink">
+                {payable.status === "paid" && payable.paid_at
+                  ? `Paga em ${dayLabel(payable.paid_at)} · vencimento ${dateFmt(payable.due_date)}`
+                  : isOpen
+                    ? `${dueLabel(payable, today)} · ${dateFmt(payable.due_date)}`
+                    : `Vencimento ${dateFmt(payable.due_date)}`}
               </p>
+              {isOpen && alreadyPaid > 0 && (
+                <p className="text-[13px] text-secondary-ink">
+                  {currency.format(alreadyPaid)} já pagos de {currency.format(Number(payable.amount))}
+                </p>
+              )}
             </div>
-            <div>
-              <p className="text-xs font-medium text-secondary-ink">
-                Já pago
-              </p>
-              <p className="text-lg font-bold tabular-nums text-ink">
-                {currency.format(Number(payable.paid_amount))}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-secondary-ink">
-                Restante
-              </p>
-              <p className="text-lg font-bold tabular-nums text-ink">{currency.format(remaining)}</p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-secondary-ink">
-                Vencimento
-              </p>
-              <p className="text-lg font-bold tabular-nums text-ink">{dateFmt(payable.due_date)}</p>
-              <p className="text-[12px] text-secondary-ink">{dueLabel(payable, today)}</p>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {isOpen && remaining > 0 && (
+                <PayButton
+                  id={payable.id}
+                  supplier={supplierName ?? "Fornecedor removido"}
+                  title={payable.title}
+                  remaining={remaining}
+                  dueText={`Vencimento ${dateFmt(payable.due_date)}`}
+                  variant="primary"
+                />
+              )}
+              {payable.status === "paid" && (
+                <>
+                  <PaymentDateButton
+                    id={payable.id}
+                    paidOn={payable.paid_at ? dayOf(payable.paid_at) : payable.due_date}
+                  />
+                  <form action={reopenPayableAction}>
+                    <input type="hidden" name="id" value={payable.id} />
+                    <ConfirmButton
+                      confirmText="Reabrir esta conta? Ela volta para em aberto, mas o pagamento continua registrado nela e no Caixa."
+                      className={btnGhost}
+                    >
+                      Reabrir conta
+                    </ConfirmButton>
+                  </form>
+                </>
+              )}
             </div>
           </div>
+        </Panel>
 
-          {payable.status === "pending" && (
-            <div className="border-t border-border pt-4">
-              <p className="text-xs font-medium text-secondary-ink mb-2">
-                Registrar pagamento
-              </p>
-              <form action={partialPayAction} className="flex flex-wrap items-end gap-2">
-                <input type="hidden" name="id" value={payable.id} />
-                <div>
-                  <label className="block text-[12px] font-semibold text-neutral-ink mb-1">
-                    Valor pago agora
-                  </label>
-                  <CurrencyInput name="amount" defaultValue={remaining} className="w-40" />
-                </div>
-                <div>
-                  <label className="block text-[12px] font-semibold text-neutral-ink mb-1">
-                    Data do pagamento
-                  </label>
-                  <input
-                    type="date"
-                    name="paidOn"
-                    required
-                    defaultValue={today}
-                    max={today}
-                    className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30"
+        <Panel className="sm:p-6">
+          <CardHeader title="Dados da conta" />
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+            <Fact label="Categoria">
+              {category ? (
+                <span className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: category.color }}
                   />
-                </div>
-                <SubmitButton
-                  pendingLabel="Registrando..."
-                  className="rounded-lg bg-brand px-3 py-1 text-[13px] font-medium text-white transition-colors hover:bg-brand-hover min-h-[30px] pointer-coarse:min-h-11"
-                >
-                  Registrar
-                </SubmitButton>
-                <p className="w-full text-[12px] text-secondary-ink">
-                  Valor menor que o restante registra pagamento parcial e mantém a conta em aberto.
-                  A data do pagamento é a que entra no caixa e no DRE.
-                </p>
-              </form>
-            </div>
-          )}
-
-          {payable.status === "paid" && (
-            <div className="border-t border-border pt-4 space-y-4">
-              <form action={setPaymentDateAction} className="flex flex-wrap items-end gap-2">
-                <input type="hidden" name="id" value={payable.id} />
-                <div>
-                  <label className="block text-[12px] font-semibold text-neutral-ink mb-1">
-                    Data do pagamento
-                  </label>
-                  <input
-                    type="date"
-                    name="paidOn"
-                    required
-                    defaultValue={payable.paid_at ? dayOf(payable.paid_at) : payable.due_date}
-                    className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30"
-                  />
-                </div>
-                <SubmitButton
-                  pendingLabel="Salvando..."
-                  className="rounded-lg border border-border bg-card px-3 py-1 text-[13px] font-medium text-ink transition-colors hover:bg-surface min-h-[30px] pointer-coarse:min-h-11"
-                >
-                  Salvar data
-                </SubmitButton>
-                <p className="w-full text-[12px] text-secondary-ink">
-                  Deu baixa depois de pagar? Corrija aqui: a saída muda de data no caixa e no DRE.
-                </p>
-              </form>
-              <form action={reopenPayableAction}>
-                <input type="hidden" name="id" value={payable.id} />
-                <SubmitButton
-                  pendingLabel="Reabrindo..."
-                  className="rounded-lg border border-border bg-card px-3 py-1 text-[13px] font-medium text-ink transition-colors hover:bg-surface min-h-[30px] pointer-coarse:min-h-11"
-                >
-                  Reabrir conta
-                </SubmitButton>
-              </form>
-            </div>
-          )}
-
+                  {category.name}
+                </span>
+              ) : (
+                "Sem categoria"
+              )}
+            </Fact>
+            <Fact label="Forma de pagamento">
+              {payable.payment_method
+                ? (PAYMENT_METHOD_LABEL[payable.payment_method] ?? payable.payment_method)
+                : "Não definida"}
+            </Fact>
+            {payable.installment_total && (
+              <Fact label="Parcela">
+                {payable.installment_number} de {payable.installment_total}
+              </Fact>
+            )}
+            {payable.recurrence && (
+              <Fact label="Repetição">{RECURRENCE_LABEL[payable.recurrence] ?? payable.recurrence}</Fact>
+            )}
+            {payable.issue_date && <Fact label="Emissão">{dateFmt(payable.issue_date)}</Fact>}
+            {payable.account_origin && <Fact label="Conta de origem">{payable.account_origin}</Fact>}
+            {payable.cost_center && <Fact label="Centro de custo">{payable.cost_center}</Fact>}
+            {payable.notes && (
+              <div className="col-span-full">
+                <dt className="text-xs text-secondary-ink">Observações</dt>
+                <dd className="mt-0.5 whitespace-pre-wrap break-words text-sm text-ink">{payable.notes}</dd>
+              </div>
+            )}
+          </dl>
           {payable.status_changed_at && (
-            <p className="mt-4 text-[12px] text-secondary-ink">
-              Última mudança de status em {stampLabel(payable.status_changed_at)}
-              {payable.paid_at && ` · quitada em ${stampLabel(payable.paid_at)}`}
+            <p className="mt-5 text-xs text-secondary-ink">
+              Situação alterada em {stampLabel(payable.status_changed_at)}
             </p>
           )}
-        </section>
+        </Panel>
 
-        {/* Comprovante */}
-        <section className="rounded-3xl bg-card shadow-card p-6 mb-5">
-          <p className="text-xs font-medium text-secondary-ink mb-3">
-            Comprovante / nota fiscal
-          </p>
+        <Panel className="sm:p-6">
+          <CardHeader
+            title="Comprovante ou nota fiscal"
+            description={payable.attachment_path ? undefined : "PDF, XML ou imagem"}
+          />
           {payable.attachment_path ? (
-            <div className="flex items-center gap-4">
-              <a
-                href={attachmentUrl ?? "#"}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs font-semibold text-brand-ink hover:text-brand-ink-hover transition-colors"
-              >
-                Ver anexo
-              </a>
+            <div className="flex flex-wrap items-center gap-2">
+              {attachmentUrl ? (
+                <a href={attachmentUrl} target="_blank" rel="noopener noreferrer" className={btnSecondary}>
+                  Abrir arquivo
+                </a>
+              ) : (
+                <p className="text-[13px] text-secondary-ink">
+                  Não foi possível abrir o arquivo agora. Recarregue a página.
+                </p>
+              )}
               <form action={deleteAttachmentAction}>
                 <input type="hidden" name="id" value={payable.id} />
                 <input type="hidden" name="path" value={payable.attachment_path} />
                 <ConfirmButton
-                  confirmText="Excluir o anexo desta conta?"
-                  className="text-xs font-medium text-overdue-ink hover:opacity-80 transition-opacity"
+                  confirmText="Excluir o arquivo desta conta? Não dá para desfazer."
+                  className={`${btnGhost} text-overdue-ink hover:text-overdue-ink`}
                 >
-                  Excluir
+                  Excluir arquivo
                 </ConfirmButton>
               </form>
             </div>
           ) : (
-            <form
-              action={uploadAttachmentAction}
-              encType="multipart/form-data"
-              className="flex flex-wrap items-center gap-2"
-            >
+            <form action={uploadAttachmentAction} className="flex flex-wrap items-center gap-3">
               <input type="hidden" name="id" value={payable.id} />
               <input
                 type="file"
                 name="file"
+                aria-label="Arquivo do comprovante"
                 accept=".pdf,.xml,.jpg,.jpeg,.png"
                 required
-                className="text-xs text-neutral-ink file:mr-2 file:rounded-md file:border file:border-border file:bg-card file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-ink hover:file:bg-surface file:cursor-pointer min-h-10"
+                className="min-w-0 max-w-full text-[13px] text-secondary-ink file:mr-3 file:h-[30px] file:cursor-pointer file:rounded-lg file:border-0 file:bg-control file:px-3 file:text-[13px] file:font-medium file:text-ink file:shadow-bevel-in pointer-coarse:file:h-11"
               />
-              <SubmitButton
-                pendingLabel="Enviando..."
-                className="rounded-lg border border-border bg-card px-3 py-1 text-[13px] font-medium text-ink transition-colors hover:bg-surface min-h-[30px] pointer-coarse:min-h-11"
-              >
-                Enviar
+              <SubmitButton pendingLabel="Enviando..." className={btnSecondary}>
+                Enviar arquivo
               </SubmitButton>
             </form>
           )}
-        </section>
+        </Panel>
 
-        {/* Edição */}
-        <EditPayableForm
-          payable={payable}
-          supplierName={supplier?.name ?? ""}
-          categoryName={category?.name ?? ""}
-          suppliers={suppliers.map((s) => s.name)}
-          categories={categories.filter((c) => !c.archived).map((c) => c.name)}
-        />
-
-        <div className="mt-6 flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-center gap-2 px-1">
           <form action={duplicatePayableAction}>
             <input type="hidden" name="id" value={payable.id} />
-            <SubmitButton
-              pendingLabel="Duplicando..."
-              className="rounded-lg border border-border bg-card px-3 py-1 text-[13px] font-medium text-ink transition-colors hover:bg-surface min-h-[30px] pointer-coarse:min-h-11"
-            >
+            <SubmitButton pendingLabel="Duplicando..." className={btnSecondary}>
               Duplicar conta
             </SubmitButton>
           </form>
-
           {payable.status !== "canceled" && (
             <form action={cancelPayableAction}>
               <input type="hidden" name="id" value={payable.id} />
               <ConfirmButton
-                confirmText="Cancelar esta conta? Ela sai dos totais mas fica no histórico."
-                className="text-xs font-medium text-neutral-ink hover:text-ink transition-colors"
+                confirmText={`Cancelar esta conta? Ela sai dos totais e fica no histórico.${cashNote}`}
+                className={btnGhost}
               >
                 Cancelar conta
               </ConfirmButton>
             </form>
           )}
-
           <form action={deletePayableAction}>
             <input type="hidden" name="id" value={payable.id} />
             <ConfirmButton
-              confirmText="Excluir esta conta definitivamente? Não dá pra desfazer."
-              className="text-xs font-medium text-overdue-ink hover:opacity-80 transition-opacity"
+              confirmText={`Excluir esta conta? Não dá para desfazer.${cashNote}`}
+              className={`${btnGhost} text-overdue-ink hover:text-overdue-ink`}
             >
-              Excluir
+              Excluir conta
             </ConfirmButton>
           </form>
         </div>
+      </div>
     </div>
   );
 }

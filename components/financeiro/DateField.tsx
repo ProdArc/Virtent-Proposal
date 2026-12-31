@@ -10,15 +10,19 @@ export function DateField({
   name = "date",
   hint,
   future = false,
+  initial,
 }: {
   label: string;
   name?: string;
   hint?: string;
   future?: boolean;
+  /** Data já gravada, quando o campo corrige uma existente. */
+  initial?: string;
 }) {
   const id = useId();
   const today = localToday();
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(initial ?? today);
+  const latest = initial && initial > today ? initial : today;
 
   return (
     <div>
@@ -31,7 +35,7 @@ export function DateField({
           name={name}
           type="date"
           required
-          max={future ? undefined : today}
+          max={future ? undefined : latest}
           value={date}
           onChange={(e) => setDate(e.target.value)}
           aria-describedby={hint ? `${id}-dica` : undefined}

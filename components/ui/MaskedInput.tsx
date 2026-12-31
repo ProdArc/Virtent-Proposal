@@ -45,7 +45,7 @@ function Masked({
         onChange={(e) => setValue(format(e.target.value))}
         className={className ?? FIELD}
       />
-      {hint && <p className="mt-1 text-[11px] text-secondary-ink">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-secondary-ink">{hint}</p>}
     </>
   );
 }
@@ -82,7 +82,7 @@ export function DocumentInput({
         }}
         className={className ?? FIELD}
       />
-      <p className="mt-1 text-[11px] text-secondary-ink">
+      <p className="mt-1 text-xs text-secondary-ink">
         {kind ? `${kind} reconhecido` : "Aceita CPF (11 dígitos) ou CNPJ (14)"}
       </p>
     </>

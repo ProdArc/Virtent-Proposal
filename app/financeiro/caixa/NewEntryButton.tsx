@@ -5,10 +5,9 @@ import { Plus } from "@phosphor-icons/react";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { DateField } from "@/components/financeiro/DateField";
 import { FormPanel } from "@/components/financeiro/FormPanel";
-import { btnPrimary, inputClass } from "@/components/financeiro/ui";
+import { Segmented } from "@/components/financeiro/Segmented";
+import { btnPrimary, inputClass, labelClass } from "@/components/financeiro/ui";
 import { addManualEntryAction } from "./actions";
-
-const LABEL = "mb-1.5 block text-[13px] font-medium text-muted";
 
 /**
  * Entrada que não vem de cobrança de cliente (aporte, devolução, serviço
@@ -35,34 +34,19 @@ export function NewEntryButton() {
       success={() => (isPending ? "Pendência registrada" : "Entrada registrada no Caixa")}
       onOpen={() => setStatus("received")}
     >
-      <fieldset>
-        <legend className={LABEL}>Situação</legend>
-        <div className="inline-flex rounded-[10px] bg-raised p-[3px] shadow-bevel-in">
-          {(
-            [
-              ["received", "Já recebi"],
-              ["pending", "Ainda vou receber"],
-            ] as const
-          ).map(([value, label]) => (
-            <label key={value} className="cursor-pointer">
-              <input
-                type="radio"
-                name="status"
-                value={value}
-                checked={status === value}
-                onChange={() => setStatus(value)}
-                className="peer sr-only"
-              />
-              <span className="flex h-7 items-center rounded-[7px] px-3 text-[13px] font-medium text-secondary-ink transition-colors peer-checked:bg-selected peer-checked:text-ink peer-checked:shadow-bevel-selected peer-focus-visible:ring-2 peer-focus-visible:ring-brand/50 pointer-coarse:h-10">
-                {label}
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <Segmented
+        legend="Situação"
+        name="status"
+        options={[
+          ["received", "Já recebi"],
+          ["pending", "Ainda vou receber"],
+        ]}
+        value={status}
+        onChange={setStatus}
+      />
 
       <div>
-        <label htmlFor="entrada-valor" className={LABEL}>
+        <label htmlFor="entrada-valor" className={labelClass}>
           Valor
         </label>
         <CurrencyInput id="entrada-valor" name="amount" required className="w-44" />
@@ -73,7 +57,7 @@ export function NewEntryButton() {
         future={isPending}
       />
       <div>
-        <label htmlFor="entrada-descricao" className={LABEL}>
+        <label htmlFor="entrada-descricao" className={labelClass}>
           Descrição
         </label>
         <input
@@ -85,7 +69,7 @@ export function NewEntryButton() {
         />
       </div>
       <div>
-        <label htmlFor="entrada-origem" className={LABEL}>
+        <label htmlFor="entrada-origem" className={labelClass}>
           De quem (opcional)
         </label>
         <input id="entrada-origem" name="counterpart" className={inputClass} />
