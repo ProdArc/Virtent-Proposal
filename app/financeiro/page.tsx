@@ -235,6 +235,14 @@ export default async function FinanceiroPage({
   const byName = (a: { client: FinancialClientRow }, b: { client: FinancialClientRow }) =>
     a.client.name.localeCompare(b.client.name, "pt-BR");
 
+  const visibleOpen = visible.reduce((s, e) => s + e.status.openTotal, 0);
+  const visibleOverdue = visible.reduce(
+    (s, e) => s + e.status.openItems.filter((i) => i.daysUntilDue < 0).reduce((t, i) => t + Number(i.value), 0),
+    0
+  );
+  const hasFilter = Boolean(activeFilter || search || activeRef || activeSegment || metaOnly);
+  const clearHref = view === "matriz" ? "/financeiro?view=matriz" : "/financeiro";
+
   const openClients = counts.upcoming + counts.overdue;
 
   return (
@@ -389,6 +397,25 @@ export default async function FinanceiroPage({
             </div>
           </div>
         </div>
+        {visible.length > 0 && (
+          <p className="flex flex-wrap items-center gap-x-1.5 px-1 text-xs text-secondary-ink">
+            <span>
+              {visible.length} cliente{visible.length === 1 ? "" : "s"} ·{" "}
+              <strong className="font-medium tabular-nums text-ink">{currency.format(visibleOpen)}</strong> em aberto
+            </span>
+            {visibleOverdue > 0 && (
+              <span>
+                · <strong className="font-medium tabular-nums text-overdue-ink">{currency.format(visibleOverdue)}</strong>{" "}
+                vencidos
+              </span>
+            )}
+            {hasFilter && (
+              <Link href={clearHref} className="ml-1 font-medium text-brand-ink hover:text-brand-ink-hover">
+                Limpar filtros
+              </Link>
+            )}
+          </p>
+        )}
       </div>
 
       {clients.length === 0 ? (
@@ -408,7 +435,7 @@ export default async function FinanceiroPage({
           description={
             search
               ? `Nada corresponde a "${search}" com esse filtro.`
-              : "Nenhum cliente neste filtro — o que é uma boa notícia."
+              : "Nenhum cliente com esses filtros."
           }
           action={
             <Link href="/financeiro" className={btnSecondary}>

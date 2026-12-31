@@ -513,7 +513,12 @@ export async function deleteFinancialClient(id: string): Promise<void> {
   }
 }
 
-export async function setSetupPaid(id: string, paid: boolean): Promise<void> {
+/** `paidAt`: quando o dinheiro caiu. Sem ele, vale o momento do registro. */
+export async function setSetupPaid(
+  id: string,
+  paid: boolean,
+  paidAt: string = new Date().toISOString()
+): Promise<void> {
   const client = await getFinancialClient(id);
   if (!client) throw new Error("Cliente não encontrado.");
 
@@ -522,7 +527,7 @@ export async function setSetupPaid(id: string, paid: boolean): Promise<void> {
     .from("financial_clients")
     .update({
       setup_paid: paid,
-      setup_paid_at: paid ? new Date().toISOString() : null,
+      setup_paid_at: paid ? paidAt : null,
       updated_at: new Date().toISOString(),
     })
     .eq("id", id);
@@ -542,6 +547,7 @@ export async function setSetupPaid(id: string, paid: boolean): Promise<void> {
       counterpart: client.name,
       sourceType: "client_setup",
       sourceId: client.id,
+      occurredAt: paidAt,
     });
   } else {
     await reverseMovementsFor("client_setup", client.id, "Baixa desfeita");
@@ -915,7 +921,12 @@ export async function updateBillingPixLink(id: string, pixLink: string | null): 
   }
 }
 
-export async function setBillingPaid(id: string, paid: boolean): Promise<void> {
+/** `paidAt`: quando o dinheiro caiu. Sem ele, vale o momento do registro. */
+export async function setBillingPaid(
+  id: string,
+  paid: boolean,
+  paidAt: string = new Date().toISOString()
+): Promise<void> {
   const billing = await getBillingById(id);
   if (!billing) throw new Error("Cobrança não encontrada.");
   const client = await getFinancialClient(billing.client_id);
@@ -925,7 +936,7 @@ export async function setBillingPaid(id: string, paid: boolean): Promise<void> {
     .from("financial_billings")
     .update({
       paid,
-      paid_at: paid ? new Date().toISOString() : null,
+      paid_at: paid ? paidAt : null,
       updated_at: new Date().toISOString(),
     })
     .eq("id", id);
@@ -948,6 +959,7 @@ export async function setBillingPaid(id: string, paid: boolean): Promise<void> {
       counterpart: client?.name ?? null,
       sourceType: "billing",
       sourceId: billing.id,
+      occurredAt: paidAt,
     });
   } else {
     await reverseMovementsFor("billing", billing.id, "Baixa desfeita");

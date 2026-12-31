@@ -590,6 +590,10 @@ dialog.caixa.saindo::backdrop {
   }
 }
 
+.fin-toast:popover-open {
+  animation: surge-caixa 260ms cubic-bezier(.32, .72, 0, 1);
+}
+
 /* No celular, o painel lateral vira uma folha que sobe do pé da tela. */
 @media (max-width: 767px) {
   dialog.painel {
@@ -606,6 +610,7 @@ dialog.caixa.saindo::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .fin-toast,
   dialog.painel,
   dialog.caixa,
   dialog.painel::backdrop,

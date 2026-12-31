@@ -15,12 +15,15 @@ import { billingEmailBlockedReason, renderBillingEmail, renderSetupEmail, setupE
 import { billingKindOf, billingMethodTags, formatFee, hasMonthlyBilling } from "@/lib/billing-methods";
 import { CycleSwitcher, type CycleTab } from "@/components/financeiro/CycleSwitcher";
 import type { Tone } from "@/lib/urgency";
-import { EditClientForm } from "./EditClientForm";
+import { EditClientButton } from "./EditClientForm";
 import { ConfirmButton } from "./ConfirmButton";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { SendEmailButton } from "@/components/ui/SendEmailButton";
-import { PageHeader } from "@/components/financeiro/ui";
+import { btnSecondary, PageHeader } from "@/components/financeiro/ui";
+import { RegisterPaymentButton } from "@/components/financeiro/RegisterPaymentButton";
+import { missingValueWarning, paymentLabel } from "@/lib/financeiro-status";
+import { formatCnpj } from "@/lib/cnpj";
 import {
   deleteBillingAction,
   deleteBillingComprovanteAction,
@@ -53,11 +56,6 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function cycleLabel(iso: string): string {
   return capitalize(monthYearFmt.format(new Date(`${iso}T00:00:00`)));
-}
-
-function isSameCycle(iso: string, reference: Date): boolean {
-  const d = new Date(`${iso}T00:00:00`);
-  return d.getFullYear() === reference.getFullYear() && d.getMonth() === reference.getMonth();
 }
 
 function isOverdue(b: FinancialBillingRow, todayIso: string): boolean {
@@ -169,7 +167,6 @@ export default async function FinanceiroClientPage({
     const showRevenue = Number(b.commission_pct) > 0 || Number(b.revenue_amount) > 0;
     const overdue = isOverdue(b, todayIso);
     const future = isFuture(b, todayIso);
-    const current = isSameCycle(b.due_date, now);
     const billingEmailPreview = renderBillingEmail(client, b);
     const billingEmailBlocked = billingEmailBlockedReason(client, b);
     const statusLabel = b.paid ? "Paga" : overdue ? "Atrasada" : future ? "Futura" : "Pendente";
@@ -182,55 +179,65 @@ export default async function FinanceiroClientPage({
           : "bg-pending-bg text-pending-ink";
 
     return (
-      <details
-        key={b.id}
-        open
-        className="group rounded-2xl border border-hairline bg-card overflow-hidden open:shadow-sm transition-shadow"
-      >
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 select-none hover:bg-surface transition-colors">
-          <div className="flex items-center gap-3 min-w-0">
-            <ChevronIcon />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <p className="text-[15px] font-semibold text-ink">{cycleLabel(b.due_date)}</p>
-                {isMeta ? (
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-meta-bg text-meta-ink shrink-0">
-                    Repasse Meta
-                  </span>
-                ) : (
-                  hasMetaBillings && (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-neutral-bg text-muted shrink-0">
-                      Mensalidade
-                    </span>
-                  )
-                )}
-                {current && (
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-onboarding-bg text-onboarding-ink shrink-0">
-                    Ciclo atual
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-subtle truncate">Vencimento {dateFmt(b.due_date)}</p>
+      <section key={b.id} className="border-t border-hairline pt-5">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">{cycleLabel(b.due_date)}</h3>
+              <span className={`rounded-md px-1.5 py-0.5 text-[12px] font-medium ${statusClass}`}>{statusLabel}</span>
+              {isMeta && (
+                <span className="rounded-md bg-meta-bg px-1.5 py-0.5 text-[12px] font-medium text-meta-ink">
+                  Repasse Meta
+                </span>
+              )}
+              {!isMeta && hasMetaBillings && (
+                <span className="rounded-md bg-neutral-bg px-1.5 py-0.5 text-[12px] font-medium text-neutral-ink">
+                  Mensalidade
+                </span>
+              )}
             </div>
-          </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <span className="text-sm font-semibold text-ink tabular-nums hidden sm:inline">
+            <p className="mt-1 text-2xl font-semibold tracking-[-0.02em] tabular-nums text-ink">
               {currency.format(total_value)}
-            </span>
-            <span className={`text-[12px] font-semibold px-2.5 py-1 rounded-md ${statusClass}`}>
-              {statusLabel}
-            </span>
+            </p>
+            <p className="text-xs text-secondary-ink">
+              Vencimento {dateFmt(b.due_date)}
+              {b.paid && b.paid_at && ` · recebido em ${new Date(b.paid_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`}
+            </p>
           </div>
-        </summary>
 
-        <div className="px-4 pb-4">
+          {b.paid ? (
+            <form action={toggleBillingPaidAction}>
+              <input type="hidden" name="billingId" value={b.id} />
+              <input type="hidden" name="clientId" value={client.id} />
+              <input type="hidden" name="paid" value="false" />
+              <ConfirmButton
+                confirmText={`Desfazer o recebimento de ${currency.format(total_value)}? A cobrança volta a ficar em aberto e o Caixa ganha um estorno.`}
+                className={btnSecondary}
+              >
+                Desfazer recebimento
+              </ConfirmButton>
+            </form>
+          ) : (
+            <RegisterPaymentButton
+              clientId={client.id}
+              clientName={client.name}
+              billingId={b.id}
+              what={paymentLabel(b)}
+              amount={total_value}
+              dueLabel={`Vencimento ${dateFmt(b.due_date)}`}
+              warning={missingValueWarning(b)}
+            />
+          )}
+        </div>
+
+        <div>
           {future && (
-            <p className="mt-1 mb-3 rounded-lg bg-pending-bg px-3 py-2 text-xs text-pending-ink">
+            <p className="mt-4 rounded-lg bg-pending-bg px-3 py-2 text-xs text-pending-ink">
               Ciclo futuro ({cycleLabel(b.due_date)}). O que for lançado aqui entra no faturamento
               de {cycleLabel(b.due_date).toLowerCase()}, não no do mês atual.
             </p>
           )}
-          <div className="border-t border-border pt-4 flex flex-wrap items-end gap-3 mb-4">
+          <div className="mb-4 mt-5 flex flex-wrap items-end gap-3">
             {isMeta ? (
               <>
                 <form action={updateBillingMetaAction} className="flex flex-wrap items-end gap-2">
@@ -329,30 +336,6 @@ export default async function FinanceiroClientPage({
             )}
           </div>
 
-          <div className="flex items-center gap-3 mb-4">
-            <form action={toggleBillingPaidAction}>
-              <input type="hidden" name="billingId" value={b.id} />
-              <input type="hidden" name="clientId" value={client.id} />
-              <input type="hidden" name="paid" value={(!b.paid).toString()} />
-              <SubmitButton
-                pendingLabel="Salvando..."
-                className="text-[13px] font-medium px-3 py-1 rounded-lg bg-brand text-white hover:bg-brand-hover transition-colors min-h-[30px] pointer-coarse:min-h-11"
-              >
-                {b.paid ? "Desfazer baixa" : "Dar baixa"}
-              </SubmitButton>
-            </form>
-            <form action={deleteBillingAction}>
-              <input type="hidden" name="billingId" value={b.id} />
-              <input type="hidden" name="clientId" value={client.id} />
-              <ConfirmButton
-                confirmText="Excluir esta cobrança?"
-                className="text-xs font-medium text-overdue-ink hover:text-overdue-deep transition-colors"
-              >
-                Excluir
-              </ConfirmButton>
-            </form>
-          </div>
-
           <div className="rounded-2xl bg-tint p-4">
             <p className="text-xs font-semibold text-secondary-ink mb-3">
               Anexos e pagamento
@@ -383,7 +366,7 @@ export default async function FinanceiroClientPage({
                     </form>
                   </div>
                 ) : (
-                  <form action={uploadNfeAction} encType="multipart/form-data" className="flex flex-wrap items-center gap-2">
+                  <form action={uploadNfeAction} className="flex flex-wrap items-center gap-2">
                     <input type="hidden" name="billingId" value={b.id} />
                     <input type="hidden" name="clientId" value={client.id} />
                     <input
@@ -430,7 +413,6 @@ export default async function FinanceiroClientPage({
                 ) : (
                   <form
                     action={uploadBillingComprovanteAction}
-                    encType="multipart/form-data"
                     className="flex flex-wrap items-center gap-2"
                   >
                     <input type="hidden" name="billingId" value={b.id} />
@@ -487,12 +469,22 @@ export default async function FinanceiroClientPage({
                 previewHtml={billingEmailPreview.html}
                 blockedReason={billingEmailBlocked}
                 sentAt={b.email_sent_at}
-                triggerLabel="Enviar cobrança por e-mail"
               />
             </div>
           </div>
+
+          <form action={deleteBillingAction} className="mt-3 flex justify-end">
+            <input type="hidden" name="billingId" value={b.id} />
+            <input type="hidden" name="clientId" value={client.id} />
+            <ConfirmButton
+              confirmText={`Excluir a cobrança de ${cycleLabel(b.due_date).toLowerCase()}? ${b.paid ? `O recebimento de ${currency.format(total_value)} é estornado no Caixa. ` : ""}Não dá para desfazer.`}
+              className="text-xs font-medium text-secondary-ink transition-colors hover:text-overdue-ink"
+            >
+              Excluir cobrança
+            </ConfirmButton>
+          </form>
         </div>
-      </details>
+      </section>
     );
   }
 
@@ -531,7 +523,7 @@ export default async function FinanceiroClientPage({
   const cyclePanels: Record<string, React.ReactNode> = {};
   for (const key of monthKeys) {
     cyclePanels[key] = (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-6">
         {billings.filter((b) => b.due_date.slice(0, 7) === key).map(billingCard)}
       </div>
     );
@@ -564,10 +556,52 @@ export default async function FinanceiroClientPage({
         }
         subtitle={
           <span className="flex flex-wrap gap-x-3 gap-y-0.5">
-            {client.cnpj && <span>CNPJ {client.cnpj}</span>}
+            {client.cnpj && <span>CNPJ {formatCnpj(client.cnpj)}</span>}
             {client.email && <span className="break-all">{client.email}</span>}
             {client.segment && <span>{client.segment}</span>}
           </span>
+        }
+        actions={
+          <EditClientButton
+            client={client}
+            segmentSuggestions={segmentSuggestions}
+            openCount={openBillings.length}
+            situation={
+              <div className="mt-3 space-y-4">
+                <form action={setClientCanceledAction} className="flex flex-wrap items-center justify-between gap-3">
+                  <input type="hidden" name="id" value={client.id} />
+                  <input type="hidden" name="canceled" value={(!client.canceled_at).toString()} />
+                  <p className="min-w-0 flex-1 basis-56 text-xs text-secondary-ink">
+                    {client.canceled_at
+                      ? "Reativar faz as cobranças mensais voltarem a ser geradas."
+                      : "Cancelar para de gerar cobranças novas. O histórico e o que está em aberto continuam."}
+                  </p>
+                  <ConfirmButton
+                    confirmText={
+                      client.canceled_at
+                        ? `Reativar "${client.name}"? As cobranças mensais voltam a ser geradas a partir de agora.`
+                        : `Cancelar "${client.name}"? Para de gerar cobranças novas. O histórico e o que já está em aberto continuam.`
+                    }
+                    className={btnSecondary}
+                  >
+                    {client.canceled_at ? "Reativar cliente" : "Cancelar cliente"}
+                  </ConfirmButton>
+                </form>
+                <form action={deleteClientAction} className="flex flex-wrap items-center justify-between gap-3">
+                  <input type="hidden" name="id" value={client.id} />
+                  <p className="min-w-0 flex-1 basis-56 text-xs text-secondary-ink">
+                    Excluir apaga o cliente e todas as cobranças dele, inclusive as pagas.
+                  </p>
+                  <ConfirmButton
+                    confirmText={`Excluir "${client.name}" e todas as cobranças? Os recebimentos dele são estornados no Caixa. Não dá para desfazer.`}
+                    className={`${btnSecondary} !text-overdue-ink`}
+                  >
+                    Excluir cliente
+                  </ConfirmButton>
+                </form>
+              </div>
+            }
+          />
         }
       />
 
@@ -582,40 +616,12 @@ export default async function FinanceiroClientPage({
         ))}
       </div>
 
-      <div className="mb-5 flex flex-wrap items-center gap-x-5">
-        <form action={setClientCanceledAction}>
-          <input type="hidden" name="id" value={client.id} />
-          <input type="hidden" name="canceled" value={(!client.canceled_at).toString()} />
-          <ConfirmButton
-            confirmText={
-              client.canceled_at
-                ? `Reativar "${client.name}"? A geração automática de mensalidade volta a valer a partir de agora.`
-                : `Cancelar "${client.name}"? Para de gerar mensalidade nova (automática ou manual), mas o histórico e o que já está em aberto continuam intactos.`
-            }
-            className="min-h-10 text-sm font-medium text-secondary-ink transition-colors hover:text-ink"
-          >
-            {client.canceled_at ? "Reativar cliente" : "Cancelar cliente"}
-          </ConfirmButton>
-        </form>
-        <form action={deleteClientAction}>
-          <input type="hidden" name="id" value={client.id} />
-          <ConfirmButton
-            confirmText={`Excluir "${client.name}" e todas as cobranças associadas? Essa ação não pode ser desfeita.`}
-            className="min-h-10 text-sm font-medium text-overdue-ink transition-colors hover:text-overdue-deep"
-          >
-            Excluir cliente
-          </ConfirmButton>
-        </form>
-      </div>
-
-        <EditClientForm client={client} segmentSuggestions={segmentSuggestions} />
-
         {/* Implantação */}
         <details
           open={!client.setup_paid && Number(client.setup_value) > 0}
-          className="group rounded-3xl bg-card shadow-card mt-8 overflow-hidden"
+          className="group mt-3.5 overflow-hidden rounded-3xl bg-card shadow-card"
         >
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-6 sm:p-8 select-none hover:bg-surface transition-colors">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:p-5 select-none hover:bg-surface transition-colors">
             <div className="flex items-center gap-3 min-w-0">
               <ChevronIcon />
               <div className="min-w-0">
@@ -641,17 +647,29 @@ export default async function FinanceiroClientPage({
             </span>
           </summary>
 
-          <div className="px-6 sm:px-8 pb-6 sm:pb-8">
-            <form action={toggleSetupPaidAction} className="border-t border-border pt-4">
-              <input type="hidden" name="id" value={client.id} />
-              <input type="hidden" name="paid" value={(!client.setup_paid).toString()} />
-              <SubmitButton
-                pendingLabel="Salvando..."
-                className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
-              >
-                {client.setup_paid ? "Desfazer baixa" : "Dar baixa"}
-              </SubmitButton>
-            </form>
+          <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+            <div className="border-t border-hairline pt-4">
+              {client.setup_paid ? (
+                <form action={toggleSetupPaidAction}>
+                  <input type="hidden" name="id" value={client.id} />
+                  <input type="hidden" name="paid" value="false" />
+                  <ConfirmButton
+                    confirmText={`Desfazer o recebimento de ${currency.format(client.setup_value)}? A implantação volta a ficar em aberto e o Caixa ganha um estorno.`}
+                    className={btnSecondary}
+                  >
+                    Desfazer recebimento
+                  </ConfirmButton>
+                </form>
+              ) : (
+                <RegisterPaymentButton
+                  clientId={client.id}
+                  clientName={client.name}
+                  what="Implantação"
+                  amount={Number(client.setup_value)}
+                  dueLabel={client.setup_due_date ? `Vencimento ${dateFmt(client.setup_due_date)}` : "Sem vencimento definido"}
+                />
+              )}
+            </div>
 
           <div className="mt-4 rounded-2xl bg-tint p-4">
             <p className="text-xs font-semibold text-secondary-ink mb-3">
@@ -684,7 +702,6 @@ export default async function FinanceiroClientPage({
                 ) : (
                   <form
                     action={uploadSetupNfeAction}
-                    encType="multipart/form-data"
                     className="flex flex-wrap items-center gap-2"
                   >
                     <input type="hidden" name="clientId" value={client.id} />
@@ -731,7 +748,6 @@ export default async function FinanceiroClientPage({
                 ) : (
                   <form
                     action={uploadSetupComprovanteAction}
-                    encType="multipart/form-data"
                     className="flex flex-wrap items-center gap-2"
                   >
                     <input type="hidden" name="clientId" value={client.id} />
@@ -786,7 +802,6 @@ export default async function FinanceiroClientPage({
                 previewHtml={setupEmailPreview.html}
                 blockedReason={setupEmailBlocked}
                 sentAt={client.setup_email_sent_at}
-                triggerLabel="Enviar cobrança por e-mail"
               />
             </div>
           </div>
@@ -794,7 +809,7 @@ export default async function FinanceiroClientPage({
         </details>
 
         {/* Cobranças mensais */}
-        <section className="rounded-3xl bg-card shadow-card p-6 sm:p-8 mt-6">
+        <section className="mt-3.5 rounded-3xl bg-card p-4 shadow-card sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <p className="text-[15px] font-bold tracking-tight text-ink">
               Cobranças mensais
@@ -837,7 +852,6 @@ export default async function FinanceiroClientPage({
                 {formatFee(client.meta_fee_per_dispatch)} por contato disparado.
               </p>
             )}
-            <p>Escolha o mês abaixo pra ver ou editar aquela cobrança.</p>
           </div>
 
           <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-3">

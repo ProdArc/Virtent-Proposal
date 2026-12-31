@@ -10,6 +10,7 @@ import {
   FinanceBottomNav,
   FinanceSidebarNav,
 } from "@/components/financeiro/shell/FinanceNav";
+import { Toaster } from "@/components/financeiro/Toast";
 import { ThemeToggle } from "@/components/financeiro/shell/ThemeToggle";
 
 // viewport-fit=cover deixa o conteúdo ocupar a tela inteira no iPhone com
@@ -138,6 +139,7 @@ export default async function FinanceiroLayout({ children }: { children: React.R
       </main>
 
       <FinanceBottomNav />
+      <Toaster />
     </div>
   );
 }

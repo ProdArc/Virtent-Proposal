@@ -1,13 +1,15 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { updateClientAction, type FormActionState } from "./actions";
 import type { FinancialClientRow } from "@/lib/financial";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { CnpjInput } from "@/components/ui/CnpjInput";
 import { BillingMethodsFields } from "@/components/financeiro/BillingMethodsFields";
+import { CenterDialog, SidePanel, usePanel } from "@/components/financeiro/Dialog";
+import { toast } from "@/components/financeiro/Toast";
+import { btnPrimary, btnSecondary } from "@/components/financeiro/ui";
 
-const initialState: FormActionState = {};
 const DUE_DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
 
 /**
@@ -27,62 +29,95 @@ function nextDueDateFromToday(dueDay: number): string {
   return next.toISOString().slice(0, 10);
 }
 
-export function EditClientForm({
+const FORM_ID = "editar-cliente";
+
+/** Botão + painel lateral com os dados do cliente. `situation` são as ações de cancelar/excluir. */
+export function EditClientButton({
   client,
   segmentSuggestions,
+  openCount,
+  situation,
 }: {
   client: FinancialClientRow;
   segmentSuggestions: string[];
+  /** Cobranças em aberto: só pergunta sobre o vencimento delas se existirem. */
+  openCount: number;
+  situation: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const [state, formAction, pending] = useActionState(updateClientAction, initialState);
-  const applyDueDayRef = useRef<HTMLInputElement>(null);
+  const panel = usePanel();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState("");
+  // Formulário à espera da resposta sobre o vencimento das cobranças em aberto.
+  const [awaitingDueDay, setAwaitingDueDay] = useState<FormData | null>(null);
 
-  /**
-   * Mudar o dia de vencimento só afeta ciclos gerados DEPOIS (ver
-   * ensureCurrentBilling) — sem isso, cobrança já gerada pro mês que vem fica
-   * "errada" até o usuário editá-la na mão. Pergunta ANTES de salvar: se
-   * confirmar, o servidor também re-data as cobranças abertas (não pagas) pro
-   * novo dia, mantendo mês/ano de cada uma.
-   */
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    const select = e.currentTarget.elements.namedItem("dueDay") as HTMLSelectElement | null;
-    const flag = applyDueDayRef.current;
-    if (!select || !flag) return;
-
-    const changed = Number(select.value) !== client.due_day;
-    flag.value =
-      changed &&
-      window.confirm(
-        "O dia de vencimento mudou. Atualizar também o vencimento das mensalidades e repasses Meta ainda não pagos para o novo dia?"
-      )
-        ? "on"
-        : "";
+  function save(data: FormData, applyToOpen = false) {
+    data.set("applyDueDayToOpenBillings", applyToOpen ? "on" : "");
+    setAwaitingDueDay(null);
+    setError("");
+    startTransition(async () => {
+      const result = await updateClientAction({}, data).catch((): FormActionState => ({
+        error: "Não foi possível salvar. Tente de novo.",
+      }));
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      panel.hide();
+      toast("Dados salvos");
+    });
   }
 
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="inline-flex h-[30px] pointer-coarse:h-11 items-center justify-center rounded-lg bg-card px-3 text-[13px] font-medium text-ink ring-1 ring-line transition-colors hover:bg-neutral-bg"
-      >
-        Editar dados do cliente
-      </button>
-    );
+  // Sem `action={...}`: o React limparia o formulário depois de um erro.
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    if (openCount > 0 && Number(data.get("dueDay")) !== client.due_day) setAwaitingDueDay(data);
+    else save(data);
   }
 
   return (
-    <form
-      action={formAction}
-      onSubmit={handleSubmit}
-      className="mt-3 rounded-3xl bg-card p-5 shadow-card sm:p-6"
-    >
+    <>
+      <button
+        type="button"
+        className={btnSecondary}
+        onClick={() => {
+          setError("");
+          panel.show();
+        }}
+      >
+        Editar dados
+      </button>
+
+      {panel.mounted && (
+        <SidePanel
+          key={panel.key}
+          open={panel.open}
+          onClose={panel.hide}
+          busy={pending}
+          wide
+          title="Editar dados"
+          description={client.name}
+          actions={(close) => (
+            <>
+              {error && (
+                <p role="alert" className="mr-auto text-xs font-medium text-overdue-ink">
+                  {error}
+                </p>
+              )}
+              <button type="button" className={btnSecondary} disabled={pending} onClick={close}>
+                Voltar
+              </button>
+              <button type="submit" form={FORM_ID} className={btnPrimary} disabled={pending}>
+                {pending ? "Salvando..." : "Salvar"}
+              </button>
+            </>
+          )}
+        >
+          <form id={FORM_ID} onSubmit={handleSubmit}>
       <input type="hidden" name="id" value={client.id} />
-      <input type="hidden" name="applyDueDayToOpenBillings" ref={applyDueDayRef} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
         <div className="sm:col-span-2">
-          <label className="block text-xs font-semibold text-muted mb-1.5">
+          <label className="mb-1.5 block text-[13px] font-medium text-muted">
             Nome da empresa
           </label>
           <input
@@ -94,11 +129,15 @@ export function EditClientForm({
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-muted mb-1.5">CNPJ</label>
-          <CnpjInput name="cnpj" defaultValue={client.cnpj} />
+          <label className="mb-1.5 block text-[13px] font-medium text-muted">CNPJ</label>
+          <CnpjInput
+            name="cnpj"
+            defaultValue={client.cnpj}
+            className="w-full rounded-lg border border-border px-3 py-2 text-sm text-ink bg-card placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+          />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-muted mb-1.5">
+          <label className="mb-1.5 block text-[13px] font-medium text-muted">
             E-mail(s) da unidade
           </label>
           <input
@@ -112,7 +151,7 @@ export function EditClientForm({
           <p className="mt-1 text-[12px] text-subtle">Separe vários e-mails por vírgula.</p>
         </div>
         <div>
-          <label className="block text-xs font-semibold text-muted mb-1.5">Segmento</label>
+          <label className="mb-1.5 block text-[13px] font-medium text-muted">Segmento</label>
           <input
             name="segment"
             type="text"
@@ -128,13 +167,13 @@ export function EditClientForm({
           </datalist>
         </div>
         <div>
-          <label className="block text-xs font-semibold text-muted mb-1.5">
+          <label className="mb-1.5 block text-[13px] font-medium text-muted">
             Valor de implantação
           </label>
-          <CurrencyInput name="setupValue" required defaultValue={client.setup_value} />
+          <CurrencyInput name="setupValue" required showZero defaultValue={client.setup_value} />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-muted mb-1.5">
+          <label className="mb-1.5 block text-[13px] font-medium text-muted">
             Vencimento da implantação
           </label>
           <input
@@ -163,7 +202,7 @@ export function EditClientForm({
           inputClassName="w-full rounded-lg border border-border px-3 py-2 text-sm text-ink bg-card focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
         />
         <div>
-          <label className="block text-xs font-semibold text-muted mb-1.5">
+          <label className="mb-1.5 block text-[13px] font-medium text-muted">
             Dia de vencimento das cobranças
           </label>
           <select
@@ -180,7 +219,7 @@ export function EditClientForm({
           </select>
         </div>
         <div>
-          <label className="block text-xs font-semibold text-muted mb-1.5">
+          <label className="mb-1.5 block text-[13px] font-medium text-muted">
             Primeiro vencimento da mensalidade
           </label>
           <input
@@ -196,28 +235,37 @@ export function EditClientForm({
         </div>
       </div>
 
-      {state.error && (
-        <p className="text-sm text-pending-ink bg-pending-bg border border-pending-line/40 rounded-lg px-3 py-2 mb-4">
-          {state.error}
-        </p>
-      )}
+          </form>
 
-      <div className="flex gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className="inline-flex items-center justify-center text-[13px] font-medium px-3 py-1 rounded-lg bg-brand text-white hover:bg-brand-hover disabled:opacity-60 disabled:cursor-not-allowed transition-colors min-h-[30px] pointer-coarse:min-h-11"
-        >
-          {pending ? "Salvando..." : "Salvar alterações"}
-        </button>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="text-sm font-medium text-secondary-ink hover:text-ink transition-colors"
-        >
-          Cancelar
-        </button>
-      </div>
-    </form>
+          <section className="mb-3 mt-8 border-t border-hairline pt-5">
+            <h3 className="text-[15px] font-semibold tracking-[-0.01em]">Situação do cliente</h3>
+            {situation}
+          </section>
+
+          <CenterDialog
+            open={awaitingDueDay !== null}
+            onClose={() => setAwaitingDueDay(null)}
+            title="Mudar também o vencimento das cobranças em aberto?"
+          >
+            <p className="text-muted">
+              {openCount === 1 ? "Há 1 cobrança não paga" : `Há ${openCount} cobranças não pagas`} com o
+              dia antigo. As pagas não mudam.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button type="button" className={btnSecondary} onClick={() => awaitingDueDay && save(awaitingDueDay)}>
+                Só as próximas
+              </button>
+              <button
+                type="button"
+                className={btnPrimary}
+                onClick={() => awaitingDueDay && save(awaitingDueDay, true)}
+              >
+                Mudar as em aberto
+              </button>
+            </div>
+          </CenterDialog>
+        </SidePanel>
+      )}
+    </>
   );
 }

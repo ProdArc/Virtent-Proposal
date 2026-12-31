@@ -5,6 +5,9 @@ import type { ClientStatus, Tone } from "@/lib/financeiro-status";
 import { StatusBadge, MailIcon } from "./StatusBadge";
 import { MonthTimeline, MonthTimelineLegend } from "./MonthTimeline";
 import { ClientCheckbox } from "./ClientCheckbox";
+import { RegisterPaymentButton } from "./RegisterPaymentButton";
+import { btnSecondary } from "./ui";
+import { missingValueWarning, paymentLabel } from "@/lib/financeiro-status";
 import { billingMethodTags, type BillingMethodTag } from "@/lib/billing-methods";
 import { formatCnpj } from "@/lib/cnpj";
 
@@ -73,7 +76,7 @@ export function ClientCard({
                 {client.name}
               </span>
               {client.canceled_at && (
-                <span className="shrink-0 rounded-md bg-neutral-bg px-1.5 py-0.5 text-[10px] font-semibold text-secondary-ink">
+                <span className="shrink-0 rounded-md bg-neutral-bg px-1.5 py-0.5 text-[12px] font-medium text-secondary-ink">
                   Cancelado
                 </span>
               )}
@@ -82,7 +85,7 @@ export function ClientCard({
                 <span
                   key={t.key}
                   title={t.label}
-                  className={`hidden shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold sm:inline-flex ${METHOD_TAG_CLASS[t.key]}`}
+                  className={`hidden shrink-0 rounded-md px-1.5 text-[12px] font-medium sm:inline-flex ${METHOD_TAG_CLASS[t.key]}`}
                 >
                   {t.short}
                 </span>
@@ -146,6 +149,45 @@ export function ClientCard({
 
       {/* Detalhes — só no modo expandido, pra manter o card compacto. */}
       <div className="border-t border-hairline bg-wash px-4 py-5 sm:px-5">
+        {status.openItems.length > 0 && (
+          <div className="mb-5">
+            <p className="mb-1 text-xs font-medium text-secondary-ink">Em aberto</p>
+            <ul className="divide-y divide-hairline">
+              {status.openItems.map((item, i) => {
+                const billing = billings.find((b) => b.id === item.billingId);
+                const what = billing ? paymentLabel(billing) : "Implantação";
+                const due = new Date(`${item.dueDate}T00:00:00`).toLocaleDateString("pt-BR");
+                return (
+                  <li
+                    key={item.billingId ?? "setup"}
+                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5"
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-medium text-ink">{what}</span>
+                      <span className={`text-xs ${item.daysUntilDue < 0 ? "text-overdue-ink" : "text-secondary-ink"}`}>
+                        {item.daysUntilDue < 0 ? "Venceu" : "Vence"} em {due}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-3">
+                      <span className="font-semibold tabular-nums text-ink">{currency.format(item.value)}</span>
+                      <RegisterPaymentButton
+                        clientId={client.id}
+                        clientName={client.name}
+                        billingId={item.billingId}
+                        what={what}
+                        amount={Number(item.value)}
+                        dueLabel={`Vencimento ${due}`}
+                        warning={billing && missingValueWarning(billing)}
+                        variant={i === 0 ? "primary" : "secondary"}
+                      />
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+
         <div className="mb-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
           <div className="col-span-2">
             <p className="mb-1.5 text-xs font-medium text-secondary-ink">Forma de cobrança</p>
@@ -153,7 +195,7 @@ export function ClientCard({
               {methodTags.map((t) => (
                 <span
                   key={t.key}
-                  className={`rounded-md px-2.5 py-1 text-[12px] font-semibold ${METHOD_TAG_CLASS[t.key]}`}
+                  className={`rounded-md px-1.5 py-0.5 text-[12px] font-medium ${METHOD_TAG_CLASS[t.key]}`}
                 >
                   {t.label}
                 </span>
@@ -182,11 +224,11 @@ export function ClientCard({
 
         {status.blockers.length > 0 && (
           <div className="mb-5">
-            <p className="mb-1.5 text-xs font-medium text-secondary-ink">Pendências administrativas</p>
+            <p className="mb-1.5 text-xs font-medium text-secondary-ink">Falta para enviar a cobrança</p>
             <div className="flex flex-wrap gap-1.5">
               {status.blockers.map((b) => (
                 <StatusBadge key={b} tone="neutral" size="sm">
-                  Falta {b}
+                  {b}
                 </StatusBadge>
               ))}
             </div>
@@ -208,9 +250,9 @@ export function ClientCard({
 
         <Link
           href={`/financeiro/${client.id}`}
-          className="inline-flex h-[30px] pointer-coarse:h-11 items-center justify-center rounded-lg bg-brand px-3 text-[13px] font-medium text-white transition-colors hover:bg-brand-hover"
+          className={btnSecondary}
         >
-          Abrir cliente
+          Abrir ficha completa
         </Link>
       </div>
     </details>

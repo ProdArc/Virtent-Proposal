@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { listMovements, KIND_LABEL, type CashMovementRow, type MovementKind } from "@/lib/cash";
+import { listMovements, KIND_LABEL, type CashMovementRow, type MovementKind, isReversal } from "@/lib/cash";
 import { normalizeName } from "@/lib/payables";
 import { btnSecondary, EmptyState, PageHeader } from "@/components/financeiro/ui";
 import { LedgerFilters } from "./LedgerFilters";
@@ -74,6 +74,7 @@ export default async function ExtratoPage({
   }
 
   // Entradas manuais já estornadas não podem ser estornadas de novo.
+  const movementById = new Map(movements.map((m) => [m.id, m]));
   const reversedIds = new Set(movements.map((m) => m.reverses_id).filter(Boolean) as string[]);
 
   const needle = normalizeName(q);
@@ -143,7 +144,7 @@ export default async function ExtratoPage({
               const isIn = m.direction === "in";
               const href = sourceHref(m);
               const balance = runningById.get(m.id) ?? 0;
-              const reversal = Boolean(m.reverses_id);
+              const reversal = isReversal(m, movementById);
               const canReverse = m.kind === "manual" && !reversal && !reversedIds.has(m.id);
 
               const row = (

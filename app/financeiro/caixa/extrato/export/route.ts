@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/auth";
-import { listMovements, KIND_LABEL, type MovementKind } from "@/lib/cash";
+import { isReversal, listMovements, KIND_LABEL, type MovementKind } from "@/lib/cash";
 import { normalizeName } from "@/lib/payables";
 import { todayIso } from "@/lib/urgency";
 
@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
   const to = sp.get("to") ?? "";
 
   const movements = await listMovements();
+  const movementById = new Map(movements.map((m) => [m.id, m]));
 
   // Saldo corrente sobre a base completa, como na tela.
   const chronological = [...movements].sort((a, b) => a.occurred_at.localeCompare(b.occurred_at));
@@ -74,7 +75,7 @@ export async function GET(request: NextRequest) {
         m.direction === "in" ? brl(Number(m.amount)) : "",
         m.direction === "out" ? brl(Number(m.amount)) : "",
         brl(runningById.get(m.id) ?? 0),
-        m.reverses_id ? "Sim" : "",
+        isReversal(m, movementById) ? "Sim" : "",
       ]
         .map(csvCell)
         .join(";")

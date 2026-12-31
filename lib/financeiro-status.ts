@@ -60,6 +60,26 @@ export const STATE_TONE: Record<BillingState, Tone> = {
 // ── Urgência do cliente ────────────────────────────────────────────────
 
 
+const monthLongFmt = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" });
+
+/** "Mensalidade de dezembro de 2026" */
+export function paymentLabel(b: FinancialBillingRow): string {
+  const what = billingKindOf(b) === "meta" ? "Repasse Meta" : "Mensalidade";
+  return `${what} de ${monthLongFmt.format(new Date(`${b.due_date}T00:00:00`))}`;
+}
+
+/** Aviso ao registrar um valor que ainda depende de um lançamento do mês. */
+export function missingValueWarning(b: FinancialBillingRow): string | undefined {
+  if (billingKindOf(b) === "meta") {
+    return Number(b.meta_dispatches) === 0 && Number(b.meta_cost) === 0
+      ? "Os disparos e o custo da Meta ainda não foram lançados. Lance antes, senão o valor registrado fica errado."
+      : undefined;
+  }
+  return Number(b.commission_pct) > 0 && Number(b.revenue_amount) === 0
+    ? `O valor arrecadado ainda não foi informado, então os ${b.commission_pct}% de comissão não estão neste total.`
+    : undefined;
+}
+
 /** Uma pendência aberta — mensalidade ou implantação, tratadas igual pro cálculo de urgência. */
 export interface OpenItem {
   kind: "setup" | "monthly";

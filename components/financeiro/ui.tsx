@@ -12,10 +12,13 @@ export const btnPrimary =
   "inline-flex h-[30px] cursor-pointer items-center justify-center gap-[7px] whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-[background-color,scale] duration-150 active:scale-[0.97] pointer-coarse:h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 bg-brand text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50";
 
 export const btnSecondary =
-  "inline-flex h-[30px] cursor-pointer items-center justify-center gap-[7px] whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-[background-color,scale] duration-150 active:scale-[0.97] pointer-coarse:h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 bg-control text-ink shadow-bevel-in hover:bg-[color-mix(in_oklab,var(--color-control)_92%,var(--color-ink))]";
+  "inline-flex h-[30px] cursor-pointer items-center justify-center gap-[7px] whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-[background-color,scale] duration-150 active:scale-[0.97] pointer-coarse:h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 bg-control text-ink shadow-bevel-in hover:bg-[color-mix(in_oklab,var(--color-control)_92%,var(--color-ink))] disabled:cursor-not-allowed disabled:opacity-50";
 
 export const btnGhost =
   "inline-flex h-[30px] cursor-pointer items-center justify-center gap-[7px] whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-[background-color,scale] duration-150 active:scale-[0.97] pointer-coarse:h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 text-muted hover:bg-neutral-bg hover:text-ink";
+
+export const btnDanger =
+  "inline-flex h-[30px] cursor-pointer items-center justify-center gap-[7px] whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-[background-color,scale] duration-150 active:scale-[0.97] pointer-coarse:h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 bg-overdue-solid text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
 
 /** Campo de texto padrão dos formulários. */
 export const inputClass =

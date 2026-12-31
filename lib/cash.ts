@@ -84,26 +84,70 @@ export async function recordMovement(m: NewMovement): Promise<string | null> {
   if (amount <= 0) return null;
 
   const supabase = getSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("cash_movements")
-    .insert({
-      direction: m.direction,
-      amount,
-      kind: m.kind,
-      description: m.description,
-      counterpart: m.counterpart ?? null,
-      source_type: m.sourceType ?? null,
-      source_id: m.sourceId ?? null,
-      occurred_at: m.occurredAt ?? new Date().toISOString(),
-    })
-    .select("id")
-    .maybeSingle();
+  const insert = () =>
+    supabase
+      .from("cash_movements")
+      .insert({
+        direction: m.direction,
+        amount,
+        kind: m.kind,
+        description: m.description,
+        counterpart: m.counterpart ?? null,
+        source_type: m.sourceType ?? null,
+        source_id: m.sourceId ?? null,
+        occurred_at: m.occurredAt ?? new Date().toISOString(),
+      })
+      .select("id")
+      .maybeSingle();
+
+  let { data, error } = await insert();
+  if (error?.code === "23505" && m.sourceType && m.sourceId) {
+    if (await closeReversedPairs(m.sourceType, m.sourceId)) ({ data, error } = await insert());
+  }
 
   // 23505 = unique_violation: a movimentação dessa baixa já existe.
   if (error && error.code !== "23505" && !isMissingLedger(error)) {
     throw new Error(`Falha ao registrar movimentação de caixa: ${error.message}`);
   }
   return data?.id ?? null;
+}
+
+/**
+ * O índice único do banco aceita uma entrada sem `reverses_id` por recebível,
+ * e a entrada estornada continua ocupando essa vaga. Refazer uma baixa
+ * desfeita era recusado em silêncio: cobrança paga, dinheiro fora do caixa.
+ * Aqui a entrada estornada passa a apontar para o próprio estorno, o que
+ * libera a vaga sem mexer em valores. Devolve false se ainda há entrada viva.
+ */
+async function closeReversedPairs(sourceType: SourceType, sourceId: string): Promise<boolean> {
+  if ((await activeMovementsFor(sourceType, sourceId)).length > 0) return false;
+
+  const supabase = getSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("cash_movements")
+    .select("id, reverses_id")
+    .eq("source_type", sourceType)
+    .eq("source_id", sourceId);
+  if (error) throw new Error(`Falha ao consultar movimentações: ${error.message}`);
+
+  const rows = data ?? [];
+  for (const original of rows.filter((r) => !r.reverses_id)) {
+    const reversal = rows.find((r) => r.reverses_id === original.id);
+    if (!reversal) continue;
+    const { error: closeError } = await supabase
+      .from("cash_movements")
+      .update({ reverses_id: reversal.id })
+      .eq("id", original.id);
+    if (closeError) throw new Error(`Falha ao refazer a baixa no caixa: ${closeError.message}`);
+  }
+  return true;
+}
+
+/** Num par encerrado os dois se apontam (ver closeReversedPairs): o estorno é o mais novo. */
+export function isReversal(m: CashMovementRow, byId: Map<string, CashMovementRow>): boolean {
+  if (!m.reverses_id) return false;
+  const other = byId.get(m.reverses_id);
+  return !(other?.reverses_id === m.id && m.created_at < other.created_at);
 }
 
 /** Movimentações vivas (não estornadas) de uma origem. */

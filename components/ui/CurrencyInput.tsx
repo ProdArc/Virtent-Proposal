@@ -25,15 +25,20 @@ export function CurrencyInput({
   name,
   defaultValue,
   required,
+  showZero = false,
   className,
 }: {
   id?: string;
   name: string;
   defaultValue?: number;
   required?: boolean;
+  /** Zero é um valor já gravado, não um campo por preencher. */
+  showZero?: boolean;
   className?: string;
 }) {
-  const [display, setDisplay] = useState(() => formatFromNumber(defaultValue ?? 0));
+  const [display, setDisplay] = useState(() =>
+    showZero && Number(defaultValue) === 0 ? "0,00" : formatFromNumber(defaultValue ?? 0)
+  );
 
   return (
     <div

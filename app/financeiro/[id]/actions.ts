@@ -39,6 +39,7 @@ async function assertAuthorized(): Promise<string | null> {
 
 export interface FormActionState {
   error?: string;
+  ok?: boolean;
 }
 
 export async function updateClientAction(
@@ -100,6 +101,46 @@ export async function updateClientAction(
 
   revalidatePath(`/financeiro/${id}`);
   revalidatePath("/financeiro");
+  return { ok: true };
+}
+
+const errorMessage = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
+
+/** Registra o recebimento de uma cobrança ou, sem `billingId`, da implantação. */
+export async function registerPaymentAction(formData: FormData): Promise<{ error?: string }> {
+  const authError = await assertAuthorized();
+  if (authError) return { error: authError };
+
+  const clientId = String(formData.get("clientId") || "");
+  const billingId = String(formData.get("billingId") || "");
+  const date = String(formData.get("date") || "");
+  const today = new Date().toISOString().slice(0, 10);
+
+  if (!clientId) return { error: "Cliente inválido." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
+    return { error: "Informe a data em que o dinheiro caiu." };
+  }
+  if (date > today) return { error: "A data não pode ser no futuro. Confira o dia." };
+
+  const paidAt = date === today ? new Date().toISOString() : new Date(`${date}T12:00:00-03:00`).toISOString();
+
+  try {
+    if (billingId) {
+      const billing = await getBillingById(billingId);
+      if (!billing || billing.client_id !== clientId) return { error: "Cobrança não encontrada. Atualize a página." };
+      if (billing.paid) return { error: "Esta cobrança já estava registrada como paga. Atualize a página." };
+      await setBillingPaid(billingId, true, paidAt);
+    } else {
+      const client = await getFinancialClient(clientId);
+      if (!client) return { error: "Cliente não encontrado. Atualize a página." };
+      if (client.setup_paid) return { error: "A implantação já estava registrada como paga. Atualize a página." };
+      await setSetupPaid(clientId, true, paidAt);
+    }
+  } catch (err) {
+    return { error: errorMessage(err, "Não foi possível registrar. Tente de novo.") };
+  }
+
+  revalidatePath("/financeiro", "layout");
   return {};
 }
 
@@ -350,33 +391,43 @@ export async function updateBillingPixLinkAction(formData: FormData): Promise<vo
   revalidatePath(`/financeiro/${clientId}`);
 }
 
-export async function sendSetupEmailAction(formData: FormData): Promise<void> {
+export async function sendSetupEmailAction(formData: FormData): Promise<{ error?: string }> {
   const authError = await assertAuthorized();
-  if (authError) throw new Error(authError);
+  if (authError) return { error: authError };
 
   const clientId = String(formData.get("clientId") || "");
-  if (!clientId) throw new Error("Cliente inválido.");
+  if (!clientId) return { error: "Cliente inválido." };
 
   const client = await getFinancialClient(clientId);
-  if (!client) throw new Error("Cliente não encontrado.");
+  if (!client) return { error: "Cliente não encontrado." };
 
-  await sendSetupEmail(client);
+  try {
+    await sendSetupEmail(client);
+  } catch (err) {
+    return { error: errorMessage(err, "Não foi possível enviar o e-mail.") };
+  }
   revalidatePath(`/financeiro/${clientId}`);
+  return {};
 }
 
-export async function sendBillingEmailAction(formData: FormData): Promise<void> {
+export async function sendBillingEmailAction(formData: FormData): Promise<{ error?: string }> {
   const authError = await assertAuthorized();
-  if (authError) throw new Error(authError);
+  if (authError) return { error: authError };
 
   const billingId = String(formData.get("billingId") || "");
   const clientId = String(formData.get("clientId") || "");
-  if (!billingId || !clientId) throw new Error("Cobrança inválida.");
+  if (!billingId || !clientId) return { error: "Cobrança inválida." };
 
   const client = await getFinancialClient(clientId);
-  if (!client) throw new Error("Cliente não encontrado.");
+  if (!client) return { error: "Cliente não encontrado." };
   const billing = await getBillingById(billingId);
-  if (!billing) throw new Error("Cobrança não encontrada.");
+  if (!billing) return { error: "Cobrança não encontrada." };
 
-  await sendBillingEmail(client, billing);
+  try {
+    await sendBillingEmail(client, billing);
+  } catch (err) {
+    return { error: errorMessage(err, "Não foi possível enviar o e-mail.") };
+  }
   revalidatePath(`/financeiro/${clientId}`);
+  return {};
 }
