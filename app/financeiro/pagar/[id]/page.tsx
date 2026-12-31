@@ -64,7 +64,7 @@ export default async function PayableDetailPage({
   const remaining = remainingAmount(payable);
   const alreadyPaid = Number(payable.paid_amount);
   const isOpen = payable.status === "pending";
-  const cashNote = alreadyPaid > 0 ? ` Os ${currency.format(alreadyPaid)} já pagos voltam para o Caixa.` : "";
+  const cashNote = alreadyPaid > 0 ? ` Os ${currency.format(alreadyPaid)} pagos voltam para o Caixa.` : "";
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -131,7 +131,7 @@ export default async function PayableDetailPage({
                   <form action={reopenPayableAction}>
                     <input type="hidden" name="id" value={payable.id} />
                     <ConfirmButton
-                      confirmText="Reabrir esta conta? Ela volta para em aberto, mas o pagamento continua registrado nela e no Caixa."
+                      confirmText={`Reabrir esta conta? O pagamento é desfeito: a conta volta para em aberto.${cashNote}`}
                       className={btnGhost}
                     >
                       Reabrir conta

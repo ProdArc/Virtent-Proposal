@@ -192,13 +192,6 @@ export async function setPaymentDateAction(formData: FormData): Promise<void> {
   refresh();
 }
 
-export async function unpayAction(id: string): Promise<void> {
-  const authError = await guard();
-  if (authError) throw new Error(authError);
-  await unpayPayable(id);
-  refresh();
-}
-
 export async function cancelPayableAction(formData: FormData): Promise<void> {
   const authError = await guard();
   if (authError) throw new Error(authError);
@@ -213,7 +206,12 @@ export async function reopenPayableAction(formData: FormData): Promise<void> {
   if (authError) throw new Error(authError);
   const id = String(formData.get("id") || "");
   if (!id) throw new Error("Conta inválida.");
-  await setPayableStatus(id, "pending");
+  // Não basta trocar o status: sem estornar, a conta reabre "já paga" e o
+  // dinheiro continua fora do caixa.
+  await unpayPayable(id);
+  revalidatePath(`/financeiro/pagar/${id}`);
+  revalidatePath("/financeiro/caixa");
+  revalidatePath("/financeiro/caixa/dre");
   refresh();
 }
 
