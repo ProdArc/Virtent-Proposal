@@ -4,6 +4,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
+  CalendarDots,
   ChartLineUp,
   HandCoins,
   Gear,
@@ -13,7 +14,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 
-type NavKey = "receber" | "pagar" | "caixa" | "meta" | "dashboard";
+type NavKey = "receber" | "pagar" | "caixa" | "meta" | "dashboard" | "programacao";
 
 const ITEMS: { key: NavKey; label: string; href: string; icon: Icon }[] = [
   { key: "receber", label: "A receber", href: "/financeiro", icon: HandCoins },
@@ -21,6 +22,12 @@ const ITEMS: { key: NavKey; label: string; href: string; icon: Icon }[] = [
   { key: "caixa", label: "Caixa", href: "/financeiro/caixa", icon: Wallet },
   { key: "meta", label: "Meta", href: "/financeiro/meta", icon: Megaphone },
   { key: "dashboard", label: "Dashboard", href: "/financeiro/dashboard", icon: ChartLineUp },
+];
+
+/** Só no menu lateral: na barra do celular não cabe, e lá se chega por Notificações e Boletos. */
+const SIDEBAR_ITEMS: typeof ITEMS = [
+  ...ITEMS,
+  { key: "programacao", label: "Programação", href: "/financeiro/programacao", icon: CalendarDots },
 ];
 
 /**
@@ -34,6 +41,7 @@ function activeKey(pathname: string): NavKey | null {
   if (pathname.startsWith("/financeiro/caixa")) return "caixa";
   if (pathname.startsWith("/financeiro/meta")) return "meta";
   if (pathname.startsWith("/financeiro/dashboard")) return "dashboard";
+  if (pathname.startsWith("/financeiro/programacao")) return "programacao";
   return "receber";
 }
 
@@ -55,7 +63,7 @@ export function FinanceSidebarNav() {
   const active = activeKey(usePathname());
   return (
     <nav aria-label="Financeiro" className="flex flex-col gap-0.5">
-      {ITEMS.map(({ key, label, href, icon: IconCmp }) => {
+      {SIDEBAR_ITEMS.map(({ key, label, href, icon: IconCmp }) => {
         const isActive = key === active;
         return (
           <Link
@@ -129,7 +137,7 @@ export function FinanceBottomNav() {
       className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-3xl bg-card/95 p-1.5 shadow-float ring-1 ring-hairline backdrop-blur lg:hidden"
     >
       <ul ref={listRef} className="relative grid grid-cols-5 gap-1">
-        {pill && active && (
+        {pill && activeIndex >= 0 && (
           <span
             aria-hidden="true"
             style={{

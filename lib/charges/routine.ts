@@ -58,7 +58,7 @@ interface Options {
 const monthLabel = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
 
 /** Motivo para não emitir ainda por causa do valor, que nesses casos é lançado à mão todo mês. */
-function amountProblem(billing: FinancialBillingRow, amountCents: number): string | null {
+export function amountProblem(billing: FinancialBillingRow, amountCents: number): string | null {
   if (billingKindOf(billing) === "meta") return amountCents > 0 ? null : "falta lançar os números do repasse Meta";
   if (Number(billing.commission_pct) > 0 && !(Number(billing.revenue_amount) > 0)) {
     return "falta informar a arrecadação do mês";

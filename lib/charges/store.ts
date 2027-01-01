@@ -281,6 +281,17 @@ export async function listChargesWithProblem(): Promise<BankChargeRow[]> {
   return (data ?? []) as BankChargeRow[];
 }
 
+/** As que vencem a partir de `since` e, de qualquer época, as que pedem atenção. */
+export async function listChargesSince(since: string): Promise<BankChargeRow[]> {
+  const [flagged, { data, error }] = await Promise.all([
+    listChargesWithProblem(),
+    db().from("bank_charges").select("*").gte("due_date", since),
+  ]);
+  if (error) fail("listar os boletos", error);
+  const all = [...flagged, ...((data ?? []) as BankChargeRow[])];
+  return [...new Map(all.map((charge) => [charge.id, charge])).values()];
+}
+
 /** As que pedem atenção e as baixadas desde `since`. */
 export async function listRecentCharges(since: string): Promise<BankChargeRow[]> {
   const settled = db().from("bank_charges").select("*").gte("settled_at", since);

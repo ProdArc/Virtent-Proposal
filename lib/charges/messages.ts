@@ -31,7 +31,7 @@ export interface ChargeMessageRow {
 
 const LOCK_MS = 15 * 60_000;
 /** A partir daqui a falta de NFe ou de e-mail vira alerta. */
-const WARN_DAYS_BEFORE = 5;
+export const WARN_DAYS_BEFORE = 5;
 /** Dois e-mails da mesma cobrança nunca saem em dias seguidos. */
 const MIN_GAP_DAYS = 2;
 
@@ -39,10 +39,14 @@ const db = getSupabaseServerClient;
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
 export async function listMessages(chargeIds: string[]): Promise<ChargeMessageRow[]> {
-  if (chargeIds.length === 0) return [];
-  const { data, error } = await db().from("bank_charge_messages").select("*").in("charge_id", chargeIds);
-  if (error) throw new Error(`Falha ao listar os e-mails dos boletos: ${error.message}`);
-  return (data ?? []) as ChargeMessageRow[];
+  const list: ChargeMessageRow[] = [];
+  // Os códigos vão no endereço da consulta, que tem tamanho máximo.
+  for (let i = 0; i < chargeIds.length; i += 100) {
+    const { data, error } = await db().from("bank_charge_messages").select("*").in("charge_id", chargeIds.slice(i, i + 100));
+    if (error) throw new Error(`Falha ao listar os e-mails dos boletos: ${error.message}`);
+    list.push(...((data ?? []) as ChargeMessageRow[]));
+  }
+  return list;
 }
 
 /**

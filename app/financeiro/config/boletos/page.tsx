@@ -3,7 +3,7 @@ import { CaretRight } from "@phosphor-icons/react/dist/ssr";
 import { btnSecondary, ConfigError, EmptyState, PageHeader, Panel, SectionTitle } from "@/components/financeiro/ui";
 import { documentKind } from "@/lib/charges/document";
 import { listChargesWithProblem, payerOf, type BankChargeRow } from "@/lib/charges/store";
-import { findPayerProblems } from "@/lib/charges/validation";
+import { findPayerProblems, joinProblems } from "@/lib/charges/validation";
 import { formatCnpj } from "@/lib/cnpj";
 import { listFinancialClients, type FinancialClientRow } from "@/lib/financial";
 import { ActionForm } from "@/components/financeiro/ActionForm";
@@ -21,14 +21,6 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** "Falta o endereço, a cidade e o CEP" em vez de repetir "falta" a cada item. */
-function summarize(problems: string[]): string {
-  const missing = problems.filter((p) => p.startsWith("falta ")).map((p) => p.slice(6));
-  const wrong = problems.filter((p) => !p.startsWith("falta "));
-  const list = new Intl.ListFormat("pt-BR").format(missing);
-  return capitalize([missing.length ? `falta ${list}` : "", ...wrong].filter(Boolean).join("; "));
-}
 
 function ClientRows({ items, canEnable = false }: { items: { client: FinancialClientRow; detail: string }[]; canEnable?: boolean }) {
   return (
@@ -153,6 +145,11 @@ export default async function BoletosPage() {
         title="Boletos"
         subtitle={`${ready.length} de ${clients.length} clientes ativos com os dados completos`}
         back={{ href: "/financeiro/config", label: "Voltar para Configurações" }}
+        actions={
+          <Link href="/financeiro/programacao" className={btnSecondary}>
+            Ver programação
+          </Link>
+        }
       />
 
       {problems.length > 0 && (
@@ -180,7 +177,7 @@ export default async function BoletosPage() {
                 canEnable={active}
                 items={ready.map(({ client }) => {
                   const missing = liveInvoices === null ? [] : findInvoiceProblems(client);
-                  const nota = missing.length ? ` · Para a nota fiscal: ${summarize(missing).toLowerCase()}` : "";
+                  const nota = missing.length ? ` · Para a nota fiscal: ${joinProblems(missing)}` : "";
                   return {
                     client,
                     detail: `${formatCnpj(client.cnpj ?? "")} · ${client.address_city}/${client.address_state}${nota}`,
@@ -193,7 +190,7 @@ export default async function BoletosPage() {
           {incomplete.length > 0 && (
             <section>
               <SectionTitle>Faltam dados ({incomplete.length})</SectionTitle>
-              <ClientRows items={incomplete.map(({ client, problems }) => ({ client, detail: summarize(problems) }))} />
+              <ClientRows items={incomplete.map(({ client, problems }) => ({ client, detail: capitalize(joinProblems(problems)) }))} />
             </section>
           )}
         </div>

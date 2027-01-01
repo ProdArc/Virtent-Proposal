@@ -21,6 +21,14 @@ export function findPayerProblems(payer: Payer): string[] {
   return problems;
 }
 
+/** "falta o endereço, a cidade e o CEP" em vez de repetir "falta" a cada item. */
+export function joinProblems(problems: string[]): string {
+  const missing = problems.filter((p) => p.startsWith("falta ")).map((p) => p.slice(6));
+  const wrong = problems.filter((p) => !p.startsWith("falta "));
+  const list = new Intl.ListFormat("pt-BR").format(missing);
+  return [missing.length ? `falta ${list}` : "", ...wrong].filter(Boolean).join("; ");
+}
+
 /** Lista tudo que falta ou está errado, para a pessoa corrigir o cadastro de uma vez. */
 export function findChargeProblems(input: ChargeInput, today: string): string[] {
   const { payer, terms } = input;

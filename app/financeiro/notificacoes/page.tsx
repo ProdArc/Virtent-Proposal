@@ -3,7 +3,7 @@ import type { Icon } from "@phosphor-icons/react";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { MarkSeen } from "@/components/financeiro/shell/NotificationsLink";
-import { ConfigError, EmptyState, PageHeader, Panel, SectionTitle } from "@/components/financeiro/ui";
+import { btnSecondary, ConfigError, EmptyState, PageHeader, Panel, SectionTitle } from "@/components/financeiro/ui";
 import { localToday, shiftDay } from "@/lib/dates";
 import { isUnread, loadNotifications, parseSeen, SEEN_COOKIE, type Notification, type NotificationKind } from "@/lib/notifications";
 
@@ -78,6 +78,11 @@ export default async function NotificacoesPage() {
       <PageHeader
         title="Notificações"
         subtitle={unread === 0 ? "Nenhuma novidade desde a sua última visita" : `${unread} ${unread === 1 ? "nova" : "novas"} desde a sua última visita`}
+        actions={
+          <Link href="/financeiro/programacao" className={btnSecondary}>
+            Ver programação
+          </Link>
+        }
       />
       {items.length === 0 ? (
         <EmptyState

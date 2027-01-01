@@ -62,6 +62,17 @@ export async function listInvoicesWithProblem(): Promise<InvoiceRow[]> {
   return (data ?? []) as InvoiceRow[];
 }
 
+/** As de verdade criadas a partir de `since` e, de qualquer época, as que precisam de alguém. */
+export async function listInvoicesSince(since: string): Promise<InvoiceRow[]> {
+  const [flagged, { data, error }] = await Promise.all([
+    listInvoicesWithProblem(),
+    table().select("*").eq("live", true).gte("created_at", since),
+  ]);
+  if (error) fail("listar as notas fiscais", error);
+  const all = [...flagged, ...((data ?? []) as InvoiceRow[])];
+  return [...new Map(all.map((invoice) => [invoice.id, invoice])).values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
+}
+
 export async function saveInvoice(id: string, patch: Partial<InvoiceRow>): Promise<InvoiceRow> {
   const { data, error } = await table()
     .update({ ...patch, updated_at: new Date().toISOString() })

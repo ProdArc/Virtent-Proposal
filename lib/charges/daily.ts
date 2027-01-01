@@ -12,6 +12,9 @@ const WORK_MS = 240_000;
 /** Sem isto ligado, nada é emitido nem enviado, venha o pedido do agendador ou da tela. */
 export const chargesEnabled = () => process.env.BOLETOS_ATIVOS === "sim";
 
+/** Há um horário diário. A rota do agendador recusa tudo sem o CRON_SECRET, então sem ele só a tela executa a rotina. */
+export const dailyScheduleActive = () => Boolean(process.env.CRON_SECRET);
+
 /** Uma execução completa da rotina, com o alerta por e-mail do que precisar de alguém. */
 export async function runDailyRoutine(): Promise<RoutineReport> {
   const source = { reference: "Rotina diária", clientId: null };
