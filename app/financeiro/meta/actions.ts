@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
+import { followCharges } from "@/lib/charges/follow";
 import { parseDecimalInput, updateBillingMeta } from "@/lib/financial";
 import { parseIntegerInput } from "@/lib/billing-methods";
 
@@ -14,6 +15,8 @@ export async function updateMetaBillingAction(formData: FormData): Promise<void>
 
   const dispatches = parseIntegerInput(String(formData.get("metaDispatches") || "")) ?? 0;
   const metaCost = parseDecimalInput(String(formData.get("metaCost") || "")) ?? 0;
+  const updateBoleto = await followCharges({ billingId });
   await updateBillingMeta(billingId, dispatches, metaCost);
+  updateBoleto();
   revalidatePath("/financeiro/meta");
 }

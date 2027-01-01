@@ -16,7 +16,10 @@ import { billingEmailBlockedReason, renderBillingEmail, renderSetupEmail, setupE
 import { billingKindOf, billingMethodTags, formatFee, hasMonthlyBilling } from "@/lib/billing-methods";
 import { CycleSwitcher, type CycleTab } from "@/components/financeiro/CycleSwitcher";
 import type { Tone } from "@/lib/urgency";
+import { isLive } from "@/lib/charges/labels";
+import { listChargesForClient, type BankChargeRow } from "@/lib/charges/store";
 import { Attachment } from "./Attachment";
+import { BoletoStatus } from "./BoletoStatus";
 import { EditClientButton } from "./EditClientForm";
 import { ConfirmButton } from "./ConfirmButton";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
@@ -108,6 +111,16 @@ export default async function FinanceiroClientPage({
   await ensureCurrentBilling(client);
   const billings = await listBillingsForClient(id);
 
+  // O boleto é informação a mais: se a consulta falhar, a ficha continua abrindo.
+  const boletos = new Map<string, BankChargeRow>();
+  try {
+    for (const charge of await listChargesForClient(id)) {
+      if (charge.billing_id) boletos.set(charge.billing_id, charge);
+    }
+  } catch (err) {
+    console.error("[boletos]", err instanceof Error ? err.message : "erro desconhecido");
+  }
+
   let segmentSuggestions: string[] = [];
   try {
     segmentSuggestions = distinctSegments(await listFinancialClients());
@@ -169,6 +182,8 @@ export default async function FinanceiroClientPage({
     const showRevenue = Number(b.commission_pct) > 0 || Number(b.revenue_amount) > 0;
     const overdue = isOverdue(b, todayIso);
     const future = isFuture(b, todayIso);
+    const boleto = boletos.get(b.id);
+    const boletoLive = boleto !== undefined && isLive(boleto);
     const billingEmailPreview = renderBillingEmail(client, b);
     const billingEmailBlocked = billingEmailBlockedReason(client, b);
     const statusLabel = b.paid ? "Paga" : overdue ? "Atrasada" : future ? "Futura" : "Pendente";
@@ -227,10 +242,16 @@ export default async function FinanceiroClientPage({
               what={paymentLabel(b)}
               amount={total_value}
               dueLabel={`Vencimento ${dateFmt(b.due_date)}`}
-              warning={missingValueWarning(b)}
+              warning={
+                [missingValueWarning(b), boletoLive && "O boleto deste mês será cancelado no banco, para o cliente não pagar duas vezes."]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
             />
           )}
         </div>
+
+        {boleto && <BoletoStatus charge={boleto} billing={b} />}
 
         <div>
           {future && (
@@ -376,7 +397,7 @@ export default async function FinanceiroClientPage({
             <input type="hidden" name="billingId" value={b.id} />
             <input type="hidden" name="clientId" value={client.id} />
             <ConfirmButton
-              confirmText={`Excluir a cobrança de ${cycleLabel(b.due_date).toLowerCase()}? ${b.paid ? `O recebimento de ${currency.format(total_value)} é estornado no Caixa. ` : ""}Não dá para desfazer.`}
+              confirmText={`Excluir a cobrança de ${cycleLabel(b.due_date).toLowerCase()}? ${b.paid ? `O recebimento de ${currency.format(total_value)} é estornado no Caixa. ` : ""}${boletoLive ? "O boleto é cancelado no banco. " : ""}Não dá para desfazer.`}
               className={btnGhost}
             >
               Excluir cobrança
@@ -492,7 +513,7 @@ export default async function FinanceiroClientPage({
                     Excluir apaga o cliente e todas as cobranças dele, inclusive as pagas.
                   </p>
                   <ConfirmButton
-                    confirmText={`Excluir "${client.name}" e todas as cobranças? Os recebimentos dele são estornados no Caixa. Não dá para desfazer.`}
+                    confirmText={`Excluir "${client.name}" e todas as cobranças? Os recebimentos dele são estornados no Caixa.${[...boletos.values()].some(isLive) ? " Os boletos em aberto são cancelados no banco." : ""} Não dá para desfazer.`}
                     className={`${btnSecondary} !text-overdue-ink`}
                   >
                     Excluir cliente

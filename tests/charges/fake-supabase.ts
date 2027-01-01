@@ -7,10 +7,15 @@ export type Row = Record<string, unknown>;
 const UNIQUE: Record<string, string[][]> = {
   bank_charges: [["client_id", "kind", "cycle_month"], ["reference"], ["provider_id"]],
   financial_billings: [["client_id", "due_date", "kind"]],
+  bank_charge_events: [["event_key"]],
 };
 
+// No banco é um índice parcial: uma entrada viva por cobrança (ver lib/cash.ts).
+const sameReceipt = (a: Row, b: Row) =>
+  !a.reverses_id && !b.reverses_id && a.source_id != null && a.source_type === b.source_type && a.source_id === b.source_id;
+
 const DEFAULTS: Record<string, Row> = {
-  bank_charges: { provider_id: null, boleto_line: null, pix_code: null, problem: null, attempts: 1, issued_at: null },
+  bank_charges: { provider_id: null, boleto_line: null, pix_code: null, problem: null, attempts: 1, issued_at: null, settled_at: null },
   financial_billings: {
     paid: false, paid_at: null, meta_dispatches: 0, meta_cost: 0, nfe_path: null,
     comprovante_path: null, pix_link: null, email_sent_at: null,
@@ -23,6 +28,7 @@ function matches(value: unknown, filter: string): boolean {
   if (op === "is") return arg === "null" ? value == null : String(value) === arg;
   if (op === "in") return arg.slice(1, -1).split(",").map((v) => v.replace(/"/g, "")).includes(String(value));
   const text = String(value);
+  if (op === "not") return !matches(value, arg);
   if (op === "eq") return text === arg;
   if (op === "gt") return text > arg;
   if (op === "gte") return text >= arg;
@@ -33,7 +39,10 @@ function matches(value: unknown, filter: string): boolean {
 /** O suficiente do PostgREST para o supabase-js de verdade rodar sobre dados fictícios. */
 export async function startFakeSupabase() {
   const tables: Record<string, Row[]> = {};
-  const state = { failWrites: null as ((table: string, patch: Row) => boolean) | null };
+  const state = {
+    /** Decide, por tabela e dados gravados, se a gravação falha. */
+    failWrites: null as ((table: string, row: Row, method: "POST" | "PATCH") => boolean) | null,
+  };
   const table = (name: string) => (tables[name] ??= []);
 
   const server = http.createServer(async (req, res) => {
@@ -50,11 +59,13 @@ export async function startFakeSupabase() {
     let rows = table(name).filter((row) => filters.every(([key, filter]) => matches(row[key], filter)));
 
     if (req.method === "POST") {
+      if (state.failWrites?.(name, JSON.parse(raw) as Row, "POST")) return reply(500, { code: "XX000", message: "gravação simulada falhou" });
       const now = new Date().toISOString();
       const added = [JSON.parse(raw) as Row | Row[]]
         .flat()
         .map((row): Row => ({ id: randomUUID(), created_at: now, updated_at: now, ...DEFAULTS[name], ...row }));
       const clash = added.some((row) =>
+        (name === "cash_movements" && table(name).some((other) => sameReceipt(row, other))) ||
         (UNIQUE[name] ?? []).some((keys) =>
           table(name).some((other) => keys.every((key) => row[key] != null && row[key] === other[key]))
         )
@@ -65,7 +76,7 @@ export async function startFakeSupabase() {
     }
     if (req.method === "PATCH") {
       const patch = JSON.parse(raw) as Row;
-      if (state.failWrites?.(name, patch)) return reply(500, { code: "XX000", message: "gravação simulada falhou" });
+      if (state.failWrites?.(name, patch, "PATCH")) return reply(500, { code: "XX000", message: "gravação simulada falhou" });
       for (const row of rows) Object.assign(row, patch);
     }
     if (req.method === "DELETE") tables[name] = table(name).filter((row) => !rows.includes(row));

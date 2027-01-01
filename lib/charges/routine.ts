@@ -2,14 +2,16 @@ import "server-only";
 import { BILLING_KIND_LABEL, billingKindOf } from "../billing-methods";
 import { localToday, shiftDay } from "../dates";
 import { calcBillingTotal, ensureCurrentBilling, type FinancialBillingRow, type FinancialClientRow } from "../financial";
+import { messageOf, tryReconcile, type Context } from "./reconcile";
 import {
   claimCharge,
   listBillingsDue,
   listChargeClients,
-  listProcessingCharges,
+  listUnfinishedCharges,
   payerOf,
   setChargeTarget,
   settleCharge,
+  type BankChargeRow,
   type Claim,
 } from "./store";
 import {
@@ -28,6 +30,8 @@ export interface RoutineReport {
   issued: string[];
   /** Com boleto e Pix já confirmados pelo banco. */
   confirmed: string[];
+  /** Pagamentos que a conferência achou e baixou: o aviso do banco não tinha chegado. */
+  paid: string[];
   /** Precisam de alguém: "C0001-202701: falta o CEP". */
   problems: string[];
   /** Não deu tempo nesta execução; ficam para a próxima. */
@@ -43,7 +47,6 @@ interface Options {
 }
 
 const monthLabel = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : "erro desconhecido");
 
 /** Motivo para não emitir ainda por causa do valor, que nesses casos é lançado à mão todo mês. */
 function amountProblem(billing: FinancialBillingRow, amountCents: number): string | null {
@@ -115,36 +118,27 @@ async function issueOne(
   }
 }
 
-/** Busca no banco o boleto e o Pix do que foi emitido: a emissão é confirmada depois. */
-async function confirmProcessing(provider: ChargeProvider, terms: ChargeTerms, deadline: number, report: RoutineReport) {
-  for (const charge of await listProcessingCharges()) {
-    if (Date.now() >= deadline) return;
-    if (!charge.provider_id) continue;
-    try {
-      const current = await provider.get(charge.provider_id);
-      if (current.status === "processing") continue;
-      const problem =
-        current.status === "failed"
-          ? "o banco não conseguiu registrar o boleto"
-          : terms.methods.includes("pix") && !current.pixCode
-            ? "boleto sem QR Code: confira a chave Pix da conta"
-            : null;
-      await settleCharge(charge.id, {
-        status: current.status,
-        boleto_line: current.boletoLine,
-        pix_code: current.pixCode,
-        problem,
-      });
-      if (problem) report.problems.push(`${charge.reference}: ${problem}`);
-      else report.confirmed.push(charge.reference);
-    } catch (error) {
-      report.problems.push(`${charge.reference}: ${messageOf(error)}`);
+/**
+ * Compara cada boleto em andamento com o banco: dá baixa no que foi pago (mesmo
+ * que o aviso tenha se perdido), cancela o que não vale mais e guarda o que mudou.
+ */
+async function checkCharges(context: Required<Context>, charges: BankChargeRow[], deadline: number, report: RoutineReport) {
+  for (const charge of charges) {
+    if (Date.now() >= deadline) {
+      report.remaining++;
+      continue;
     }
+    const { change, problem } = await tryReconcile(charge, context);
+    if (change === "paid") report.paid.push(charge.reference);
+    if (change === "ready" && !problem) report.confirmed.push(charge.reference);
+    // O que já estava apontado não volta a alertar todo dia.
+    if (problem && problem !== charge.problem) report.problems.push(`${charge.reference}: ${problem}`);
   }
 }
 
 /**
- * Emite o que vence nos próximos dias e ainda não tem boleto. Pode rodar
+ * Confere os boletos em andamento e emite o que vence nos próximos dias e ainda
+ * não tem boleto. Pode rodar
  * quantas vezes for, inclusive duas ao mesmo tempo: quem já tem boleto é
  * pulado, e o que um dia perdido deixar para trás entra no dia seguinte.
  */
@@ -154,7 +148,11 @@ export async function runDailyCharges({
   today = localToday(),
   deadline = Infinity,
 }: Options): Promise<RoutineReport> {
-  const report: RoutineReport = { issued: [], confirmed: [], problems: [], remaining: 0 };
+  const report: RoutineReport = { issued: [], confirmed: [], paid: [], problems: [], remaining: 0 };
+  const context = { provider, terms, today };
+  // Antes de emitir: um boleto trocado por mudança de valor já sai de novo nesta execução.
+  await checkCharges(context, await listUnfinishedCharges(), deadline, report);
+
   const clients = new Map((await listChargeClients()).map((client) => [client.id, client]));
 
   for (const client of clients.values()) {
@@ -185,6 +183,9 @@ export async function runDailyCharges({
     }
   }
 
-  await confirmProcessing(provider, terms, deadline, report);
+  // A emissão é confirmada depois: se o boleto já estiver pronto, não espera até amanhã.
+  const fresh = new Set(report.issued);
+  const justIssued = fresh.size ? (await listUnfinishedCharges()).filter((c) => fresh.has(c.reference)) : [];
+  await checkCharges(context, justIssued, deadline, report);
   return report;
 }

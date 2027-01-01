@@ -6,6 +6,7 @@ import {
   DEAD_STATUSES,
   type Charge,
   type ChargeInput,
+  type ChargeNotice,
   type ChargeProvider,
   type ChargeStatus,
   type PaymentMethod,
@@ -73,6 +74,34 @@ function parseCharge(data: InterCharge | undefined): Charge {
     boletoLine: data.boleto?.linhaDigitavel || null,
     pixCode: data.pix?.pixCopiaECola || null,
   };
+}
+
+const NOTICE_DETAILS = ["seuNumero", "situacao", "dataHoraSituacao", "valorTotalRecebido", "origemRecebimento"];
+
+/** O Inter manda uma lista de cobranças; só entram campos conhecidos, nunca o corpo inteiro. */
+function readNotices(body: string): ChargeNotice[] | null {
+  let items: unknown;
+  try {
+    items = JSON.parse(body);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(items)) return null;
+  const notices: ChargeNotice[] = [];
+  for (const item of items) {
+    const id = item?.codigoSolicitacao;
+    if (typeof id !== "string" || !/^[\w-]{1,64}$/.test(id)) return null;
+    const details = Object.fromEntries(
+      NOTICE_DETAILS.filter((field) => item[field] != null).map((field) => [field, String(item[field]).slice(0, 80)])
+    );
+    notices.push({
+      chargeId: id,
+      key: [id, details.situacao ?? "", details.dataHoraSituacao ?? ""].join("|"),
+      status: STATUS[details.situacao ?? ""] ?? null,
+      details,
+    });
+  }
+  return notices;
 }
 
 const clip = (text: string | undefined, max: number) => text?.trim().slice(0, max).trim() || undefined;
@@ -195,6 +224,7 @@ export function createInterCharges(client: InterClient, options: Options = {}): 
     },
 
     findByReference,
+    readNotices,
 
     async getPdf(id) {
       const response = await client.call<{ pdf?: string } | undefined>({ method: "GET", path: `${pathOf(id)}/pdf` });

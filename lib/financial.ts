@@ -959,15 +959,47 @@ export async function updateBillingPixLink(id: string, pixLink: string | null): 
   }
 }
 
-/** `paidAt`: quando o dinheiro caiu. Sem ele, vale o momento do registro. */
+/**
+ * Lança no Caixa o recebimento de uma cobrança. `amount` é o que entrou de
+ * verdade (com multa e juros); sem ele, vale o total cobrado. Devolve false se
+ * esse recebimento já estava lançado.
+ */
+export async function recordBillingReceipt(
+  billing: FinancialBillingRow,
+  paidAt: string,
+  amount: number = calcBillingTotal(billing).total_value
+): Promise<boolean> {
+  const client = await getFinancialClient(billing.client_id);
+  const reference = new Date(`${billing.due_date}T00:00:00`).toLocaleDateString("pt-BR", {
+    month: "long",
+    year: "numeric",
+  });
+  const what = billingKindOf(billing) === "meta" ? "Repasse Meta" : "Mensalidade";
+  const created = await recordMovement({
+    direction: "in",
+    amount,
+    kind: "monthly",
+    description: `${what} ${reference} — ${client?.name ?? "cliente"}`,
+    counterpart: client?.name ?? null,
+    sourceType: "billing",
+    sourceId: billing.id,
+    occurredAt: paidAt,
+  });
+  return created !== null;
+}
+
+/**
+ * `paidAt`: quando o dinheiro caiu. Sem ele, vale o momento do registro.
+ * `receivedAmount`: quanto entrou, quando difere do total cobrado.
+ */
 export async function setBillingPaid(
   id: string,
   paid: boolean,
-  paidAt: string = new Date().toISOString()
+  paidAt: string = new Date().toISOString(),
+  receivedAmount?: number
 ): Promise<void> {
   const billing = await getBillingById(id);
   if (!billing) throw new Error("Cobrança não encontrada.");
-  const client = await getFinancialClient(billing.client_id);
 
   const supabase = getSupabaseServerClient();
   const { error } = await supabase
@@ -984,21 +1016,7 @@ export async function setBillingPaid(
   }
 
   if (paid) {
-    const reference = new Date(`${billing.due_date}T00:00:00`).toLocaleDateString("pt-BR", {
-      month: "long",
-      year: "numeric",
-    });
-    const what = billingKindOf(billing) === "meta" ? "Repasse Meta" : "Mensalidade";
-    await recordMovement({
-      direction: "in",
-      amount: calcBillingTotal(billing).total_value,
-      kind: "monthly",
-      description: `${what} ${reference} — ${client?.name ?? "cliente"}`,
-      counterpart: client?.name ?? null,
-      sourceType: "billing",
-      sourceId: billing.id,
-      occurredAt: paidAt,
-    });
+    await recordBillingReceipt(billing, paidAt, receivedAmount);
   } else {
     await reverseMovementsFor("billing", billing.id, "Baixa desfeita");
   }

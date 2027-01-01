@@ -4,6 +4,7 @@ import https from "node:https";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { localToday } from "../../lib/dates";
 import type { InterConfig } from "../../lib/inter/config";
 
 // O Git para Windows traz o openssl, mas não o coloca no PATH do PowerShell.
@@ -41,14 +42,24 @@ type Reply = { status: number; body?: unknown } | "hang";
 
 const CHARGES = "/cobranca/v3/cobrancas";
 
-interface FakeCharge {
+export interface FakeCharge {
   request: Record<string, unknown> & { seuNumero: string; valorNominal: number; dataVencimento: string };
   situacao: string;
   received?: { valorTotalRecebido: string; origemRecebimento: string; dataSituacao: string };
 }
 
+/** O cliente fictício paga. Sem `cents`, paga o valor exato. */
+export function payFake(charge: FakeCharge, { cents, on = localToday(), via = "BOLETO" }: { cents?: number; on?: string; via?: string } = {}) {
+  charge.situacao = "RECEBIDO";
+  charge.received = {
+    valorTotalRecebido: ((cents ?? Math.round(charge.request.valorNominal * 100)) / 100).toFixed(2),
+    origemRecebimento: via,
+    dataSituacao: on,
+  };
+}
+
 /** Imita a API Cobrança v3 a partir dos exemplos da documentação oficial. */
-function chargeApi(charges: Map<string, FakeCharge>, method: string, url: URL, body: string): Reply {
+function chargeApi(charges: Map<string, FakeCharge>, webhook: { url: string | null }, method: string, url: URL, body: string): Reply {
   const [id, action] = url.pathname.slice(CHARGES.length + 1).split("/");
   const describe = (key: string, c: FakeCharge, listed: boolean) => ({
     cobranca: {
@@ -67,6 +78,13 @@ function chargeApi(charges: Map<string, FakeCharge>, method: string, url: URL, b
       : { boleto: { nossoNumero: "1", codigoBarras: "0".repeat(44), linhaDigitavel: "1".repeat(47) }, pix: { txid: "a".repeat(30), pixCopiaECola: "pix-falso" } }),
   });
 
+  if (id === "webhook") {
+    if (method === "PUT") {
+      webhook.url = (JSON.parse(body) as { webhookUrl: string }).webhookUrl;
+      return { status: 204 };
+    }
+    return webhook.url ? { status: 200, body: { webhookUrl: webhook.url } } : { status: 404, body: { title: "Não Encontrado" } };
+  }
   if (!id && method === "POST") {
     const request = JSON.parse(body) as FakeCharge["request"];
     const key = `00000000-0000-4000-8000-${String(charges.size + 1).padStart(12, "0")}`;
@@ -90,6 +108,11 @@ function chargeApi(charges: Map<string, FakeCharge>, method: string, url: URL, b
     charge.situacao = "CANCELADO";
     return { status: 202 };
   }
+  if (action === "pagar") {
+    const { pagarCom } = JSON.parse(body) as { pagarCom: string };
+    payFake(charge, { via: pagarCom });
+    return { status: 204 };
+  }
   // A emissão é assíncrona: a primeira consulta ainda vê "em processamento".
   const answer = describe(id, charge, false);
   if (charge.situacao === "EM_PROCESSAMENTO") charge.situacao = "A_RECEBER";
@@ -108,6 +131,7 @@ export async function startFakeInter() {
     /** Próximas chamadas que o servidor executa de verdade, mas cuja resposta se perde. */
     loseReplies: 0,
     charges: new Map<string, FakeCharge>(),
+    webhook: { url: null as string | null },
     expiresIn: 3600,
   };
   let issued = 0;
@@ -144,7 +168,7 @@ export async function startFakeInter() {
         if (!token || !state.validTokens.has(token)) return reply({ status: 401, body: { title: "Token inválido" } });
         const url = new URL(req.url ?? "/", "https://localhost");
         if (!url.pathname.startsWith(CHARGES)) return reply({ status: 200, body: { ok: true } });
-        const answer = chargeApi(state.charges, req.method ?? "GET", url, body);
+        const answer = chargeApi(state.charges, state.webhook, req.method ?? "GET", url, body);
         if (state.loseReplies > 0) {
           state.loseReplies--;
           return reply("hang");
@@ -173,6 +197,7 @@ export async function startFakeInter() {
       state.tokenReplies.length = state.apiReplies.length = 0;
       state.validTokens.clear();
       state.charges.clear();
+      state.webhook.url = null;
       state.loseReplies = 0;
       state.expiresIn = 3600;
     },

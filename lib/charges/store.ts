@@ -2,7 +2,7 @@ import "server-only";
 import { billingKindOf, type BillingKind } from "../billing-methods";
 import type { FinancialBillingRow, FinancialClientRow } from "../financial";
 import { getSupabaseServerClient } from "../supabase";
-import type { ChargeStatus, Payer } from "./types";
+import type { ChargeNotice, ChargeStatus, Payer, PaymentMethod } from "./types";
 
 /** As do banco, mais as etapas antes de o boleto existir lá (ver migrations/019). */
 export type BankChargeStatus = ChargeStatus | "issuing" | "uncertain" | "blocked" | "error";
@@ -24,6 +24,12 @@ export interface BankChargeRow {
   attempts: number;
   locked_until: string | null;
   issued_at: string | null;
+  received_cents: number | null;
+  received_via: PaymentMethod | null;
+  /** Dia em que o cliente pagou. */
+  received_on: string | null;
+  /** Baixa concluída: nada mais mexe na cobrança sozinho. */
+  settled_at: string | null;
   updated_at: string;
 }
 
@@ -32,6 +38,10 @@ const LOCK_MS = 15 * 60_000;
 
 // Canceladas e vencidas ficam de fora: emitir de novo é decisão de uma pessoa.
 const RETRYABLE: ReadonlySet<BankChargeStatus> = new Set(["issuing", "uncertain", "blocked", "error", "failed"]);
+
+/** A cobrança foi excluída e gerada de novo: o boleto cancelado era da antiga. */
+const belongedToAnother = (charge: BankChargeRow, billingId: string) =>
+  (charge.status === "canceled" || charge.status === "expired") && charge.billing_id !== billingId;
 
 const db = getSupabaseServerClient;
 
@@ -135,12 +145,19 @@ export async function claimCharge(
     .maybeSingle();
   if (readError) fail("ler a cobrança reservada", readError);
   const previous = existing as BankChargeRow | null;
-  if (!previous || !RETRYABLE.has(previous.status)) return null;
+  if (!previous || !(RETRYABLE.has(previous.status) || belongedToAnother(previous, billing.id))) return null;
   if (previous.locked_until && Date.parse(previous.locked_until) > now) return null;
 
   const { data: taken, error: takeError } = await db()
     .from("bank_charges")
-    .update({ ...lock, billing_id: billing.id, attempts: previous.attempts + 1 })
+    .update({
+      ...lock,
+      billing_id: billing.id,
+      attempts: previous.attempts + 1,
+      provider_id: null,
+      boleto_line: null,
+      pix_code: null,
+    })
     .eq("id", previous.id)
     .eq("attempts", previous.attempts)
     .select("*")
@@ -156,7 +173,18 @@ export async function claimCharge(
 export type ChargePatch = Partial<
   Pick<
     BankChargeRow,
-    "status" | "amount_cents" | "due_date" | "provider_id" | "boleto_line" | "pix_code" | "problem" | "issued_at"
+    | "status"
+    | "amount_cents"
+    | "due_date"
+    | "provider_id"
+    | "boleto_line"
+    | "pix_code"
+    | "problem"
+    | "issued_at"
+    | "received_cents"
+    | "received_via"
+    | "received_on"
+    | "settled_at"
   >
 >;
 
@@ -169,21 +197,127 @@ export async function setChargeTarget(id: string, amountCents: number, dueDate: 
   if (error) fail("atualizar a cobrança reservada", error);
 }
 
-/** Grava o resultado e solta a reserva. */
+/** Grava o resultado e solta a reserva. Não alcança uma cobrança já baixada. */
 export async function settleCharge(id: string, patch: ChargePatch): Promise<void> {
   const { error } = await db()
     .from("bank_charges")
     .update({ ...patch, locked_until: null, updated_at: new Date().toISOString() })
-    .eq("id", id);
+    .eq("id", id)
+    .is("settled_at", null);
   if (error) fail("gravar a cobrança", error);
 }
 
-export async function listProcessingCharges(): Promise<BankChargeRow[]> {
+/**
+ * Reserva a baixa para uma única execução: o aviso do banco e a conferência
+ * podem chegar juntos. Devolve false se outra já está cuidando ou já cuidou.
+ */
+export async function claimSettlement(charge: BankChargeRow, now = Date.now()): Promise<boolean> {
+  if (charge.settled_at || (charge.locked_until && Date.parse(charge.locked_until) > now)) return false;
+  const { data, error } = await db()
+    .from("bank_charges")
+    .update({
+      locked_until: new Date(now + LOCK_MS).toISOString(),
+      attempts: charge.attempts + 1,
+      updated_at: new Date(now).toISOString(),
+    })
+    .eq("id", charge.id)
+    .eq("attempts", charge.attempts)
+    .is("settled_at", null)
+    .select("id")
+    .maybeSingle();
+  if (error) fail("reservar a baixa", error);
+  return Boolean(data);
+}
+
+/** O que ainda pode mudar no banco, inclusive um pagamento cuja baixa não terminou. */
+const UNFINISHED: BankChargeStatus[] = ["issuing", "uncertain", "processing", "open", "overdue", "paid"];
+
+/** Sem filtro, todas. Com `billingId` ou `clientId`, só as daquela cobrança ou daquele cliente. */
+export async function listUnfinishedCharges(
+  filter: { billingId?: string; clientId?: string } = {}
+): Promise<BankChargeRow[]> {
+  let query = db().from("bank_charges").select("*").in("status", UNFINISHED).is("settled_at", null);
+  if (filter.billingId) query = query.eq("billing_id", filter.billingId);
+  if (filter.clientId) query = query.eq("client_id", filter.clientId);
+  const { data, error } = await query.order("due_date", { ascending: true });
+  if (error) fail("listar boletos em andamento", error);
+  return (data ?? []) as BankChargeRow[];
+}
+
+async function findCharge(column: "id" | "provider_id", value: string): Promise<BankChargeRow | null> {
+  const { data, error } = await db().from("bank_charges").select("*").eq(column, value).maybeSingle();
+  if (error) fail("buscar o boleto", error);
+  return data as BankChargeRow | null;
+}
+export const getCharge = (id: string) => findCharge("id", id);
+export const getChargeByProviderId = (providerId: string) => findCharge("provider_id", providerId);
+
+export async function listChargesForClient(clientId: string): Promise<BankChargeRow[]> {
+  const { data, error } = await db().from("bank_charges").select("*").eq("client_id", clientId);
+  if (error) fail("listar os boletos do cliente", error);
+  return (data ?? []) as BankChargeRow[];
+}
+
+/** As que precisam de alguém. */
+export async function listChargesWithProblem(): Promise<BankChargeRow[]> {
   const { data, error } = await db()
     .from("bank_charges")
     .select("*")
-    .eq("status", "processing")
+    .not("problem", "is", null)
     .order("due_date", { ascending: true });
-  if (error) fail("listar boletos em processamento", error);
+  if (error) fail("listar boletos com pendência", error);
   return (data ?? []) as BankChargeRow[];
+}
+
+export async function clearChargeProblem(id: string): Promise<void> {
+  const { error } = await db()
+    .from("bank_charges")
+    .update({ problem: null, updated_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) fail("marcar o boleto como conferido", error);
+}
+
+export interface ChargeEvent {
+  id: string;
+  provider_id: string;
+  status: ChargeStatus | null;
+}
+
+/** Guarda os avisos e devolve os que ainda precisam ser processados. Reenvio de aviso já processado fica de fora. */
+export async function saveNotices(notices: ChargeNotice[]): Promise<ChargeEvent[]> {
+  const pending: ChargeEvent[] = [];
+  for (const notice of notices) {
+    const { data, error } = await db()
+      .from("bank_charge_events")
+      .insert({
+        event_key: notice.key,
+        provider_id: notice.chargeId,
+        status: notice.status,
+        payload: notice.details,
+      })
+      .select("id, provider_id, status")
+      .single();
+    if (!error) {
+      pending.push(data as ChargeEvent);
+      continue;
+    }
+    if (error.code !== "23505") fail("guardar o aviso do banco", error);
+    const { data: repeated, error: readError } = await db()
+      .from("bank_charge_events")
+      .select("id, provider_id, status")
+      .eq("event_key", notice.key)
+      .is("processed_at", null)
+      .maybeSingle();
+    if (readError) fail("ler o aviso do banco", readError);
+    if (repeated) pending.push(repeated as ChargeEvent);
+  }
+  return pending;
+}
+
+export async function finishEvent(id: string, result: string): Promise<void> {
+  const { error } = await db()
+    .from("bank_charge_events")
+    .update({ result, processed_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) fail("concluir o aviso do banco", error);
 }

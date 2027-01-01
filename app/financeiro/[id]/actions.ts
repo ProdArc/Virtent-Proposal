@@ -30,6 +30,7 @@ import {
   uploadSetupComprovante,
   uploadSetupNfe,
 } from "@/lib/financial";
+import { followCharges } from "@/lib/charges/follow";
 import { sendBillingEmail, sendSetupEmail } from "@/lib/email";
 import { parseIntegerInput } from "@/lib/billing-methods";
 import { localToday } from "@/lib/dates";
@@ -99,7 +100,9 @@ export async function updateClientAction(
       address: address.data,
     });
     if (applyDueDayToOpenBillings) {
+      const updateBoletos = await followCharges({ clientId: id });
       await updateOpenBillingsDueDay(id, dueDay);
+      updateBoletos();
     }
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Erro ao atualizar cliente." };
@@ -135,7 +138,9 @@ export async function registerPaymentAction(formData: FormData): Promise<{ error
       const billing = await getBillingById(billingId);
       if (!billing || billing.client_id !== clientId) return { error: "Cobrança não encontrada. Atualize a página." };
       if (billing.paid) return { error: "Esta cobrança já estava registrada como paga. Atualize a página." };
+      const updateBoleto = await followCharges({ billingId });
       await setBillingPaid(billingId, true, paidAt);
+      updateBoleto();
     } else {
       const client = await getFinancialClient(clientId);
       if (!client) return { error: "Cliente não encontrado. Atualize a página." };
@@ -157,7 +162,9 @@ export async function deleteClientAction(formData: FormData): Promise<void> {
   const id = String(formData.get("id") || "");
   if (!id) throw new Error("Cliente inválido.");
 
+  const cancelBoletos = await followCharges({ clientId: id });
   await deleteFinancialClient(id);
+  cancelBoletos();
   redirect("/financeiro");
 }
 
@@ -197,7 +204,9 @@ export async function updateBillingRevenueAction(formData: FormData): Promise<vo
   if (!billingId || !clientId) throw new Error("Cobrança inválida.");
 
   const revenueAmount = parseDecimalInput(revenueRaw) ?? 0;
+  const updateBoleto = await followCharges({ billingId });
   await updateBillingRevenue(billingId, revenueAmount);
+  updateBoleto();
   revalidatePath(`/financeiro/${clientId}`);
 }
 
@@ -211,7 +220,9 @@ export async function updateBillingMetaAction(formData: FormData): Promise<void>
 
   const dispatches = parseIntegerInput(String(formData.get("metaDispatches") || "")) ?? 0;
   const metaCost = parseDecimalInput(String(formData.get("metaCost") || "")) ?? 0;
+  const updateBoleto = await followCharges({ billingId });
   await updateBillingMeta(billingId, dispatches, metaCost);
+  updateBoleto();
   revalidatePath(`/financeiro/${clientId}`);
 }
 
@@ -227,7 +238,9 @@ export async function updateBillingMonthlyValueAction(formData: FormData): Promi
   const monthlyValue = parseDecimalInput(monthlyValueRaw);
   if (monthlyValue === null) throw new Error("Valor inválido.");
 
+  const updateBoleto = await followCharges({ billingId });
   await updateBillingMonthlyValue(billingId, monthlyValue);
+  updateBoleto();
   revalidatePath(`/financeiro/${clientId}`);
 }
 
@@ -240,7 +253,9 @@ export async function toggleBillingPaidAction(formData: FormData): Promise<void>
   const paid = String(formData.get("paid") || "") === "true";
   if (!billingId || !clientId) throw new Error("Cobrança inválida.");
 
+  const updateBoleto = await followCharges({ billingId });
   await setBillingPaid(billingId, paid);
+  updateBoleto();
   revalidatePath(`/financeiro/${clientId}`);
 }
 
@@ -252,7 +267,9 @@ export async function deleteBillingAction(formData: FormData): Promise<void> {
   const clientId = String(formData.get("clientId") || "");
   if (!billingId || !clientId) throw new Error("Cobrança inválida.");
 
+  const cancelBoleto = await followCharges({ billingId });
   await deleteBilling(billingId);
+  cancelBoleto();
   revalidatePath(`/financeiro/${clientId}`);
 }
 

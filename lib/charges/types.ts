@@ -18,6 +18,9 @@ export type ChargeStatus =
   | "expired"
   | "failed";
 
+/** Ainda pode ser pago (ou está para poder). */
+export const LIVE_STATUSES: ReadonlySet<ChargeStatus> = new Set(["processing", "open", "overdue"]);
+
 /** Situações em que o boleto não vale mais: o número pode voltar a ser usado. */
 export const DEAD_STATUSES: ReadonlySet<ChargeStatus> = new Set(["canceled", "expired", "failed"]);
 
@@ -78,6 +81,16 @@ export interface Charge {
   pixCode: string | null;
 }
 
+/** Aviso (webhook) do banco. Não prova nada: serve só para saber qual cobrança consultar. */
+export interface ChargeNotice {
+  chargeId: string;
+  /** Igual em todos os reenvios do mesmo aviso. */
+  key: string;
+  status: ChargeStatus | null;
+  /** O que vale guardar para conferência, sem dados pessoais. */
+  details: Record<string, string>;
+}
+
 export interface ChargeProvider {
   /**
    * Emite e devolve o identificador no banco. A emissão é assíncrona: boleto e
@@ -90,6 +103,8 @@ export interface ChargeProvider {
   findByReference(reference: string, dueDate: string): Promise<Charge[]>;
   getPdf(id: string): Promise<Buffer>;
   cancel(id: string, reason: string): Promise<void>;
+  /** Lê o corpo de um webhook. Devolve null se não tiver o formato do banco. */
+  readNotices(body: string): ChargeNotice[] | null;
 }
 
 /** Cadastro ou valor inválido. Repetir não adianta: alguém precisa corrigir. */

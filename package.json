@@ -10,6 +10,8 @@
     "seed": "tsx scripts/seed.ts",
     "inter:check": "tsx --conditions=react-server scripts/inter-check.ts",
     "inter:emissao": "tsx --conditions=react-server scripts/inter-charge-check.ts",
+    "inter:pagamento": "tsx --conditions=react-server scripts/inter-payment-check.ts",
+    "inter:webhook": "tsx --conditions=react-server scripts/inter-webhook.ts",
     "test": "tsx --conditions=react-server --test \"tests/**/*.test.ts\""
   },
   "dependencies": {

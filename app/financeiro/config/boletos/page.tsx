@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { CaretRight } from "@phosphor-icons/react/dist/ssr";
-import { ConfigError, EmptyState, PageHeader, Panel, SectionTitle } from "@/components/financeiro/ui";
+import { btnSecondary, ConfigError, EmptyState, PageHeader, Panel, SectionTitle } from "@/components/financeiro/ui";
 import { documentKind } from "@/lib/charges/document";
-import { payerOf } from "@/lib/charges/store";
+import { listChargesWithProblem, payerOf, type BankChargeRow } from "@/lib/charges/store";
 import { findPayerProblems } from "@/lib/charges/validation";
 import { formatCnpj } from "@/lib/cnpj";
 import { listFinancialClients, type FinancialClientRow } from "@/lib/financial";
+import { ActionForm } from "@/components/financeiro/ActionForm";
+import { SubmitButton } from "@/components/ui/SubmitButton";
+import { clearChargeProblemAction } from "./actions";
 import { AddressFinder } from "./AddressFinder";
 
 export const dynamic = "force-dynamic";
@@ -43,10 +46,53 @@ function ClientRows({ items }: { items: { client: FinancialClientRow; detail: st
   );
 }
 
+function ProblemRows({ charges, names }: { charges: BankChargeRow[]; names: Map<string, string> }) {
+  return (
+    <Panel padded={false} className="p-1.5">
+      <ul>
+        {charges.map((charge) => {
+          const [year, month] = charge.cycle_month.split("-");
+          const name = (charge.client_id && names.get(charge.client_id)) || "Cliente excluído";
+          return (
+            <li key={charge.id} className="flex flex-wrap items-center gap-3 p-3 sm:px-[18px]">
+              <span className="min-w-0 flex-1 basis-60">
+                {charge.client_id ? (
+                  <Link
+                    href={`/financeiro/${charge.client_id}?ref=${charge.cycle_month}`}
+                    className="rounded text-sm font-medium text-ink hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
+                  >
+                    {name}
+                  </Link>
+                ) : (
+                  <span className="text-sm font-medium text-ink">{name}</span>
+                )}
+                <span className="block text-xs text-secondary-ink">
+                  {month}/{year} · {capitalize(charge.problem ?? "")}
+                </span>
+              </span>
+              <ActionForm action={clearChargeProblemAction} done="Marcado como conferido">
+                <input type="hidden" name="id" value={charge.id} />
+                <SubmitButton pendingLabel="Salvando..." className={btnSecondary}>
+                  Já conferi
+                </SubmitButton>
+              </ActionForm>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
+
 export default async function BoletosPage() {
   let clients: FinancialClientRow[];
+  let problems: BankChargeRow[];
+  let names: Map<string, string>;
   try {
-    clients = (await listFinancialClients()).filter((c) => !c.canceled_at);
+    const [all, flagged] = await Promise.all([listFinancialClients(), listChargesWithProblem()]);
+    clients = all.filter((c) => !c.canceled_at);
+    names = new Map(all.map((c) => [c.id, c.name]));
+    problems = flagged;
   } catch (err) {
     return <ConfigError message={err instanceof Error ? err.message : "Erro desconhecido."} />;
   }
@@ -65,6 +111,13 @@ export default async function BoletosPage() {
         subtitle={`${ready.length} de ${clients.length} clientes ativos com os dados completos`}
         back={{ href: "/financeiro/config", label: "Voltar para Configurações" }}
       />
+
+      {problems.length > 0 && (
+        <section className="mb-6">
+          <SectionTitle>Boletos para conferir ({problems.length})</SectionTitle>
+          <ProblemRows charges={problems} names={names} />
+        </section>
+      )}
 
       {clients.length === 0 ? (
         <EmptyState title="Nenhum cliente ativo" description="Os clientes aparecem aqui depois de cadastrados." />

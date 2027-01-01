@@ -5,16 +5,27 @@ import { writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { DEFAULT_TERMS, type Charge, type ChargeProvider } from "../lib/charges/types";
+import { DEFAULT_TERMS, type Charge, type ChargeProvider, type Payer } from "../lib/charges/types";
 import { localToday, shiftDay } from "../lib/dates";
 import { createInterCharges } from "../lib/inter/charges";
 import { createInterClient } from "../lib/inter/client";
 import { loadInterConfig } from "../lib/inter/config";
 
-const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+export const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+export const FICTITIOUS_PAYER: Payer = {
+  name: "Cliente Fictício de Teste",
+  document: "11.222.333/0001-81",
+  street: "Avenida Brasil",
+  number: "1200",
+  district: "Centro",
+  city: "Belo Horizonte",
+  state: "MG",
+  postalCode: "30110-000",
+};
 
 // O sandbox aceita 10 chamadas por minuto, daí a pausa longa entre consultas.
-async function until(provider: ChargeProvider, id: string, done: (c: Charge) => boolean, sleep: typeof wait) {
+export async function until(provider: ChargeProvider, id: string, done: (c: Charge) => boolean, sleep: typeof wait) {
   for (let attempt = 1; ; attempt++) {
     const charge = await provider.get(id);
     if (done(charge) || attempt === 5) return charge;
@@ -29,16 +40,7 @@ export async function runChargeCheck(provider: ChargeProvider, pdfPath: string, 
     reference,
     amountCents: 1234,
     dueDate,
-    payer: {
-      name: "Cliente Fictício de Teste",
-      document: "11.222.333/0001-81",
-      street: "Avenida Brasil",
-      number: "1200",
-      district: "Centro",
-      city: "Belo Horizonte",
-      state: "MG",
-      postalCode: "30110-000",
-    },
+    payer: FICTITIOUS_PAYER,
     terms: DEFAULT_TERMS,
     message: ["Cobrança de teste, não pagar"],
   });
