@@ -2,7 +2,7 @@ import { Info } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { btnSecondary, ConfigError, EmptyState, PageHeader, SectionTitle } from "@/components/financeiro/ui";
 import { chargesEnabled, dailyScheduleActive } from "@/lib/charges/daily";
-import { eventsOf, hasFailed, loadSchedule, willBlock, type Schedule, type ScheduleItem } from "@/lib/charges/schedule";
+import { eventsOf, hasFailed, loadSchedule, type Schedule, type ScheduleItem } from "@/lib/charges/schedule";
 import { localToday, shiftMonth } from "@/lib/dates";
 import { getInvoiceProvider } from "@/lib/invoices";
 import { Calendar } from "./Calendar";
@@ -17,10 +17,9 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 const LEGEND = ["done", "scheduled", "waiting", "running", "blocked", "failed", "manual"] as const;
 
-/** O que trava primeiro, depois o que vai travar, e o resto pela data. */
-const urgency = (item: ScheduleItem) => (hasFailed(item) ? 0 : willBlock(item) && item.enabled ? 1 : 2);
-const byUrgency = (a: ScheduleItem, b: ScheduleItem) =>
-  urgency(a) - urgency(b) || a.dueDate.localeCompare(b.dueDate) || a.clientName.localeCompare(b.clientName, "pt-BR");
+/** Não depende de o cliente estar ligado: a linha não pode fugir do lugar quando alguém mexe na chave. */
+const byFailure = (a: ScheduleItem, b: ScheduleItem) =>
+  Number(hasFailed(b)) - Number(hasFailed(a)) || a.dueDate.localeCompare(b.dueDate) || a.clientName.localeCompare(b.clientName, "pt-BR");
 
 /** Por que as datas do mapa podem não acontecer sozinhas. */
 function notices(enabledClients: number, invoices: "live" | "test" | "off" | "error"): string[] {
@@ -66,15 +65,15 @@ export default async function ProgramacaoPage({
   }
 
   const enabledClients = new Set(schedule.items.filter((i) => i.enabled).map((i) => i.clientId)).size;
-  // Com poucos clientes ligados, a previsão dos outros esconderia o que vai sair de verdade.
-  const everyone = enabledClients === 0 || params.ver === "todos";
-  const failed = schedule.items.filter(hasFailed).sort(byUrgency);
+  const everyone = params.ver !== "ligados";
+  const active = chargesEnabled();
+  const failed = schedule.items.filter(hasFailed).sort(byFailure);
   const visible = schedule.items.filter((i) => everyone || i.enabled);
 
   const hrefOf = ({ mes = month, dia = day, ver = everyone }: { mes?: string; dia?: string | null; ver?: boolean }) => {
     const query = new URLSearchParams({ mes });
     if (dia) query.set("dia", dia);
-    if (ver && enabledClients > 0) query.set("ver", "todos");
+    if (!ver) query.set("ver", "ligados");
     return `/financeiro/programacao?${query}`;
   };
 
@@ -83,7 +82,7 @@ export default async function ProgramacaoPage({
     day
       ? visible.filter((item) => eventsOf(item).some((e) => e.day === day))
       : visible.filter((item) => item.dueDate.startsWith(month) && !hasFailed(item))
-  ).sort(byUrgency);
+  ).sort(byFailure);
   const warnings = notices(enabledClients, invoices);
 
   return (
@@ -112,7 +111,7 @@ export default async function ProgramacaoPage({
       <section className="mb-6" id="deu-errado">
         <SectionTitle>Deu errado ({failed.length})</SectionTitle>
         {failed.length > 0 ? (
-          <Pipeline items={failed} />
+          <Pipeline items={failed} active={active} />
         ) : (
           <p className="px-1 text-[13px] text-secondary-ink">Nenhuma etapa com erro.</p>
         )}
@@ -126,23 +125,21 @@ export default async function ProgramacaoPage({
         )}
       </section>
 
-      {enabledClients > 0 && (
-        <nav aria-label="Clientes no mapa" className="mb-3 inline-flex rounded-[10px] bg-raised p-[3px] shadow-bevel-in">
-          {[false, true].map((all) => (
-            <Link
-              key={String(all)}
-              href={hrefOf({ ver: all })}
-              scroll={false}
-              aria-current={everyone === all ? "true" : undefined}
-              className={`flex h-7 items-center rounded-[7px] px-3 text-[13px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 pointer-coarse:h-10 ${
-                everyone === all ? "bg-selected text-ink shadow-bevel-selected" : "text-secondary-ink"
-              }`}
-            >
-              {all ? "Todos os clientes" : `Só os ligados (${enabledClients})`}
-            </Link>
-          ))}
-        </nav>
-      )}
+      <nav aria-label="Clientes no mapa" className="mb-3 inline-flex rounded-[10px] bg-raised p-[3px] shadow-bevel-in">
+        {[true, false].map((all) => (
+          <Link
+            key={String(all)}
+            href={hrefOf({ ver: all })}
+            scroll={false}
+            aria-current={everyone === all ? "true" : undefined}
+            className={`flex h-7 items-center rounded-[7px] px-3 text-[13px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 pointer-coarse:h-10 ${
+              everyone === all ? "bg-selected text-ink shadow-bevel-selected" : "text-secondary-ink"
+            }`}
+          >
+            {all ? "Todos os clientes" : `Só os ligados (${enabledClients})`}
+          </Link>
+        ))}
+      </nav>
 
       <Calendar
         month={month}
@@ -181,7 +178,7 @@ export default async function ProgramacaoPage({
           })}
         </ul>
         {list.length > 0 ? (
-          <Pipeline items={list} />
+          <Pipeline items={list} active={active} />
         ) : (
           <EmptyState
             title="Nenhuma cobrança aqui"

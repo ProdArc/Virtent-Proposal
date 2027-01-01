@@ -3,6 +3,7 @@ import type { Icon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { Panel } from "@/components/financeiro/ui";
 import { BILLING_KIND_LABEL } from "@/lib/billing-methods";
+import { AutoSwitch } from "./AutoSwitch";
 import type { Reminder, ScheduleItem, Step, StepKey, StepState } from "@/lib/charges/schedule";
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -62,7 +63,7 @@ function StepCell({ step, last }: { step: Step; last: boolean }) {
   );
 }
 
-function PipelineRow({ item }: { item: ScheduleItem }) {
+function PipelineRow({ item, active }: { item: ScheduleItem; active: boolean }) {
   const reasons = item.steps.filter((s) => s.reason);
   const failedReminders = item.reminders.filter((r) => r.state === "failed");
   const ahead = item.reminders.filter((r) => r.state !== "failed");
@@ -79,12 +80,15 @@ function PipelineRow({ item }: { item: ScheduleItem }) {
           <p className="text-xs tabular-nums text-secondary-ink">
             {BILLING_KIND_LABEL[item.kind]} · vence em {shortDay(item.dueDate)}
           </p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[13px] tabular-nums text-ink">
-            {currency.format(item.amountCents / 100)}
-            {!item.enabled && (
-              <span className="rounded-md bg-neutral-bg px-1.5 py-0.5 text-[12px] text-neutral-ink">Automático desligado</span>
-            )}
-          </p>
+          <p className="mt-0.5 text-[13px] tabular-nums text-ink">{currency.format(item.amountCents / 100)}</p>
+          {(active || item.enabled) && (
+            <AutoSwitch
+              clientId={item.clientId}
+              clientName={item.clientName}
+              enabled={item.enabled}
+              canEnable={item.canEnable}
+            />
+          )}
         </div>
         <div className="min-w-0 flex-1">
           <ol className="md:grid md:grid-cols-4">
@@ -123,13 +127,13 @@ function PipelineRow({ item }: { item: ScheduleItem }) {
   );
 }
 
-/** A esteira de cada cobrança, uma por linha. */
-export function Pipeline({ items }: { items: ScheduleItem[] }) {
+/** A esteira de cada cobrança, uma por linha. `active`: a emissão automática existe, então dá para ligar clientes. */
+export function Pipeline({ items, active }: { items: ScheduleItem[]; active: boolean }) {
   return (
     <Panel padded={false} className="p-1.5">
       <ul className="divide-y divide-hairline">
         {items.map((item) => (
-          <PipelineRow key={item.id} item={item} />
+          <PipelineRow key={item.id} item={item} active={active} />
         ))}
       </ul>
     </Panel>

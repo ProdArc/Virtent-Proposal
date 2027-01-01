@@ -17,7 +17,7 @@ import { listMessages, messageDue, WARN_DAYS_BEFORE, type ChargeMessageRow } fro
 import { amountProblem, ISSUE_DAYS_AHEAD } from "./routine";
 import { chargeReference, listChargesSince, payerOf, type BankChargeRow } from "./store";
 import { DEFAULT_TERMS } from "./types";
-import { findChargeProblems, joinProblems } from "./validation";
+import { findChargeProblems, findPayerProblems, joinProblems } from "./validation";
 
 /**
  * O mapa do que a rotina vai fazer e do que ela já fez. Nada é gravado: as
@@ -63,6 +63,8 @@ export interface ScheduleItem {
   clientName: string;
   /** false: as datas são só uma previsão de quando sairia se o cliente fosse ligado. */
   enabled: boolean;
+  /** O cadastro já permite ligar o automático. */
+  canEnable: boolean;
   kind: BillingKind;
   dueDate: string;
   amountCents: number;
@@ -297,6 +299,7 @@ export function buildSchedule(data: ScheduleData, options: Options): ScheduleIte
         clientId: client.id,
         clientName: client.name,
         enabled: client.bank_charge_enabled,
+        canEnable: !client.canceled_at && findPayerProblems(payerOf(client)).length === 0,
         kind,
         dueDate: billing.due_date,
         amountCents,
