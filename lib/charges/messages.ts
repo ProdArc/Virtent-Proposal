@@ -110,6 +110,12 @@ interface SendInput {
   resend?: boolean;
 }
 
+/** O nome guardado começa com um número interno, que não diz nada a quem recebe. */
+async function nfeAttachment(path: string, reference: string) {
+  const { filename, content } = await downloadNfe(path);
+  return { filename: `nfe-${reference}${filename.match(/\.\w+$/)?.[0].toLowerCase() ?? ""}`, content };
+}
+
 /** Envia um e-mail da cobrança com o PDF do boleto. Devolve false se ele já tinha saído. */
 export async function sendChargeMessage({
   provider,
@@ -129,7 +135,7 @@ export async function sendChargeMessage({
   try {
     const attachments = [
       { filename: `boleto-${charge.reference}.pdf`, content: await provider.getPdf(charge.provider_id) },
-      ...(kind === "boleto" ? [await downloadNfe(billing.nfe_path!)] : []),
+      ...(kind === "boleto" ? [await nfeAttachment(billing.nfe_path!, charge.reference)] : []),
     ];
     // No automático a chave é sempre a mesma; um reenvio pedido precisa de outra, senão o Resend o ignora.
     const key = `${charge.id}/${charge.provider_id}/${kind}${resend ? `/${message.attempts}` : ""}`;

@@ -1,4 +1,5 @@
 import "server-only";
+import { formatBoletoLine } from "./format";
 import { Resend } from "resend";
 import {
   calcBillingTotal,
@@ -156,6 +157,13 @@ function detailsTable(rows: [string, string][]): string {
   </table>`;
 }
 
+/**
+ * O código Pix traz um endereço no meio, e o Gmail o transforma em link: quem
+ * clica cai numa página que não paga nada. Quebrar o endereço em pedaços evita
+ * isso sem mudar o texto copiado.
+ */
+const unlinkable = (code: string) => escapeHtml(code).replace(/[./]/g, "<span>$&</span>");
+
 function paymentBlock(pixLink: string): string {
   const isUrl = /^https?:\/\//i.test(pixLink.trim());
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%; margin:0 0 26px;">
@@ -166,7 +174,7 @@ function paymentBlock(pixLink: string): string {
           isUrl
             ? `<a href="${escapeHtml(pixLink)}" style="display:inline-block; background:#065F46; color:#ffffff; text-decoration:none; font-size:14px; font-weight:700; padding:13px 28px; border-radius:10px;">Pagar via PIX</a>
                <p style="margin:12px 0 0; font-size:11.5px; color:#A1A1AA; line-height:1.5;">O botão abre a cobrança para pagamento.</p>`
-            : `<p style="margin:0; font-size:12px; font-family:${MONO_STACK}; background:#F6F7F4; border:1px solid #E9EBE5; border-radius:10px; padding:14px; word-break:break-all; line-height:1.7; color:#18181B;">${escapeHtml(pixLink)}</p>
+            : `<p style="margin:0; font-size:12px; font-family:${MONO_STACK}; background:#F6F7F4; border:1px solid #E9EBE5; border-radius:10px; padding:14px; word-break:break-all; line-height:1.7; color:#18181B;">${unlinkable(pixLink)}</p>
                <p style="margin:12px 0 0; font-size:11.5px; color:#A1A1AA; line-height:1.5;">Copie o código acima e cole na opção <strong style="color:#52525B;">PIX Copia e Cola</strong> do app do seu banco.</p>`
         }
       </td>
@@ -357,12 +365,6 @@ export async function sendBillingEmail(
 // ── Boleto automático ──────────────────────────────────────────────────
 
 export type ChargeMessageKind = "boleto" | "before_due" | "overdue_3" | "overdue_7";
-
-/** 34191.79001 01043.510047 91020.150008 1 96610000015000: do jeito que vem impressa no boleto. */
-function formatBoletoLine(line: string): string {
-  const m = /^(\d{5})(\d{5})(\d{5})(\d{6})(\d{5})(\d{6})(\d)(\d{14})$/.exec(line);
-  return m ? `${m[1]}.${m[2]} ${m[3]}.${m[4]} ${m[5]}.${m[6]} ${m[7]} ${m[8]}` : line;
-}
 
 function boletoBlock(line: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%; margin:0 0 26px;">

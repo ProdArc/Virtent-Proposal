@@ -19,6 +19,7 @@ export function Attachment({
   kind,
   path,
   url,
+  automaticUrl,
   ids,
   confirmText,
   upload,
@@ -27,6 +28,8 @@ export function Attachment({
   kind: keyof typeof KINDS;
   path: string | null;
   url: string | null | undefined;
+  /** Documento que o sistema já tem: dispensa anexar, mas um arquivo anexado vale mais. */
+  automaticUrl?: string;
   /** Campos ocultos que dizem de quem é o arquivo (clientId, billingId). */
   ids: Record<string, string>;
   confirmText: string;
@@ -62,6 +65,13 @@ export function Attachment({
               Excluir {label}
             </ConfirmButton>
           </ActionForm>
+        </div>
+      ) : automaticUrl ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <a href={automaticUrl} target="_blank" rel="noopener noreferrer" className={btnSecondary}>
+            Ver {label}
+          </a>
+          <p className="text-xs text-secondary-ink">Gerado com a confirmação do banco</p>
         </div>
       ) : (
         <ActionForm action={upload} done={added} className="flex flex-wrap items-center gap-2">

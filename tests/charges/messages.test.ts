@@ -86,7 +86,7 @@ test("envia o boleto com PDF, nota, Pix e linha digitável para todos os e-mails
   const [email] = mail.state.sent;
   assert.deepEqual(email.to, ["financeiro@exemplo.com", "socio@exemplo.com"]);
   assert.match(email.subject, /^Boleto Virtent — Mensalidade de /);
-  assert.deepEqual(email.attachments?.map((a) => a.filename), [`boleto-${charge().reference}.pdf`, "nota-fiscal.pdf"]);
+  assert.deepEqual(email.attachments?.map((a) => a.filename), [`boleto-${charge().reference}.pdf`, `nfe-${charge().reference}.pdf`]);
   assert.ok(email.html.includes("pix-falso"));
   assert.ok(email.html.includes("11111.11111 11111.111111 11111.111111 1 11111111111111"));
   assert.ok(billing.email_sent_at);

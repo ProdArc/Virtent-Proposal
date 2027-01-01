@@ -72,3 +72,9 @@ export function splitClientName(name: string): { unit: string; brand: string } {
     ? { unit: name, brand: "" }
     : { unit: name.slice(cut + 3).trim(), brand: name.slice(0, cut).trim() };
 }
+
+/** 34191.79001 01043.510047 91020.150008 1 96610000015000: do jeito que vem impressa no boleto. */
+export function formatBoletoLine(line: string): string {
+  const m = /^(\d{5})(\d{5})(\d{5})(\d{6})(\d{5})(\d{6})(\d)(\d{14})$/.exec(line);
+  return m ? `${m[1]}.${m[2]} ${m[3]}.${m[4]} ${m[5]}.${m[6]} ${m[7]} ${m[8]}` : line;
+}

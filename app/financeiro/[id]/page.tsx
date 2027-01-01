@@ -24,6 +24,7 @@ import { billingKindOf, billingMethodTags, formatFee, hasMonthlyBilling } from "
 import { CycleSwitcher, type CycleTab } from "@/components/financeiro/CycleSwitcher";
 import type { Tone } from "@/lib/urgency";
 import { isLive } from "@/lib/charges/labels";
+import { hasReceipt } from "@/lib/charges/receipt";
 import { listMessages, type ChargeMessageRow } from "@/lib/charges/messages";
 import { listChargesForClient, type BankChargeRow } from "@/lib/charges/store";
 import { Attachment } from "./Attachment";
@@ -201,7 +202,9 @@ export default async function FinanceiroClientPage({
       : renderBillingEmail(client, b);
     const billingEmailBlocked = sendBoleto
       ? (chargeEmailBlockedReason(client, b) ?? (boleto.boleto_line ? null : "o boleto ainda está sendo registrado no banco"))
-      : client.bank_charge_enabled && !b.pix_link
+      : b.paid && boleto?.status === "paid"
+        ? "o boleto já foi pago"
+        : client.bank_charge_enabled && !b.pix_link
         ? "o boleto ainda não foi emitido"
         : billingEmailBlockedReason(client, b);
     const statusLabel = b.paid ? "Paga" : overdue ? "Atrasada" : future ? "Futura" : "Pendente";
@@ -365,6 +368,7 @@ export default async function FinanceiroClientPage({
                 kind="comprovante"
                 path={b.comprovante_path}
                 url={comprovanteUrls[b.id]}
+                automaticUrl={b.paid && boleto && hasReceipt(boleto) ? `/financeiro/comprovante/${boleto.id}` : undefined}
                 ids={{ billingId: b.id, clientId: client.id }}
                 confirmText="Excluir o comprovante desta cobrança?"
                 upload={uploadBillingComprovanteAction}
