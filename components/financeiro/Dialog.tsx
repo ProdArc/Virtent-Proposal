@@ -40,6 +40,8 @@ function useDialog(open: boolean, onDismiss: () => void, onBackdrop: () => void 
 
   return {
     ref,
+    // Enquanto sai, não recebe clique nem tecla: um clique duplo gravaria de novo.
+    inert: !open,
     onCancel: (e: SyntheticEvent<HTMLDialogElement>) => {
       if (e.target !== e.currentTarget) return;
       e.preventDefault();

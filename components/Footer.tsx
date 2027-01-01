@@ -5,7 +5,7 @@ import { useContent } from "@/lib/content-context";
 export default function Footer() {
   const content = useContent();
   return (
-    <footer className="bg-[#18181B] border-t border-white/10 py-6 md:py-10">
+    <footer className="bg-ink border-t border-white/10 py-6 md:py-10">
       <div className="max-w-7xl mx-auto px-6">
         <div className="grid grid-cols-1 md:grid-cols-[auto_1fr_auto] gap-5 md:gap-8 items-center">
           {/* Logo + tagline */}
@@ -13,7 +13,7 @@ export default function Footer() {
             <p className="text-white font-semibold text-base mb-1">
               {content.company.name}
             </p>
-            <p className="text-xs text-white/40">{content.company.tagline}</p>
+            <p className="text-xs text-white/60">{content.company.tagline}</p>
           </div>
 
           {/* Nav links */}
@@ -22,7 +22,7 @@ export default function Footer() {
               <a
                 key={link.href}
                 href={link.href}
-                className="link-underline text-xs text-white/50 hover:text-white/80 transition-colors duration-200"
+                className="link-underline text-xs text-white/70 hover:text-white/80 transition-colors duration-200"
               >
                 {link.label}
               </a>
@@ -33,13 +33,13 @@ export default function Footer() {
           <div className="flex flex-col gap-1 text-left md:text-right">
             <a
               href={`mailto:${content.company.email}`}
-              className="text-xs text-white/50 hover:text-white/80 transition-colors duration-200"
+              className="text-xs text-white/70 hover:text-white/80 transition-colors duration-200"
             >
               {content.company.email}
             </a>
             <a
               href={`tel:${content.company.phone.replace(/\D/g, "")}`}
-              className="text-xs text-white/50 hover:text-white/80 transition-colors duration-200"
+              className="text-xs text-white/70 hover:text-white/80 transition-colors duration-200"
             >
               {content.company.phone}
             </a>
@@ -47,7 +47,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-8 pt-6 border-t border-white/10">
-          <p className="text-xs text-white/30 font-[family-name:var(--font-geist-mono)]">
+          <p className="text-xs text-white/60 tabular-nums">
             &copy; {content.footer.legal}
           </p>
         </div>

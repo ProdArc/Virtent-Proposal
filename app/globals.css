@@ -34,6 +34,12 @@
   --color-accent-ink: #B45309;
   --color-petrol: #08211B;
   --color-petrol-raised: #0E2C23;
+  /* Proposta pública: verdes de apoio sobre fundo claro (mint-soft) e escuro. */
+  --color-brand-deep: #0B4A38;
+  --color-mint: #6EE7B7;
+  --color-mint-soft: #D1FAE5;
+  --color-on-petrol: #D7E4DE;
+  --color-on-petrol-soft: #B9C9C2;
 
   /* ── Status do painel financeiro ──────────────────────────────────
      Um significado por cor, sem reaproveitamento entre camadas:
@@ -163,7 +169,13 @@ body {
 * {
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
-  transition: scrollbar-color 0.3s ease;
+}
+
+/* Na camada base: fora dela, anularia todas as classes transition-* do Tailwind. */
+@layer base {
+  * {
+    transition: scrollbar-color 0.3s ease;
+  }
 }
 
 *:hover {
@@ -265,33 +277,6 @@ body {
 }
 /* ────────────────────────────────────────────────────────────── */
 
-/* ── Primary CTA — periodic amber shine sweep (bg set per-button) ──── */
-.cta-shine {
-  position: relative;
-  overflow: hidden;
-}
-
-.cta-shine::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 40%;
-  background: linear-gradient(115deg, transparent, rgba(242, 169, 59, 0.65), transparent);
-  transform: translateX(-160%) skewX(-15deg);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .cta-shine::after {
-    animation: sweep 3.6s ease-in-out infinite;
-  }
-}
-
-@keyframes sweep {
-  0%, 55% { transform: translateX(-160%) skewX(-15deg); }
-  100% { transform: translateX(260%) skewX(-15deg); }
-}
-/* ────────────────────────────────────────────────────────────── */
-
 /* ── CTA finale — sweep branco para o botão âmbar ─────────────── */
 .cta-shine-white {
   position: relative;
@@ -313,6 +298,11 @@ body {
   }
 }
 /* ────────────────────────────────────────────────────────────── */
+
+@keyframes sweep {
+  0%, 55% { transform: translateX(-160%) skewX(-15deg); }
+  100% { transform: translateX(260%) skewX(-15deg); }
+}
 
 /* ── Índice de seção (estilo Apple) — troca do número atual ──────── */
 @keyframes sectionIndexFade {
@@ -516,12 +506,6 @@ body {
   }
 }
 
-/* A regra global `* { transition }` fica fora das camadas do Tailwind e
-   anulava todas as classes transition-* do financeiro. */
-.fin-app,
-.fin-app * {
-  transition: revert-layer;
-}
 .fin-app *:hover {
   scrollbar-color: color-mix(in oklab, var(--color-ink) 22%, transparent) transparent;
 }

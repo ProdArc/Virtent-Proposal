@@ -39,7 +39,7 @@ export default function RootLayout({
       lang="pt-BR"
       className={`${geistSans.variable} ${geistMono.variable} antialiased`}
     >
-      <body className="bg-[#F9FBF8] text-[#18181B] min-h-full">
+      <body className="bg-surface text-ink min-h-full">
         {children}
       </body>
     </html>

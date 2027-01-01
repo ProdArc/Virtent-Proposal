@@ -43,19 +43,19 @@ export default function ResultadosSection() {
           "radial-gradient(ellipse 75% 60% at 50% -10%, rgba(242,169,59,0.13) 0%, transparent 60%)," +
           "radial-gradient(ellipse 60% 50% at 0% 100%, rgba(16,185,129,0.13) 0%, transparent 65%)," +
           "radial-gradient(ellipse 60% 50% at 100% 100%, rgba(16,185,129,0.10) 0%, transparent 65%)," +
-          "#08211B",
+          "var(--color-petrol)",
       }}
     >
       {/* Transições suaves contra as seções claras vizinhas — curtas o bastante
           para nunca alcançar o conteúdo (ficam dentro do padding da seção) */}
       <div
         className="absolute inset-x-0 top-0 h-8 md:h-10 pointer-events-none"
-        style={{ background: "linear-gradient(to bottom, #ECFDF5, transparent)" }}
+        style={{ background: "linear-gradient(to bottom, var(--color-brand-light), transparent)" }}
         aria-hidden
       />
       <div
         className="absolute inset-x-0 bottom-0 h-8 md:h-10 pointer-events-none"
-        style={{ background: "linear-gradient(to top, #F9FBF8, transparent)" }}
+        style={{ background: "linear-gradient(to top, var(--color-surface), transparent)" }}
         aria-hidden
       />
 
@@ -73,11 +73,11 @@ export default function ResultadosSection() {
       <div className="relative z-20 max-w-6xl mx-auto px-6">
         {/* Header centrado e compacto — a seção inteira enquadra no viewport */}
         <RevealMotion className="text-center max-w-3xl mx-auto mb-7 md:mb-8">
-          <p className="text-xs uppercase tracking-[0.18em] font-semibold text-[#F2A93B] mb-2.5">
+          <p className="text-sm font-medium text-accent mb-2.5">
             {r.eyebrow}
           </p>
           <h2
-            className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-white mb-3"
+            className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-white mb-3"
             style={{ letterSpacing: "-0.025em" }}
           >
             {r.headline}
@@ -93,7 +93,7 @@ export default function ResultadosSection() {
           {/* 1 — Arrecadação 100% IA (hero) */}
           <RevealMotion blur className="md:col-span-2 lg:col-span-7">
             <div
-              className={`${CARD} hover:border-[#F2A93B]/30 p-6 md:p-7 flex flex-col justify-between gap-6`}
+              className={`${CARD} hover:border-accent/30 p-6 md:p-7 flex flex-col justify-between gap-6`}
               style={{
                 background:
                   "radial-gradient(circle at 90% -12%, rgba(242,169,59,0.16), transparent 55%), rgba(255,255,255,0.04)",
@@ -104,13 +104,13 @@ export default function ResultadosSection() {
                   className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
                   style={{ background: "rgba(242,169,59,0.14)" }}
                 >
-                  <Coins weight="duotone" size={19} color="#F2A93B" />
+                  <Coins weight="duotone" size={19} className="text-accent" />
                 </div>
                 <span
-                  className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide px-2.5 py-1.5 rounded-full"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-full"
                   style={{
                     background: "rgba(242,169,59,0.13)",
-                    color: "#F2A93B",
+                    color: "var(--color-accent)",
                     border: "1px solid rgba(242,169,59,0.25)",
                   }}
                 >
@@ -120,7 +120,7 @@ export default function ResultadosSection() {
               </div>
               <div>
                 <p
-                  className="metric-shine font-black leading-none mb-2"
+                  className="metric-shine font-semibold leading-none mb-2"
                   style={{ fontVariantNumeric: "tabular-nums", fontSize: "clamp(2.5rem, 3.5vw, 3.25rem)" }}
                 >
                   <CountUp value={r.arrecadacao.value} active={visible} delayMs={300} />
@@ -141,10 +141,10 @@ export default function ResultadosSection() {
                   {r.meta.title}
                 </p>
                 <span
-                  className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide px-2.5 py-1.5 rounded-full"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-full"
                   style={{
                     background: "rgba(16,185,129,0.13)",
-                    color: "#6EE7B7",
+                    color: "var(--color-mint)",
                     border: "1px solid rgba(16,185,129,0.25)",
                   }}
                 >
@@ -162,17 +162,17 @@ export default function ResultadosSection() {
                 className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
                 style={{ background: "rgba(16,185,129,0.14)" }}
               >
-                <Student weight="duotone" size={20} color="#6EE7B7" />
+                <Student weight="duotone" size={20} className="text-mint" />
               </div>
               <div className="min-w-0">
                 <p
-                  className="text-3xl md:text-4xl font-black text-white leading-none mb-1.5"
+                  className="text-3xl md:text-4xl font-semibold text-white leading-none mb-1.5"
                   style={{ fontVariantNumeric: "tabular-nums" }}
                 >
                   <CountUp value={r.matriculas.value} active={visible} delayMs={450} />
                 </p>
                 <p className="text-sm font-semibold text-white/90">{r.matriculas.title}</p>
-                <p className="text-xs text-white/50 leading-relaxed">{r.matriculas.label}</p>
+                <p className="text-xs text-white/70 leading-relaxed">{r.matriculas.label}</p>
               </div>
             </div>
           </RevealMotion>
@@ -184,17 +184,17 @@ export default function ResultadosSection() {
                 className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
                 style={{ background: "rgba(16,185,129,0.14)" }}
               >
-                <CreditCard weight="duotone" size={20} color="#6EE7B7" />
+                <CreditCard weight="duotone" size={20} className="text-mint" />
               </div>
               <div className="min-w-0">
                 <p
-                  className="text-3xl md:text-4xl font-black text-white leading-none mb-1.5"
+                  className="text-3xl md:text-4xl font-semibold text-white leading-none mb-1.5"
                   style={{ fontVariantNumeric: "tabular-nums" }}
                 >
                   <CountUp value={r.abordagens.value} active={visible} delayMs={550} />
                 </p>
                 <p className="text-sm font-semibold text-white/90 max-w-[56ch]">{r.abordagens.title}</p>
-                <p className="text-xs text-white/50 leading-relaxed max-w-[60ch]">{r.abordagens.label}</p>
+                <p className="text-xs text-white/70 leading-relaxed max-w-[60ch]">{r.abordagens.label}</p>
               </div>
             </div>
           </RevealMotion>
@@ -251,14 +251,14 @@ function MetaRing({ pct, display, active }: { pct: number; display: string; acti
         />
         <defs>
           <linearGradient id="metaRingGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#F2A93B" />
-            <stop offset="100%" stopColor="#F6C36B" />
+            <stop offset="0%" style={{ stopColor: "var(--color-accent)" }} />
+            <stop offset="100%" style={{ stopColor: "color-mix(in oklab, var(--color-accent) 80%, white)" }} />
           </linearGradient>
         </defs>
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">
         <span
-          className="text-2xl md:text-[1.75rem] font-black text-white"
+          className="text-2xl md:text-[1.75rem] font-semibold text-white"
           style={{ fontVariantNumeric: "tabular-nums" }}
         >
           <CountUp value={display} active={active} delayMs={400} duration={1400} />

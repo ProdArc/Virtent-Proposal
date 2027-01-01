@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
+import { btnPrimary, inputClass, labelClass } from "@/components/financeiro/ui";
 import { loginAction, type LoginState } from "./actions";
 
 const initialState: LoginState = {};
@@ -11,12 +12,18 @@ export function LoginForm({ next }: { next: string }) {
   return (
     <form
       action={formAction}
-      className="w-full max-w-sm rounded-2xl border border-[#E4E4E7] bg-white p-8 shadow-sm"
+      // Com só o `action`, o React limparia usuário e senha depois de um erro.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => formAction(data));
+      }}
+      className="mt-7 space-y-4 rounded-3xl bg-card p-5 shadow-card sm:p-6"
     >
       <input type="hidden" name="next" value={next} />
 
-      <div className="mb-5">
-        <label htmlFor="username" className="block text-xs font-semibold text-[#52525B] mb-1.5">
+      <div>
+        <label htmlFor="username" className={labelClass}>
           Usuário
         </label>
         <input
@@ -24,14 +31,15 @@ export function LoginForm({ next }: { next: string }) {
           name="username"
           type="text"
           autoComplete="username"
+          autoCapitalize="none"
           required
           autoFocus
-          className="w-full rounded-lg border border-[#E4E4E7] px-3 py-2.5 text-sm text-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#065F46]/30 focus:border-[#065F46]"
+          className={inputClass}
         />
       </div>
 
-      <div className="mb-6">
-        <label htmlFor="password" className="block text-xs font-semibold text-[#52525B] mb-1.5">
+      <div>
+        <label htmlFor="password" className={labelClass}>
           Senha
         </label>
         <input
@@ -40,21 +48,17 @@ export function LoginForm({ next }: { next: string }) {
           type="password"
           autoComplete="current-password"
           required
-          className="w-full rounded-lg border border-[#E4E4E7] px-3 py-2.5 text-sm text-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#065F46]/30 focus:border-[#065F46]"
+          className={inputClass}
         />
       </div>
 
       {state.error && (
-        <p className="text-sm text-[#B45309] bg-[#FFF7ED] border border-[#FDBA74]/40 rounded-lg px-3 py-2 mb-5">
+        <p role="alert" className="rounded-lg bg-overdue-bg px-3 py-2 text-xs font-medium text-overdue-ink">
           {state.error}
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full inline-flex items-center justify-center text-sm font-semibold px-5 py-2.5 rounded-lg bg-[#065F46] text-white hover:bg-[#047857] disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-      >
+      <button type="submit" disabled={pending} className={`${btnPrimary} w-full`}>
         {pending ? "Entrando..." : "Entrar"}
       </button>
     </form>

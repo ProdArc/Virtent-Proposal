@@ -382,7 +382,7 @@ export const content = {
     badge: "Operação ativa 24/7",
     headline: "Pronto para uma operação\nsem hora pra parar?",
     body: "Fale com um dos nossos consultores e dê o próximo passo ainda esta semana.",
-    cta: "Falar com Consultor",
+    cta: "Falar com consultor",
     ctaHref: "mailto:contato@virtent.com.br", // TODO: preencher email do consultor responsável
   },
 

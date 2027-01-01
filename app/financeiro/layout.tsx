@@ -1,10 +1,10 @@
 import type { Viewport } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { cookies } from "next/headers";
 import { Gear, SignOut, SquaresFour } from "@phosphor-icons/react/dist/ssr";
 import { getSessionUser } from "@/lib/auth";
 import { getAvatarSignedUrl } from "@/lib/profile";
+import { readTheme } from "@/lib/theme";
 import { logoutAction } from "@/app/logout/actions";
 import {
   FinanceBottomNav,
@@ -36,10 +36,7 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  */
 export default async function FinanceiroLayout({ children }: { children: React.ReactNode }) {
   const user = await getSessionUser();
-  // Tema escolhido no botão de sol/lua (cookie fin_theme). Sem escolha, "auto" =
-  // segue o aparelho.
-  const saved = (await cookies()).get("fin_theme")?.value;
-  const theme = saved === "dark" || saved === "light" ? saved : "auto";
+  const theme = await readTheme();
   const name = user ? capitalize(user) : "";
   const initial = name.charAt(0) || "V";
   const avatarUrl = user ? await getAvatarSignedUrl(user) : null;

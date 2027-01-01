@@ -29,11 +29,11 @@ export default function DiferenciaisSection() {
   const FeaturedIcon = iconMap[featured.icon];
 
   return (
-    <section id="diferenciais" className="py-12 sm:py-16 md:py-24 bg-[#F9FBF8]">
+    <section id="diferenciais" className="py-12 sm:py-16 md:py-24 bg-surface">
       <div className="max-w-7xl mx-auto px-6">
         <RevealMotion className="mb-8 sm:mb-12 md:mb-14">
           <h2
-            className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-[#18181B]"
+            className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-ink"
             style={{ letterSpacing: "-0.02em" }}
           >
             {content.diferenciais.headline}
@@ -43,20 +43,20 @@ export default function DiferenciaisSection() {
         {/* Destaque: o principal argumento de venda em largura dupla */}
         <RevealMotion blur className="mb-4 md:mb-5">
           <div
-            className="card-hover relative overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white p-6 md:p-8 flex flex-col sm:flex-row sm:items-center gap-5 md:gap-7"
+            className="card-hover relative overflow-hidden rounded-2xl border border-border bg-white p-6 md:p-8 flex flex-col sm:flex-row sm:items-center gap-5 md:gap-7"
             style={{
               background:
-                "radial-gradient(circle at 96% -20%, rgba(242,169,59,0.12), transparent 50%), #fff",
+                "radial-gradient(circle at 96% -20%, rgba(242,169,59,0.12), transparent 50%), white",
             }}
           >
-            <div className="shrink-0 w-14 h-14 md:w-16 md:h-16 rounded-2xl flex items-center justify-center bg-[#F2A93B]/15">
-              {FeaturedIcon && <FeaturedIcon weight="duotone" size={30} color="#B45309" />}
+            <div className="shrink-0 w-14 h-14 md:w-16 md:h-16 rounded-2xl flex items-center justify-center bg-accent/15">
+              {FeaturedIcon && <FeaturedIcon weight="duotone" size={30} className="text-accent-ink" />}
             </div>
             <div>
-              <h3 className="text-lg md:text-xl font-bold text-[#18181B] mb-2">
+              <h3 className="text-lg md:text-xl font-semibold text-ink mb-2">
                 {featured.title}
               </h3>
-              <p className="text-sm md:text-base text-[#52525B] leading-relaxed max-w-[72ch]">
+              <p className="text-sm md:text-base text-muted leading-relaxed max-w-[72ch]">
                 {featured.description}
               </p>
             </div>
@@ -69,15 +69,15 @@ export default function DiferenciaisSection() {
             const Icon = iconMap[item.icon];
             return (
               <RevealMotion key={i} delay={0.1 + i * 0.07}>
-                <div className="card-hover group h-full rounded-2xl border border-[#E4E4E7] bg-white p-5 md:p-6 flex items-start gap-4">
-                  <div className="shrink-0 w-10 h-10 rounded-xl bg-[#ECFDF5] group-hover:bg-[#D1FAE5] transition-colors duration-300 flex items-center justify-center mt-0.5">
-                    {Icon && <Icon weight="duotone" size={19} color="#065F46" />}
+                <div className="card-hover group h-full rounded-2xl border border-border bg-white p-5 md:p-6 flex items-start gap-4">
+                  <div className="shrink-0 w-10 h-10 rounded-xl bg-brand-light group-hover:bg-mint-soft transition-colors duration-300 flex items-center justify-center mt-0.5">
+                    {Icon && <Icon weight="duotone" size={19} className="text-brand" />}
                   </div>
                   <div>
-                    <h3 className="text-base font-semibold text-[#18181B] mb-1.5">
+                    <h3 className="text-base font-semibold text-ink mb-1.5">
                       {item.title}
                     </h3>
-                    <p className="text-sm text-[#71717A] leading-relaxed">
+                    <p className="text-sm text-secondary-ink leading-relaxed">
                       {item.description}
                     </p>
                   </div>

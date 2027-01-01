@@ -30,11 +30,11 @@ export default function SolucaoSection() {
   const features = content.solucao.features;
 
   return (
-    <section id="solucao" className="relative py-16 sm:py-20 md:py-28 bg-[#ECFDF5]">
+    <section id="solucao" className="relative py-16 sm:py-20 md:py-28 bg-brand-light">
       {/* Soft blend into the white sections above/below instead of a hard color cut */}
       <div
         className="absolute inset-x-0 top-0 h-16 md:h-24 pointer-events-none"
-        style={{ background: "linear-gradient(to bottom, #F9FBF8, transparent)" }}
+        style={{ background: "linear-gradient(to bottom, var(--color-surface), transparent)" }}
         aria-hidden
       />
       <div className="max-w-7xl mx-auto px-6 relative">
@@ -42,12 +42,12 @@ export default function SolucaoSection() {
           {/* Left: Headline + description */}
           <RevealMotion direction="left" className="md:sticky md:top-28">
             <h2
-              className="text-3xl sm:text-4xl md:text-[2.75rem] font-extrabold tracking-tight text-[#18181B] mb-4 md:mb-5 leading-[1.1]"
+              className="text-3xl sm:text-4xl md:text-[2.75rem] font-semibold tracking-tight text-ink mb-4 md:mb-5 leading-[1.1]"
               style={{ letterSpacing: "-0.025em" }}
             >
               {content.solucao.headline}
             </h2>
-            <p className="text-base text-[#52525B] leading-relaxed max-w-[44ch]">
+            <p className="text-base text-muted leading-relaxed max-w-[44ch]">
               {content.solucao.description}
             </p>
           </RevealMotion>
@@ -70,13 +70,13 @@ export default function SolucaoSection() {
                     className={`card-hover group h-full rounded-2xl transition-colors duration-300 ${
                       featured
                         ? "p-6 md:p-8 text-white"
-                        : "p-5 md:p-6 bg-white/70 border border-[#D1FAE5] hover:bg-white"
+                        : "p-5 md:p-6 bg-white/70 border border-mint-soft hover:bg-white"
                     }`}
                     style={
                       featured
                         ? {
                             background:
-                              "radial-gradient(circle at 90% -10%, rgba(242,169,59,0.14), transparent 55%), linear-gradient(135deg, #065F46, #0B4A38)",
+                              "radial-gradient(circle at 90% -10%, rgba(242,169,59,0.14), transparent 55%), linear-gradient(135deg, var(--color-brand), var(--color-brand-deep))",
                           }
                         : undefined
                     }
@@ -86,33 +86,33 @@ export default function SolucaoSection() {
                         className={`shrink-0 w-11 h-11 rounded-xl flex items-center justify-center mt-0.5 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-110 group-hover:-rotate-3 ${
                           featured
                             ? "bg-white/10 group-hover:bg-white/20"
-                            : "group-hover:shadow-lg group-hover:shadow-[#065F46]/20"
+                            : "group-hover:shadow-lg group-hover:shadow-brand/20"
                         }`}
                         style={
                           featured
                             ? undefined
-                            : { background: "linear-gradient(135deg, #065F46, #0d3d30)" }
+                            : { background: "linear-gradient(135deg, var(--color-brand), var(--color-brand-deep))" }
                         }
                       >
                         {Icon && (
                           <Icon
                             weight="duotone"
                             size={20}
-                            color={featured ? "#F2A93B" : "#ECFDF5"}
+                            className={featured ? "text-accent" : "text-brand-light"}
                           />
                         )}
                       </div>
                       <div>
                         <h3
-                          className={`text-base font-bold mb-1.5 ${
-                            featured ? "text-white" : "text-[#18181B]"
+                          className={`text-base font-semibold mb-1.5 ${
+                            featured ? "text-white" : "text-ink"
                           }`}
                         >
                           {feature.title}
                         </h3>
                         <p
                           className={`text-sm leading-relaxed ${
-                            featured ? "text-white/75 max-w-[52ch]" : "text-[#71717A] max-w-[40ch]"
+                            featured ? "text-white/75 max-w-[52ch]" : "text-secondary-ink max-w-[40ch]"
                           }`}
                         >
                           {feature.description}

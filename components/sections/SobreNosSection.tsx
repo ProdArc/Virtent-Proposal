@@ -6,8 +6,6 @@ import { RevealMotion } from "@/components/ui/RevealMotion";
 import { useContent } from "@/lib/content-context";
 import { Buildings, SealCheck, Strategy } from "@phosphor-icons/react/dist/ssr";
 
-const FONT = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif";
-const PANEL_BG = "#08211B"; // mesmo petrol do Resultados
 
 function useCountUp(target: number, active: boolean) {
   const [count, setCount] = useState(0);
@@ -47,36 +45,29 @@ export default function SobreNosSection() {
   const cardBase = "rounded-2xl border border-white/[0.07] hover:border-white/[0.16] transition-colors duration-300 h-full";
 
   return (
-    <section
-      id="sobre"
-      style={{
-        background: "#FCFCF7",
-        padding: "80px 24px",
-        fontFamily: FONT,
-        borderTop: "1px solid #e5e5de",
-      }}
-    >
-      <div style={{ maxWidth: "1160px", margin: "0 auto" }}>
+    <section id="sobre" className="border-t border-border bg-surface py-16 sm:py-20">
+      <div className="mx-auto max-w-7xl px-6">
         <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.25fr] gap-10 lg:gap-14 items-center">
 
           {/* Left: text */}
-          <div className="text-center lg:text-left">
+          <div>
             <RevealMotion once={false}>
-              <p style={{ fontSize: "12px", letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 500, color: "#065F46", marginBottom: "16px", fontFamily: FONT }}>
-                {content.sobreNos.eyebrow}
-              </p>
+              <p className="mb-3 text-sm font-medium text-brand">{content.sobreNos.eyebrow}</p>
             </RevealMotion>
 
             <RevealMotion delay={0.1} once={false}>
-              <h2 style={{ fontWeight: 800, letterSpacing: "-0.02em", color: "#0a0a0a", marginBottom: "16px", lineHeight: 1.25, fontFamily: FONT, fontSize: "clamp(22px, 3vw, 32px)" }}>
+              <h2
+                className="mb-4 text-2xl font-semibold leading-[1.15] text-ink sm:text-3xl md:text-4xl"
+                style={{ letterSpacing: "-0.02em" }}
+              >
                 {before}
-                <span style={{ color: "#065F46" }}>{content.sobreNos.headlineHighlight}</span>
+                <span className="text-brand">{content.sobreNos.headlineHighlight}</span>
                 {after}
               </h2>
             </RevealMotion>
 
             <RevealMotion delay={0.2} once={false}>
-              <p style={{ fontSize: "14px", color: "#888", lineHeight: 1.65, fontFamily: FONT }}>
+              <p className="max-w-[52ch] text-base leading-relaxed text-muted">
                 {content.sobreNos.description}
               </p>
             </RevealMotion>
@@ -90,24 +81,24 @@ export default function SobreNosSection() {
               <div
                 className={`${cardBase} flex flex-col justify-between p-6 md:p-7`}
                 style={{
-                  background: `radial-gradient(circle at 88% -6%, rgba(242,169,59,0.13), transparent 55%), ${PANEL_BG}`,
+                  background: `radial-gradient(circle at 88% -6%, rgba(242,169,59,0.13), transparent 55%), var(--color-petrol)`,
                 }}
               >
                 <div
                   className="w-10 h-10 rounded-full flex items-center justify-center"
                   style={{ background: "rgba(242,169,59,0.12)" }}
                 >
-                  <Buildings weight="duotone" size={20} color="#F2A93B" />
+                  <Buildings weight="duotone" size={20} className="text-accent" />
                 </div>
 
                 <div className="mt-8 sm:mt-0">
                   <div
                     style={{
                       fontSize: "clamp(52px, 6vw, 72px)",
-                      fontWeight: 800,
+                      fontWeight: 600,
                       letterSpacing: "-0.03em",
                       lineHeight: 1,
-                      color: "#F2A93B",
+                      color: "var(--color-accent)",
                       textShadow: "0 0 32px rgba(242,169,59,0.35)",
                       fontVariantNumeric: "tabular-nums",
                     }}
@@ -115,10 +106,10 @@ export default function SobreNosSection() {
                     {count}
                     {franquias.suffix}
                   </div>
-                  <p className="text-white font-semibold text-base mt-3 leading-snug" style={{ fontFamily: FONT }}>
+                  <p className="text-white font-semibold text-base mt-3 leading-snug">
                     {franquias.title}
                   </p>
-                  <p className="text-sm mt-1.5 leading-relaxed" style={{ color: "#B9C9C2", fontFamily: FONT }}>
+                  <p className="text-sm mt-1.5 leading-relaxed text-on-petrol-soft">
                     {franquias.label}
                   </p>
                 </div>
@@ -127,17 +118,17 @@ export default function SobreNosSection() {
 
             {/* Card 2 — gestores aprovam */}
             <RevealMotion delay={0.4} once={false}>
-              <div className={`${cardBase} p-5 md:p-6`} style={{ background: PANEL_BG }}>
+              <div className={`${cardBase} bg-petrol p-5 md:p-6`}>
                 <div className="flex items-center justify-between mb-4">
                   {/* Avatares de gestores */}
                   <div className="flex items-center">
                     {["G", "M", "R"].map((initial, i) => (
                       <div
                         key={i}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold text-white"
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold text-white"
                         style={{
-                          background: `linear-gradient(135deg, ${["#065F46", "#0B7A5C", "#10B981"][i]}, #08211B)`,
-                          border: "2px solid #0E2C23",
+                          background: `linear-gradient(135deg, ${["var(--color-brand)", "color-mix(in oklab, var(--color-brand) 60%, var(--color-brand-vivid))", "var(--color-brand-vivid)"][i]}, var(--color-petrol))`,
+                          border: "2px solid var(--color-petrol-raised)",
                           marginLeft: i === 0 ? 0 : "-8px",
                           zIndex: 3 - i,
                           position: "relative",
@@ -149,17 +140,17 @@ export default function SobreNosSection() {
                   </div>
                   {/* Selo de metas batidas */}
                   <span
-                    className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full"
-                    style={{ background: "rgba(242,169,59,0.14)", color: "#F2A93B" }}
+                    className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full"
+                    style={{ background: "rgba(242,169,59,0.14)", color: "var(--color-accent)" }}
                   >
                     <SealCheck weight="fill" size={11} />
                     {gestores.badge}
                   </span>
                 </div>
-                <p className="text-white font-semibold text-[15px] leading-snug" style={{ fontFamily: FONT }}>
+                <p className="text-white font-semibold text-[15px] leading-snug">
                   {gestores.title}
                 </p>
-                <p className="text-[13px] mt-1 leading-relaxed" style={{ color: "#B9C9C2", fontFamily: FONT }}>
+                <p className="text-sm mt-1 leading-relaxed text-on-petrol-soft">
                   {gestores.label}
                 </p>
               </div>
@@ -167,30 +158,30 @@ export default function SobreNosSection() {
 
             {/* Card 3 — estratégias prontas */}
             <RevealMotion delay={0.5} once={false}>
-              <div className={`${cardBase} p-5 md:p-6`} style={{ background: PANEL_BG }}>
+              <div className={`${cardBase} bg-petrol p-5 md:p-6`}>
                 <div className="flex items-center gap-2.5 mb-3">
                   <div
                     className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
                     style={{ background: "rgba(16,185,129,0.14)" }}
                   >
-                    <Strategy weight="duotone" size={17} color="#6EE7B7" />
+                    <Strategy weight="duotone" size={17} className="text-mint" />
                   </div>
-                  <p className="text-white font-semibold text-[15px]" style={{ fontFamily: FONT }}>
+                  <p className="text-white font-semibold text-[15px]">
                     {estrategias.title}
                   </p>
                 </div>
-                <p className="text-[13px] leading-relaxed mb-3.5" style={{ color: "#B9C9C2", fontFamily: FONT }}>
+                <p className="text-sm leading-relaxed mb-3.5 text-on-petrol-soft">
                   {estrategias.label}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {estrategias.chips.map((chip) => (
                     <span
                       key={chip}
-                      className="text-[11px] font-medium px-2.5 py-1 rounded-full"
+                      className="text-xs font-medium px-2.5 py-1 rounded-full"
                       style={{
                         background: "rgba(255,255,255,0.05)",
                         border: "1px solid rgba(255,255,255,0.10)",
-                        color: "#D7E4DE",
+                        color: "var(--color-on-petrol)",
                       }}
                     >
                       {chip}

@@ -50,11 +50,11 @@ export default function PorQueNasceuSection() {
   const closingTail = closing.slice(cut + 1);
 
   return (
-    <section id="origem" className="relative py-12 sm:py-16 md:py-24 bg-[#F0F5F3]">
+    <section id="origem" className="relative py-12 sm:py-16 md:py-24 bg-surface-alt">
       {/* Bleed suave a partir do fundo da seção anterior — sem corte seco */}
       <div
         className="absolute inset-x-0 top-0 h-16 md:h-24 pointer-events-none"
-        style={{ background: "linear-gradient(to bottom, #FCFCF7, transparent)" }}
+        style={{ background: "linear-gradient(to bottom, var(--color-surface), transparent)" }}
         aria-hidden
       />
 
@@ -62,16 +62,16 @@ export default function PorQueNasceuSection() {
         <div className="grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-8 md:gap-16">
           {/* Left: eyebrow + heading + intro */}
           <RevealMotion direction="left" className="md:sticky md:top-28 self-start">
-            <p className="text-xs uppercase tracking-[0.18em] font-medium text-[#065F46] mb-3">
+            <p className="text-sm font-medium text-brand mb-3">
               {content.porQueNasceu.eyebrow}
             </p>
             <h2
-              className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-[#18181B] mb-4 md:mb-5"
+              className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-ink mb-4 md:mb-5"
               style={{ letterSpacing: "-0.02em" }}
             >
               {content.porQueNasceu.headline}
             </h2>
-            <p className="text-sm text-[#52525B] leading-relaxed max-w-[44ch]">
+            <p className="text-sm text-muted leading-relaxed max-w-[44ch]">
               {content.porQueNasceu.intro}
             </p>
           </RevealMotion>
@@ -80,12 +80,12 @@ export default function PorQueNasceuSection() {
           <div ref={listRef} className="relative">
             {/* Trilha */}
             <div
-              className="absolute left-[9px] top-2 bottom-2 w-px bg-[#065F46]/10"
+              className="absolute left-[9px] top-2 bottom-2 w-px bg-brand/10"
               aria-hidden
             />
             {/* Progresso — desenha com o scroll */}
             <motion.div
-              className="absolute left-[8.5px] top-2 bottom-2 w-[2px] rounded-full bg-[#065F46] origin-top"
+              className="absolute left-[8.5px] top-2 bottom-2 w-[2px] rounded-full bg-brand origin-top"
               style={{ scaleY: reduce ? 1 : scrollYProgress }}
               aria-hidden
             />
@@ -102,17 +102,17 @@ export default function PorQueNasceuSection() {
                   className="grid grid-cols-[auto_1fr] gap-5 md:gap-8 py-4 md:py-6"
                 >
                   <span
-                    className={`relative z-10 inline-flex justify-center font-[family-name:var(--font-geist-mono)] text-xs pt-0.5 w-5 shrink-0 bg-[#F0F5F3] py-1 -my-1 transition-colors duration-300 ${
-                      i < allPassed ? "text-[#065F46] font-semibold" : "text-[#A1A1AA]"
+                    className={`relative z-10 inline-flex justify-center tabular-nums text-xs pt-0.5 w-5 shrink-0 bg-surface-alt py-1 -my-1 transition-colors duration-300 ${
+                      i < allPassed ? "text-brand font-semibold" : "text-secondary-ink"
                     }`}
                   >
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <div>
-                    <h3 className="text-sm font-semibold text-[#18181B] mb-1.5">
+                    <h3 className="text-sm font-semibold text-ink mb-1.5">
                       {item.title}
                     </h3>
-                    <p className="text-sm text-[#71717A] leading-relaxed">
+                    <p className="text-sm text-muted leading-relaxed">
                       {item.description}
                     </p>
                   </div>
@@ -124,13 +124,13 @@ export default function PorQueNasceuSection() {
 
         {/* Closing statement — o beat emocional da seção */}
         <RevealMotion delay={0.2} blur className="mt-10 md:mt-14">
-          <div className="rounded-2xl bg-[#ECFDF5] border-l-4 border-[#065F46] p-5 sm:p-7 md:p-8">
-            <p className="text-base sm:text-lg font-medium text-[#065F46] leading-relaxed max-w-[56ch]">
+          <div className="rounded-2xl bg-brand-light border-l-4 border-brand p-5 sm:p-7 md:p-8">
+            <p className="text-base sm:text-lg font-medium text-brand leading-relaxed max-w-[56ch]">
               &ldquo;{closingHead}
               <span className="relative inline-block">
                 {closingTail}
                 <motion.span
-                  className="absolute left-0 -bottom-0.5 h-[3px] w-full rounded-full bg-[#F2A93B] origin-left"
+                  className="absolute left-0 -bottom-0.5 h-[3px] w-full rounded-full bg-accent origin-left"
                   initial={reduce ? false : { scaleX: 0 }}
                   whileInView={{ scaleX: 1 }}
                   viewport={{ once: true }}

@@ -1,14 +1,82 @@
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import {
+  ArrowRight,
+  Bank,
+  ChartBar,
+  FileText,
+  HandCoins,
+  Receipt,
+  Wallet,
+} from "@phosphor-icons/react/dist/ssr";
+import type { Icon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { getSessionUser } from "@/lib/auth";
 import { isPhone } from "@/lib/device";
 import { listProposals } from "@/lib/proposals";
 import { listFinancialClients, getBillingSummaryByClient } from "@/lib/financial";
-import { LogoutButton } from "@/components/ui/LogoutButton";
+import { PageHeader } from "@/components/financeiro/ui";
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const SHORTCUTS: { href: string; label: string; icon: Icon }[] = [
+  { href: "/financeiro/dashboard", label: "Dashboard", icon: ChartBar },
+  { href: "/financeiro/pagar", label: "A pagar", icon: Receipt },
+  { href: "/financeiro/caixa", label: "Caixa", icon: Bank },
+  { href: "/financeiro/meta", label: "Repasse Meta", icon: HandCoins },
+];
+
+/** Cartão de uma área: ele todo leva a `href`; `children` fica por cima, com links próprios. */
+function AreaCard({
+  href,
+  icon: IconCmp,
+  title,
+  description,
+  value,
+  unit,
+  note,
+  children,
+}: {
+  href: string;
+  icon: Icon;
+  title: string;
+  description: string;
+  value: string;
+  unit: string;
+  note?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="group relative flex flex-col rounded-3xl bg-card p-5 shadow-card transition-shadow hover:shadow-float sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-light text-brand-ink">
+          <IconCmp size={20} aria-hidden="true" />
+        </span>
+        <ArrowRight
+          size={18}
+          aria-hidden="true"
+          className="text-secondary-ink transition-[translate,color] group-hover:translate-x-0.5 group-hover:text-ink"
+        />
+      </div>
+      <h2 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-ink">
+        <Link
+          href={href}
+          className="after:absolute after:inset-0 after:rounded-3xl focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand/50"
+        >
+          {title}
+        </Link>
+      </h2>
+      <p className="mt-1 text-sm text-secondary-ink">{description}</p>
+      <p className="mt-5 text-[34px] font-semibold leading-none tracking-[-0.025em] tabular-nums text-ink">
+        {value}
+        <span className="ml-2 text-sm font-normal tracking-normal text-secondary-ink">{unit}</span>
+      </p>
+      {note && <p className="mt-2 text-[13px] text-secondary-ink">{note}</p>}
+      {children}
+    </section>
+  );
+}
 
 // Os números dos cards (propostas cadastradas, cobranças em aberto) mudam a
 // cada acesso — sem cache, senão o painel fica desatualizado.
@@ -18,128 +86,67 @@ export default async function PainelPage() {
   // No celular não há o que escolher: financeiro é o uso do dia a dia.
   if (await isPhone()) redirect("/financeiro");
 
-  const user = await getSessionUser();
-
-  let proposalsCount = 0;
-  let clientsCount = 0;
-  let openTotal = 0;
-
-  try {
-    const proposals = await listProposals();
-    proposalsCount = proposals.length;
-  } catch {
-    // Card mostra "—" se o Supabase não estiver configurado; não é um erro fatal do painel.
-  }
-
-  try {
-    const [clients, summaries] = await Promise.all([listFinancialClients(), getBillingSummaryByClient()]);
-    clientsCount = clients.length;
-    openTotal = Object.values(summaries).reduce((sum, s) => sum + s.openTotal, 0);
-  } catch {
-    // idem
-  }
+  // Sem banco configurado o número vira "—"; o painel continua servindo de menu.
+  const [user, proposals, finance] = await Promise.all([
+    getSessionUser(),
+    listProposals()
+      .then((list) => list.length)
+      .catch(() => null),
+    Promise.all([listFinancialClients(), getBillingSummaryByClient()])
+      .then(([clients, summaries]) => ({
+        clients: clients.length,
+        open: Object.values(summaries).reduce((sum, s) => sum + s.openTotal, 0),
+      }))
+      .catch(() => null),
+  ]);
 
   return (
-    <main className="min-h-screen bg-[#F9FBF8] py-12 sm:py-16 px-6">
-      <div className="max-w-4xl mx-auto">
-        <div className="flex items-start justify-between gap-4 mb-10">
-          <div className="flex items-center gap-3">
-            <Image
-              src="/images/virtent-logo-icon.png"
-              alt="Virtent"
-              width={40}
-              height={40}
-              className="rounded-lg"
-            />
-            <div>
-              <p className="text-xs uppercase tracking-[0.18em] font-semibold text-[#065F46] mb-1">
-                Virtent
-              </p>
-              <h1 className="text-2xl font-extrabold tracking-tight text-[#18181B]">Painel</h1>
-            </div>
-          </div>
-          <div className="flex items-center gap-4 shrink-0 pt-1">
-            {user && (
-              <p className="text-sm text-[#71717A]">
-                Olá, <span className="font-semibold text-[#18181B]">{capitalize(user)}</span>
-              </p>
-            )}
-            <LogoutButton />
-          </div>
-        </div>
+    <>
+      <PageHeader
+        title={user ? `Olá, ${capitalize(user)}` : "Painel"}
+        subtitle="Escolha por onde começar."
+      />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <Link
-            href="/propostas"
-            className="group rounded-2xl border border-[#E4E4E7] bg-white p-6 sm:p-8 hover:border-[#065F46]/40 hover:shadow-sm transition-all duration-150"
-          >
-            <p className="text-xs uppercase tracking-[0.18em] font-semibold text-[#065F46] mb-3">
-              Comercial
-            </p>
-            <h2 className="text-lg font-bold text-[#18181B] mb-2">Propostas</h2>
-            <p className="text-sm text-[#71717A] leading-relaxed mb-6">
-              Crie e acompanhe propostas comerciais enviadas aos clientes.
-            </p>
-            <div className="flex items-center justify-between">
-              <p className="text-2xl font-extrabold text-[#18181B]">
-                {proposalsCount || "—"}
-                <span className="text-xs font-medium text-[#A1A1AA] ml-1.5">
-                  proposta{proposalsCount === 1 ? "" : "s"}
-                </span>
-              </p>
-              <span className="text-sm font-semibold text-[#065F46] group-hover:text-[#047857] transition-colors">
-                Ver propostas →
-              </span>
-            </div>
-          </Link>
-
-          <Link
-            href="/financeiro"
-            className="group rounded-2xl border border-[#E4E4E7] bg-white p-6 sm:p-8 hover:border-[#065F46]/40 hover:shadow-sm transition-all duration-150"
-          >
-            <p className="text-xs uppercase tracking-[0.18em] font-semibold text-[#065F46] mb-3">
-              Financeiro
-            </p>
-            <h2 className="text-lg font-bold text-[#18181B] mb-2">Controle financeiro</h2>
-            <p className="text-sm text-[#71717A] leading-relaxed mb-6">
-              Implantação, mensalidades, comprovantes, NFe e cobrança por e-mail.
-            </p>
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-2xl font-extrabold text-[#18181B]">
-                  {clientsCount || "—"}
-                  <span className="text-xs font-medium text-[#A1A1AA] ml-1.5">
-                    cliente{clientsCount === 1 ? "" : "s"}
-                  </span>
-                </p>
-                {openTotal > 0 && (
-                  <p className="text-xs text-[#B45309] font-medium mt-0.5">
-                    {currency.format(openTotal)} em aberto
-                  </p>
-                )}
-              </div>
-              <span className="text-sm font-semibold text-[#065F46] group-hover:text-[#047857] transition-colors">
-                Ver financeiro →
-              </span>
-            </div>
-          </Link>
-        </div>
-
-        <Link
-          href="/financeiro/dashboard"
-          className="group mt-5 flex items-center justify-between gap-4 rounded-2xl border border-[#E4E4E7] bg-white px-6 py-5 hover:border-[#065F46]/40 hover:shadow-sm transition-all duration-150"
+      <div className="grid gap-4 md:grid-cols-[1.35fr_1fr]">
+        <AreaCard
+          href="/financeiro"
+          icon={Wallet}
+          title="Financeiro"
+          description="Cobranças, contas a pagar, caixa e resultado."
+          value={finance ? currency.format(finance.open) : "—"}
+          unit="em aberto"
+          note={
+            finance
+              ? `${finance.clients} ${finance.clients === 1 ? "cliente cadastrado" : "clientes cadastrados"}`
+              : undefined
+          }
         >
-          <div>
-            <h2 className="text-sm font-bold text-[#18181B] mb-0.5">Dashboard financeiro</h2>
-            <p className="text-sm text-[#71717A]">
-              Evolução mensal, atrasos e comissão, com filtros por período e cliente.
-            </p>
-          </div>
-          <span className="shrink-0 text-sm font-semibold text-[#065F46] group-hover:text-[#047857] transition-colors">
-            Abrir →
-          </span>
-        </Link>
+          <nav
+            aria-label="Atalhos do financeiro"
+            className="relative mt-6 flex flex-wrap gap-2 border-t border-hairline pt-4"
+          >
+            {SHORTCUTS.map(({ href, label, icon: IconCmp }) => (
+              <Link
+                key={href}
+                href={href}
+                className="inline-flex h-[30px] items-center gap-[7px] rounded-lg bg-control px-3 text-[13px] font-medium text-ink shadow-bevel-in transition-colors hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 pointer-coarse:h-11"
+              >
+                <IconCmp size={15} aria-hidden="true" className="text-muted" />
+                {label}
+              </Link>
+            ))}
+          </nav>
+        </AreaCard>
+
+        <AreaCard
+          href="/propostas"
+          icon={FileText}
+          title="Propostas"
+          description="Crie propostas e copie o link para enviar ao cliente."
+          value={proposals === null ? "—" : String(proposals)}
+          unit={proposals === 1 ? "proposta" : "propostas"}
+        />
       </div>
-    </main>
+    </>
   );
 }

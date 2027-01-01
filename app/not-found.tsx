@@ -1,22 +1,18 @@
-import Link from "next/link";
+import { content } from "@/lib/content";
 
 export default function NotFound() {
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#F9FBF8] px-6 text-center">
-      <p className="text-xs uppercase tracking-[0.18em] font-semibold text-[#065F46]">
-        Virtent
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-surface px-6 text-center">
+      <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink">Proposta não encontrada</h1>
+      <p className="mt-2 max-w-[42ch] text-sm leading-relaxed text-secondary-ink">
+        O link pode ter vindo incompleto ou a proposta foi substituída. Peça o link certo ao seu consultor.
       </p>
-      <h1 className="text-2xl font-extrabold text-[#18181B]">Proposta não encontrada</h1>
-      <p className="text-sm text-[#71717A] max-w-[42ch] leading-relaxed">
-        Esse link pode ter expirado ou não existir. Fale com seu consultor Virtent para
-        receber o link correto.
-      </p>
-      <Link
-        href="/"
-        className="text-sm font-semibold text-[#065F46] hover:text-[#047857] transition-colors duration-200 mt-2"
+      <a
+        href={`mailto:${content.company.email}`}
+        className="mt-6 inline-flex items-center rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
       >
-        Voltar
-      </Link>
+        Escrever para a Virtent
+      </a>
     </main>
   );
 }

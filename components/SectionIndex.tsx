@@ -64,7 +64,7 @@ export function SectionIndex() {
           className="absolute left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full"
           style={{
             top: `${progress * 100}%`,
-            background: isDark ? "#F2A93B" : "#065F46",
+            background: isDark ? "var(--color-accent)" : "var(--color-brand)",
             boxShadow: isDark ? "0 0 0 4px rgba(242,169,59,0.18)" : "0 0 0 4px rgba(6,95,70,0.12)",
             transition: "top 0.2s linear, background 0.3s ease, box-shadow 0.3s ease",
           }}
@@ -72,17 +72,17 @@ export function SectionIndex() {
       </div>
 
       {/* Contador de seção — estilo Apple: número atual em destaque, total em cinza */}
-      <div className="flex items-baseline gap-[3px] font-[family-name:var(--font-geist-mono)] text-xs">
+      <div className="flex items-baseline gap-[3px] tabular-nums text-xs">
         <span
           key={active}
           className="font-semibold tabular-nums transition-colors duration-300"
-          style={{ color: isDark ? "#FFFFFF" : "#18181B", animation: "sectionIndexFade 0.35s ease" }}
+          style={{ color: isDark ? "white" : "var(--color-ink)", animation: "sectionIndexFade 0.35s ease" }}
         >
           {active + 1}
         </span>
         <span
           className="transition-colors duration-300"
-          style={{ color: isDark ? "rgba(255,255,255,0.5)" : "#A1A1AA" }}
+          style={{ color: isDark ? "rgba(255,255,255,0.7)" : "var(--color-secondary-ink)" }}
         >
           /{total}
         </span>

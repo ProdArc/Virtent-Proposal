@@ -21,20 +21,20 @@ export default function ConversaSection() {
   }
 
   return (
-    <section id="conversa" className="relative py-16 sm:py-20 md:py-28 bg-[#ECFDF5]">
+    <section id="conversa" className="relative py-16 sm:py-20 md:py-28 bg-brand-light">
       <div className="relative max-w-7xl mx-auto px-6">
         {/* Header */}
         <RevealMotion className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
-          <p className="text-xs uppercase tracking-[0.18em] font-medium text-[#065F46] mb-3">
+          <p className="text-sm font-medium text-brand mb-3">
             {content.conversa.eyebrow}
           </p>
           <h2
-            className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-[#18181B] mb-4"
+            className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-ink mb-4"
             style={{ letterSpacing: "-0.02em" }}
           >
             {content.conversa.headline}
           </h2>
-          <p className="text-sm sm:text-base text-[#52525B] leading-relaxed max-w-[48ch] mx-auto">
+          <p className="text-sm sm:text-base text-muted leading-relaxed max-w-[48ch] mx-auto">
             {content.conversa.description}
           </p>
         </RevealMotion>
@@ -74,10 +74,10 @@ export default function ConversaSection() {
                       ? { duration: 0.2 }
                       : { type: "spring", stiffness: 320, damping: 22, delay: 0.5 }
                   }
-                  className="absolute -top-4 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full text-xs font-bold shadow-lg whitespace-nowrap"
+                  className="absolute -top-4 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full text-xs font-semibold shadow-lg whitespace-nowrap"
                   style={{
-                    background: "#F2A93B",
-                    color: "#08211B",
+                    background: "var(--color-accent)",
+                    color: "var(--color-petrol)",
                     fontVariantNumeric: "tabular-nums",
                     boxShadow: "0 8px 24px rgba(242,169,59,0.35)",
                   }}
@@ -116,7 +116,7 @@ export default function ConversaSection() {
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.4, ease: PAGE_EASE }}
                   onClick={replay}
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-[#065F46] hover:text-[#047857] transition-colors duration-200"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:text-brand-hover transition-colors duration-200"
                 >
                   <ArrowCounterClockwise size={15} weight="bold" />
                   {content.conversa.replay}

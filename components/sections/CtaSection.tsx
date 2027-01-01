@@ -27,13 +27,13 @@ export default function CtaSection() {
           "radial-gradient(ellipse 65% 85% at 50% 55%, rgba(6,95,70,0.40) 0%, transparent 70%)," +
           "radial-gradient(ellipse 45% 40% at 88% 4%, rgba(242,169,59,0.11) 0%, transparent 60%)," +
           "radial-gradient(ellipse 40% 45% at 8% 96%, rgba(16,185,129,0.10) 0%, transparent 60%)," +
-          "#08211B",
+          "var(--color-petrol)",
       }}
     >
       {/* Bleed suave a partir da seção clara anterior */}
       <div
         className="absolute inset-x-0 top-0 h-20 md:h-28 pointer-events-none"
-        style={{ background: "linear-gradient(to bottom, #F9FBF8, transparent)" }}
+        style={{ background: "linear-gradient(to bottom, var(--color-surface), transparent)" }}
         aria-hidden
       />
 
@@ -42,7 +42,7 @@ export default function CtaSection() {
         [0, 1, 2].map((i) => (
           <motion.div
             key={i}
-            className="absolute left-1/2 top-1/2 rounded-full border border-[#10B981]/15 pointer-events-none"
+            className="absolute left-1/2 top-1/2 rounded-full border border-brand-vivid/15 pointer-events-none"
             style={{ width: 320, height: 320, x: "-50%", y: "-50%" }}
             animate={{ scale: [1, 3.1], opacity: [0.45, 0] }}
             transition={{
@@ -56,7 +56,7 @@ export default function CtaSection() {
         ))}
       {reduce && (
         <div
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#10B981]/10 pointer-events-none"
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand-vivid/10 pointer-events-none"
           style={{ width: 560, height: 560 }}
           aria-hidden
         />
@@ -76,7 +76,7 @@ export default function CtaSection() {
 
         {/* Headline — linha final em gradiente verde→âmbar com shine, eco do hero e do pico */}
         <h2
-          className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold leading-[1.08] text-white mb-4 sm:mb-6"
+          className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-semibold leading-[1.08] text-white mb-4 sm:mb-6"
           style={{ letterSpacing: "-0.03em" }}
         >
           {lines.map((line, i) => (
@@ -101,7 +101,7 @@ export default function CtaSection() {
                 ? {
                     style: {
                       backgroundImage:
-                        "linear-gradient(100deg, #34D399 12%, #A7F3D0 32%, #F2C063 55%, #F2A93B 74%, #34D399 94%)",
+                        "linear-gradient(100deg, var(--color-mint) 12%, var(--color-mint-soft) 32%, var(--color-accent) 70%, var(--color-mint) 94%)",
                       backgroundSize: "220% auto",
                       WebkitBackgroundClip: "text",
                       backgroundClip: "text",
@@ -137,10 +137,10 @@ export default function CtaSection() {
         >
           <a
             href={content.ctaFinal.ctaHref}
-            className="cta-shine-white group inline-flex items-center gap-2.5 rounded-xl px-7 sm:px-9 py-3.5 sm:py-4 text-sm sm:text-base font-bold transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] active:translate-y-0"
+            className="cta-shine-white group inline-flex items-center gap-2.5 rounded-xl px-7 sm:px-9 py-3.5 sm:py-4 text-sm sm:text-base font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] active:translate-y-0"
             style={{
-              background: "linear-gradient(120deg, #F2A93B, #EFB558)",
-              color: "#08211B",
+              background: "var(--color-accent)",
+              color: "var(--color-petrol)",
               boxShadow:
                 "0 12px 40px -8px rgba(242,169,59,0.45), 0 4px 14px -4px rgba(0,0,0,0.35)",
             }}
@@ -162,7 +162,7 @@ export default function CtaSection() {
         </motion.div>
 
         {/* Contato direto — reforço discreto sob o CTA */}
-        <motion.p {...reveal(0.75)} className="mt-7 text-xs text-white/35">
+        <motion.p {...reveal(0.75)} className="mt-7 text-xs text-white/60">
           {content.company.email} · {content.company.phone}
         </motion.p>
       </div>

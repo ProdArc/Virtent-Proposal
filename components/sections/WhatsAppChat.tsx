@@ -122,7 +122,7 @@ export function WhatsAppChat({
             {/* AI avatar */}
             <div className="relative shrink-0">
               <div
-                className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[10px] font-bold"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold"
                 style={{
                   background: "linear-gradient(135deg, #25D366 0%, #075E54 100%)",
                   boxShadow: "0 0 0 1.5px rgba(37,211,102,0.4)",
@@ -142,13 +142,13 @@ export function WhatsAppChat({
                   Cláudia
                 </p>
                 <span
-                  className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full tracking-wide uppercase"
-                  style={{ background: "rgba(37,211,102,0.22)", color: "#4ADE80", border: "1px solid rgba(37,211,102,0.3)" }}
+                  className="text-xs font-semibold px-1.5 py-0.5 rounded-full"
+                  style={{ background: "rgba(37,211,102,0.22)", color: "white", border: "1px solid rgba(37,211,102,0.3)" }}
                 >
                   IA
                 </span>
               </div>
-              <p className="text-[11px] mt-0.5" style={{ color: "rgba(168,213,162,0.85)" }}>
+              <p className="text-xs mt-0.5" style={{ color: "rgba(255,255,255,0.85)" }}>
                 Assistente virtual · online
               </p>
             </div>
@@ -201,16 +201,16 @@ export function WhatsAppChat({
                   }}
                 >
                   {"isLink" in msg && msg.isLink ? (
-                    <p className="text-[11.5px] leading-relaxed text-[#065F46] underline underline-offset-2">
+                    <p className="text-[13px] leading-relaxed text-[#065F46] underline underline-offset-2">
                       {msg.text}
                     </p>
                   ) : (
-                    <p className="text-[11.5px] leading-relaxed whitespace-pre-line" style={{ color: "#111B21" }}>
+                    <p className="text-[13px] leading-relaxed whitespace-pre-line" style={{ color: "#111B21" }}>
                       {msg.text}
                     </p>
                   )}
                   <div className="flex items-center justify-end gap-1 mt-0.5">
-                    <span className="text-[9.5px]" style={{ color: "#667781" }}>{msg.time}</span>
+                    <span className="text-xs" style={{ color: "#54656F" }}>{msg.time}</span>
                     {msg.side === "sent" && (
                       <svg width="13" height="8" viewBox="0 0 14 9" fill="none">
                         <path d="M1 4.5l3 3L10 1M6 4.5l3 3" stroke="#34B7F1" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -264,7 +264,7 @@ export function WhatsAppChat({
             }
           >
             <div
-              className="flex-1 rounded-full px-3 py-1.5 text-[11px]"
+              className="flex-1 rounded-full px-3 py-1.5 text-xs"
               style={{ background: "rgba(255,255,255,0.8)", color: "#667781" }}
             >
               Mensagem

@@ -145,7 +145,7 @@ export default function HeroSection() {
         <div className="relative z-10 w-full max-w-7xl mx-auto px-6 pt-[88px] sm:pt-[100px] md:pt-[16vh]">
           <div className="flex flex-col gap-4 sm:gap-5 max-w-lg">
             <motion.div {...stagger(0)}>
-              <span className="inline-flex items-center gap-2 bg-[#ECFDF5] text-[#065F46] text-xs font-medium px-3 py-1.5 rounded-full border border-[#065F46]/20">
+              <span className="inline-flex items-center gap-2 bg-brand-light text-brand text-xs font-medium px-3 py-1.5 rounded-full border border-brand/20">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0 animate-pulse" />
                 {content.proposal.badge} · {content.proposal.number}
               </span>
@@ -153,7 +153,7 @@ export default function HeroSection() {
 
             <motion.h1
               {...stagger(1)}
-              className="text-3xl sm:text-4xl md:text-[3.25rem] font-semibold leading-[1.08] text-[#18181B]"
+              className="text-3xl sm:text-4xl md:text-[3.25rem] font-semibold leading-[1.08] text-ink"
               style={{ letterSpacing: "-0.025em" }}
             >
               A operação do
@@ -161,7 +161,7 @@ export default function HeroSection() {
                 className="block"
                 style={{
                   backgroundImage:
-                    "linear-gradient(90deg, #065F46 30%, #6ee7b7 45%, #d1fae5 50%, #6ee7b7 55%, #065F46 70%)",
+                    "linear-gradient(90deg, var(--color-brand) 30%, var(--color-mint) 45%, var(--color-mint-soft) 50%, var(--color-mint) 55%, var(--color-brand) 70%)",
                   backgroundSize: "300% auto",
                   WebkitBackgroundClip: "text",
                   WebkitTextFillColor: "transparent",
@@ -173,13 +173,13 @@ export default function HeroSection() {
                 Cartão de TODOS
               </span>
               centralizada em um só{" "}
-              <span className="text-[#065F46]">WhatsApp</span>
+              <span className="text-brand">WhatsApp</span>
               .
             </motion.h1>
 
             <motion.p
               {...stagger(2)}
-              className="text-base text-[#52525B] leading-relaxed max-w-[42ch]"
+              className="text-base text-muted leading-relaxed max-w-[42ch]"
             >
               {(() => {
                 const [before, after] = content.hero.body.split("{clientName}");
@@ -187,7 +187,7 @@ export default function HeroSection() {
                   <>
                     {before}
                     <span
-                      className="font-medium text-[#065F46]"
+                      className="font-medium text-brand"
                       style={{
                         background: "linear-gradient(transparent 52%, rgba(110,231,183,0.45) 52%)",
                       }}
@@ -207,14 +207,14 @@ export default function HeroSection() {
           {...stagger(3)}
           className="absolute z-10 bottom-6 sm:bottom-10 left-6 sm:left-10 flex items-center gap-2.5 rounded-2xl bg-white/70 backdrop-blur-sm border border-black/5 pl-2 pr-3.5 py-2 shadow-sm"
         >
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#ECFDF5] flex items-center justify-center shrink-0">
-            <Buildings weight="duotone" size={16} color="#065F46" />
+          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-brand-light flex items-center justify-center shrink-0">
+            <Buildings weight="duotone" size={16} className="text-brand" />
           </div>
           <div className="flex flex-col leading-none min-w-0">
-            <span className="text-[9px] uppercase tracking-[0.14em] text-[#A1A1AA] font-medium mb-0.5">
+            <span className="text-xs text-secondary-ink mb-1">
               Proposta para
             </span>
-            <span className="text-xs sm:text-[13px] font-semibold text-[#18181B] truncate max-w-[180px] sm:max-w-[220px]">
+            <span className="text-xs sm:text-[13px] font-semibold text-ink truncate max-w-[180px] sm:max-w-[220px]">
               {content.client.name}
             </span>
           </div>
@@ -223,7 +223,7 @@ export default function HeroSection() {
         {!reduce && (
           <div
             ref={scrollIndicatorRef}
-            className="absolute bottom-6 sm:bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
+            className="absolute bottom-10 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 md:flex"
             style={{ transition: "opacity 0.5s ease" }}
           >
             <div
@@ -232,11 +232,11 @@ export default function HeroSection() {
                 width: "22px",
                 height: "34px",
                 borderRadius: "11px",
-                border: "1.5px solid #A1A1AA",
+                border: "1.5px solid var(--color-subtle)",
               }}
             >
               <motion.div
-                className="rounded-full bg-[#52525B]"
+                className="rounded-full bg-muted"
                 style={{ width: "3px", height: "6px", marginTop: "5px" }}
                 animate={{ y: [0, 14], opacity: [1, 1, 0] }}
                 transition={{
@@ -257,7 +257,8 @@ export default function HeroSection() {
                   height="7"
                   viewBox="0 0 12 7"
                   fill="none"
-                  stroke="#A1A1AA"
+                  stroke="currentColor"
+                  className="text-subtle"
                   strokeWidth="1.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -276,10 +277,10 @@ export default function HeroSection() {
           </div>
         )}
 
-        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#E4E4E7]">
+        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-border">
           <div
             ref={progressBarRef}
-            className="h-full bg-[#065F46]"
+            className="h-full bg-brand"
             style={{ width: "0%" }}
           />
         </div>
