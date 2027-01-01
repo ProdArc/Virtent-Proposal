@@ -7,7 +7,16 @@ import { btnPrimary, btnSecondary, CardHeader, Panel } from "@/components/financ
 import { connectBankAction, runChargesAction, type BankActionResult } from "./actions";
 
 /** Conexão com o banco e execução da rotina sem esperar o horário do dia. */
-export function BankPanel({ live, enabledCount }: { live: boolean; enabledCount: number }) {
+export function BankPanel({
+  live,
+  liveInvoices,
+  enabledCount,
+}: {
+  live: boolean;
+  /** A rotina também emite a nota fiscal de verdade. */
+  liveInvoices: boolean;
+  enabledCount: number;
+}) {
   const [asking, setAsking] = useState(false);
   const [running, setRunning] = useState<"connect" | "run" | null>(null);
   const [result, setResult] = useState<BankActionResult | null>(null);
@@ -63,7 +72,7 @@ export function BankPanel({ live, enabledCount }: { live: boolean; enabledCount:
       <CenterDialog open={asking} onClose={() => !pending && setAsking(false)} title="Conferir e emitir agora?">
         <p className="text-muted">
           {who}. Quem tem cobrança vencendo em até 10 dias e ainda está sem boleto recebe um
-          {live ? " boleto de verdade, e o e-mail sai se a NFe estiver anexada." : " boleto de teste."} Quem já tem não recebe outro.
+          {live ? ` boleto de verdade${liveInvoices ? " e uma nota fiscal de verdade, e o e-mail sai com os dois." : ", e o e-mail sai se a NFe estiver anexada."}` : " boleto de teste."} Quem já tem não recebe outro.
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" className={btnSecondary} disabled={pending} onClick={() => setAsking(false)}>

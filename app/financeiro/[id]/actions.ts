@@ -102,6 +102,7 @@ export async function updateClientAction(
       firstBillingDate,
       segment: segment || null,
       ...methods.data,
+      legalName: String(formData.get("legalName") || "").trim() || null,
       address: address.data,
     });
     if (applyDueDayToOpenBillings) {

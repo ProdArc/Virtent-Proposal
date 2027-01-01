@@ -10,6 +10,8 @@ import { ActionForm } from "@/components/financeiro/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { getChargeProvider } from "@/lib/charges";
 import { chargesEnabled } from "@/lib/charges/daily";
+import { getInvoiceProvider } from "@/lib/invoices";
+import { findInvoiceProblems } from "@/lib/invoices/issue";
 import { clearChargeProblemAction, setBankChargeEnabledAction } from "./actions";
 import { AddressFinder } from "./AddressFinder";
 import { BankPanel } from "./BankPanel";
@@ -130,12 +132,20 @@ export default async function BoletosPage() {
     }
   }
 
+  // null: nota fiscal desligada.
+  let liveInvoices: boolean | null = null;
+  try {
+    liveInvoices = getInvoiceProvider()?.live ?? null;
+  } catch (err) {
+    bankError ||= err instanceof Error ? err.message : "Erro desconhecido.";
+  }
+
   const checked = clients.map((client) => ({ client, problems: findPayerProblems(payerOf(client)) }));
   const ready = checked.filter((c) => c.problems.length === 0);
   const incomplete = checked.filter((c) => c.problems.length > 0);
-  const searchable = incomplete
-    .filter(({ client }) => !client.address_street && documentKind(client.cnpj ?? "") === "cnpj")
-    .map(({ client }) => ({ id: client.id, name: client.name, cnpj: client.cnpj ?? "" }));
+  const searchable = clients
+    .filter((client) => (!client.address_street || !client.legal_name) && documentKind(client.cnpj ?? "") === "cnpj")
+    .map((client) => ({ id: client.id, name: client.name, cnpj: client.cnpj ?? "" }));
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -162,16 +172,20 @@ export default async function BoletosPage() {
             </p>
           )}
           {bankError && <p role="alert" className="rounded-lg bg-overdue-bg px-3 py-2 text-xs text-overdue-ink">{bankError}</p>}
-          {live !== null && <BankPanel live={live} enabledCount={clients.filter((c) => c.bank_charge_enabled).length} />}
+          {live !== null && <BankPanel live={live} liveInvoices={live && liveInvoices === true} enabledCount={clients.filter((c) => c.bank_charge_enabled).length} />}
           {ready.length > 0 && (
             <section>
               <SectionTitle>Prontos ({ready.length})</SectionTitle>
               <ClientRows
                 canEnable={active}
-                items={ready.map(({ client }) => ({
-                  client,
-                  detail: `${formatCnpj(client.cnpj ?? "")} · ${client.address_city}/${client.address_state}`,
-                }))}
+                items={ready.map(({ client }) => {
+                  const missing = liveInvoices === null ? [] : findInvoiceProblems(client);
+                  const nota = missing.length ? ` · Para a nota fiscal: ${summarize(missing).toLowerCase()}` : "";
+                  return {
+                    client,
+                    detail: `${formatCnpj(client.cnpj ?? "")} · ${client.address_city}/${client.address_state}${nota}`,
+                  };
+                })}
               />
             </section>
           )}

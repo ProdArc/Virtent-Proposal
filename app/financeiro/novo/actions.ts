@@ -65,6 +65,7 @@ export async function createFinancialClientAction(
       firstBillingDate,
       segment: segment || null,
       ...methods.data,
+      legalName: String(formData.get("legalName") || "").trim() || null,
       address: address.data,
     });
     clientId = created.id;

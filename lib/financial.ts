@@ -42,6 +42,8 @@ export interface FinancialClientRow {
   address_city: string | null;
   address_state: string | null;
   address_postal_code: string | null;
+  /** Razão social, como está na Receita. `name` é o apelido da unidade. */
+  legal_name: string | null;
   bank_charge_enabled: boolean;
   created_at: string;
   updated_at: string;
@@ -161,6 +163,7 @@ export interface NewFinancialClientInput {
   billMeta: boolean;
   metaFeePerDispatch: number;
   metaFirstBillingDate: string | null;
+  legalName: string | null;
   address: Address;
 }
 
@@ -176,16 +179,21 @@ function addressColumns(address: Address) {
   };
 }
 
-/** Preenche o endereço de quem ainda não tem. Nunca troca um já cadastrado. Devolve se gravou. */
-export async function fillClientAddress(id: string, address: Address): Promise<boolean> {
-  const { data, error } = await getSupabaseServerClient()
-    .from("financial_clients")
-    .update({ ...addressColumns(address), updated_at: new Date().toISOString() })
-    .eq("id", id)
-    .is("address_street", null)
-    .select("id");
-  if (error) throw new Error(`Falha ao salvar o endereço: ${error.message}`);
-  return (data ?? []).length > 0;
+/** Preenche o endereço e a razão social de quem ainda não tem. Nunca troca o que já está cadastrado. Devolve se gravou. */
+export async function fillClientCompany(id: string, address: Address, legalName: string): Promise<boolean> {
+  const fill = async (column: "address_street" | "legal_name", values: Record<string, string | null>) => {
+    const { data, error } = await getSupabaseServerClient()
+      .from("financial_clients")
+      .update({ ...values, updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .is(column, null)
+      .select("id");
+    if (error) throw new Error(`Falha ao salvar os dados da Receita: ${error.message}`);
+    return (data ?? []).length > 0;
+  };
+  const savedAddress = await fill("address_street", addressColumns(address));
+  const savedName = legalName ? await fill("legal_name", { legal_name: legalName }) : false;
+  return savedAddress || savedName;
 }
 
 export type BillingMethodsInput = Pick<
@@ -376,6 +384,7 @@ export async function createFinancialClient(input: NewFinancialClientInput): Pro
       // Cliente novo com repasse: sem data própria, começa junto da mensalidade.
       meta_first_billing_date:
         input.metaFirstBillingDate ?? (input.billMeta ? input.firstBillingDate : null),
+      legal_name: input.legalName,
       ...addressColumns(input.address),
     })
     .select("id")
@@ -411,6 +420,7 @@ export async function updateFinancialClient(
       bill_meta: input.billMeta,
       meta_fee_per_dispatch: input.metaFeePerDispatch,
       meta_first_billing_date: input.metaFirstBillingDate,
+      legal_name: input.legalName,
       ...addressColumns(input.address),
       updated_at: new Date().toISOString(),
     })

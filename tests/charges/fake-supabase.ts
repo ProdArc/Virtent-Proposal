@@ -9,6 +9,7 @@ const UNIQUE: Record<string, string[][]> = {
   financial_billings: [["client_id", "due_date", "kind"]],
   bank_charge_events: [["event_key"]],
   bank_charge_messages: [["charge_id", "boleto_id", "kind"]],
+  service_invoices: [["reference", "live"]],
 };
 
 // No banco é um índice parcial: uma entrada viva por cobrança (ver lib/cash.ts).
@@ -16,6 +17,10 @@ const sameReceipt = (a: Row, b: Row) =>
   !a.reverses_id && !b.reverses_id && a.source_id != null && a.source_type === b.source_type && a.source_id === b.source_id;
 
 const DEFAULTS: Record<string, Row> = {
+  service_invoices: {
+    number: null, access_key: null, public_url: null, pdf_url: null, problem: null, attempts: 1,
+    issued_at: null, canceled_at: null,
+  },
   bank_charge_messages: { problem: null, attempts: 1, sent_at: null },
   bank_charges: { provider_id: null, boleto_line: null, pix_code: null, problem: null, attempts: 1, issued_at: null, settled_at: null },
   financial_billings: {
@@ -46,7 +51,10 @@ export async function startFakeSupabase() {
   const state = {
     /** Decide, por tabela e dados gravados, se a gravação falha. */
     failWrites: null as ((table: string, row: Row, method: "POST" | "PATCH") => boolean) | null,
+    /** Segura as próximas N listagens de notas até todas chegarem: a corrida acontece sempre, não só às vezes. */
+    holdReads: 0,
   };
+  let held: (() => void)[] = [];
   const table = (name: string) => (tables[name] ??= []);
 
   const server = http.createServer(async (req, res) => {
@@ -54,6 +62,10 @@ export async function startFakeSupabase() {
     for await (const chunk of req) raw += chunk;
     const url = new URL(req.url ?? "/", "http://localhost");
     if (url.pathname.startsWith("/storage/")) {
+      if (req.method !== "GET") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        return res.end(req.method === "DELETE" ? "[]" : JSON.stringify({ Key: "nfes/x", Id: "x" }));
+      }
       res.writeHead(200, { "Content-Type": "application/pdf" });
       return res.end("%PDF-1.5 nota falsa");
     }
@@ -89,6 +101,18 @@ export async function startFakeSupabase() {
     }
     if (req.method === "DELETE") tables[name] = table(name).filter((row) => !rows.includes(row));
 
+    if (req.method === "GET" && name === "service_invoices" && state.holdReads > 0) {
+      await new Promise<void>((release) => {
+        held.push(release);
+        if (held.length < state.holdReads) return;
+        state.holdReads = 0;
+        held.forEach((go) => go());
+        held = [];
+      });
+      // Cada uma recebe a linha como estava, sem ver a mudança das outras.
+      rows = rows.map((row) => ({ ...row }));
+    }
+
     const order = url.searchParams.get("order")?.split(",")[0].split(".")[0];
     if (order) rows = [...rows].sort((a, b) => (String(a[order]) < String(b[order]) ? -1 : 1));
     if (req.headers.accept?.includes("pgrst.object")) {
@@ -104,6 +128,7 @@ export async function startFakeSupabase() {
     reset() {
       for (const name of Object.keys(tables)) tables[name] = [];
       state.failWrites = null;
+      state.holdReads = 0;
     },
     close: () =>
       new Promise<void>((done) => {

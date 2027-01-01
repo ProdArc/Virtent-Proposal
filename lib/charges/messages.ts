@@ -9,6 +9,8 @@ import {
   type FinancialBillingRow,
   type FinancialClientRow,
 } from "../financial";
+import { invoicesEnabled } from "../invoices";
+import { attachedInvoiceProblem } from "../invoices/issue";
 import { getSupabaseServerClient } from "../supabase";
 import { messageOf } from "./reconcile";
 import type { RoutineReport } from "./routine";
@@ -129,6 +131,9 @@ export async function sendChargeMessage({
   const blocked = chargeEmailBlockedReason(client, billing);
   if (blocked) throw new Error(`Não é possível enviar: ${blocked}.`);
   if (!charge.provider_id || !charge.boleto_line) throw new Error("O boleto ainda está sendo registrado no banco.");
+
+  const wrongInvoice = kind === "boleto" && invoicesEnabled() ? await attachedInvoiceProblem(billing) : null;
+  if (wrongInvoice) throw new Error(wrongInvoice);
 
   const message = await claimMessage(charge, kind, resend);
   if (!message) return false;

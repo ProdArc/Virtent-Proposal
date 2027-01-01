@@ -1,4 +1,6 @@
 import "server-only";
+import { getInvoiceProvider } from "../invoices";
+import type { InvoiceProvider } from "../invoices/types";
 import { sendAlert } from "./alerts";
 import { getChargeProvider } from "./index";
 import { messageOf } from "./reconcile";
@@ -14,7 +16,16 @@ export const chargesEnabled = () => process.env.BOLETOS_ATIVOS === "sim";
 export async function runDailyRoutine(): Promise<RoutineReport> {
   const source = { reference: "Rotina diária", clientId: null };
   try {
-    const report = await runDailyCharges({ provider: getChargeProvider(), deadline: Date.now() + WORK_MS });
+    let invoices: InvoiceProvider | null = null;
+    let invoicesProblem = "";
+    try {
+      invoices = getInvoiceProvider();
+    } catch (error) {
+      // Nota mal configurada não pode segurar os boletos.
+      invoicesProblem = messageOf(error);
+    }
+    const report = await runDailyCharges({ provider: getChargeProvider(), invoices, deadline: Date.now() + WORK_MS });
+    if (invoicesProblem) report.problems.push({ reference: "Notas fiscais", clientId: null, text: invoicesProblem });
     const late = { ...source, text: `${report.remaining} itens ficaram para amanhã por falta de tempo` };
     await sendAlert(report.remaining > 0 ? [...report.problems, late] : report.problems);
     return report;

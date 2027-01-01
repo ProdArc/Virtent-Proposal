@@ -27,9 +27,13 @@ import { isLive } from "@/lib/charges/labels";
 import { hasReceipt } from "@/lib/charges/receipt";
 import { listMessages, type ChargeMessageRow } from "@/lib/charges/messages";
 import { listChargesForClient, type BankChargeRow } from "@/lib/charges/store";
+import { getInvoiceProvider } from "@/lib/invoices";
+import { isAttached } from "@/lib/invoices/issue";
+import { invoiceFor, listClientInvoices, type InvoiceRow } from "@/lib/invoices/store";
 import { Attachment } from "./Attachment";
 import { BoletoStatus } from "./BoletoStatus";
 import { EditClientButton } from "./EditClientForm";
+import { InvoiceStatus } from "./InvoiceStatus";
 import { ConfirmButton } from "./ConfirmButton";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -102,6 +106,8 @@ function ChevronIcon() {
 // Status de pagamento muda a cada baixa; e a cobrança do ciclo atual precisa
 // ser gerada (ensureCurrentBilling) sempre que a página é aberta.
 export const dynamic = "force-dynamic";
+// Vale para as ações da tela: a nota fiscal espera a resposta do governo.
+export const maxDuration = 60;
 
 export default async function FinanceiroClientPage({
   params,
@@ -130,6 +136,15 @@ export default async function FinanceiroClientPage({
     messages = await listMessages([...boletos.values()].map((charge) => charge.id));
   } catch (err) {
     console.error("[boletos]", err instanceof Error ? err.message : "erro desconhecido");
+  }
+
+  // null: emissão desligada, e a ficha não fala de nota fiscal.
+  let invoices: { live: boolean; rows: InvoiceRow[] } | null = null;
+  try {
+    const provider = getInvoiceProvider();
+    if (provider) invoices = { live: provider.live, rows: await listClientInvoices(id, provider.live) };
+  } catch (err) {
+    console.error("[notas]", err instanceof Error ? err.message : "erro desconhecido");
   }
 
   let segmentSuggestions: string[] = [];
@@ -196,6 +211,8 @@ export default async function FinanceiroClientPage({
     const boleto = boletos.get(b.id);
     const boletoLive = boleto !== undefined && isLive(boleto);
     const sendBoleto = boletoLive && !b.paid;
+    const invoice = invoices && !isMeta ? invoiceFor(invoices.rows, client, b) : null;
+    const invoiceValid = invoice?.live && invoice.status === "authorized";
     const boletoMessages = messages.filter((m) => m.charge_id === boleto?.id);
     const billingEmailPreview = sendBoleto
       ? renderChargeEmail("boleto", client, b, boleto, boletoMessages.some((m) => m.sent_at && m.boleto_id !== boleto.provider_id))
@@ -273,6 +290,7 @@ export default async function FinanceiroClientPage({
         </div>
 
         {boleto && <BoletoStatus charge={boleto} billing={b} messages={boletoMessages} />}
+        {invoices && !isMeta && <InvoiceStatus invoice={invoice} billing={b} live={invoices.live} />}
 
         <div>
           {future && (
@@ -359,7 +377,11 @@ export default async function FinanceiroClientPage({
                 path={b.nfe_path}
                 url={nfeUrls[b.id]}
                 ids={{ billingId: b.id, clientId: client.id }}
-                confirmText="Excluir a NFe desta cobrança?"
+                confirmText={
+                  invoiceValid && isAttached(invoice, b)
+                    ? "Excluir o arquivo da NFe desta cobrança? A nota continua valendo no governo: para anular, use Cancelar nota."
+                    : "Excluir a NFe desta cobrança?"
+                }
                 upload={uploadNfeAction}
                 remove={deleteNfeAction}
               />
@@ -421,7 +443,7 @@ export default async function FinanceiroClientPage({
             <input type="hidden" name="billingId" value={b.id} />
             <input type="hidden" name="clientId" value={client.id} />
             <ConfirmButton
-              confirmText={`Excluir a cobrança de ${cycleLabel(b.due_date).toLowerCase()}? ${b.paid ? `O recebimento de ${currency.format(total_value)} é estornado no Caixa. ` : ""}${boletoLive ? "O boleto é cancelado no banco. " : ""}Não dá para desfazer.`}
+              confirmText={`Excluir a cobrança de ${cycleLabel(b.due_date).toLowerCase()}? ${b.paid ? `O recebimento de ${currency.format(total_value)} é estornado no Caixa. ` : ""}${boletoLive ? "O boleto é cancelado no banco. " : ""}${invoiceValid ? `A nota fiscal nº ${invoice.number} continua valendo: cancele antes, se for o caso. ` : ""}Não dá para desfazer.`}
               className={btnGhost}
             >
               Excluir cobrança

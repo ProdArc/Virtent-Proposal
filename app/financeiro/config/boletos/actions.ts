@@ -72,6 +72,7 @@ export async function runChargesAction(): Promise<BankActionResult> {
       report.issued.length && count(report.issued.length, "boleto emitido", "boletos emitidos"),
       report.confirmed.length && count(report.confirmed.length, "boleto pronto no banco", "boletos prontos no banco"),
       report.paid.length && count(report.paid.length, "pagamento baixado", "pagamentos baixados"),
+      report.invoiced && count(report.invoiced, "nota fiscal emitida", "notas fiscais emitidas"),
       report.sent && count(report.sent, "e-mail enviado", "e-mails enviados"),
       report.remaining && count(report.remaining, "item ficou", "itens ficaram") + " para depois",
     ].filter(Boolean);

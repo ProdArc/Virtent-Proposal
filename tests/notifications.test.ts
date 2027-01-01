@@ -4,6 +4,7 @@ import type { CashMovementRow } from "../lib/cash";
 import type { BankChargeRow } from "../lib/charges/store";
 import type { FinancialBillingRow, FinancialClientRow } from "../lib/financial";
 import { buildNotifications, isUnread, parseSeen, type NotificationData } from "../lib/notifications";
+import type { InvoiceRow } from "../lib/invoices/store";
 import type { PayableRow } from "../lib/payables";
 
 const TODAY = "2026-06-15";
@@ -29,7 +30,7 @@ const charge = (id: string, extra = {}) =>
   ({ id, client_id: "a", billing_id: null, amount_cents: 1000, problem: null, settled_at: null, received_via: null, updated_at: "2026-06-10T12:00:00Z", ...extra }) as unknown as BankChargeRow;
 
 const build = (data: Partial<NotificationData>) =>
-  buildNotifications({ clients: [], billings: [], payables: [], movements: [], charges: [], ...data }, TODAY);
+  buildNotifications({ clients: [], billings: [], payables: [], movements: [], charges: [], invoices: [], ...data }, TODAY);
 const ids = (data: Partial<NotificationData>) => build(data).map((n) => n.id);
 
 test("mensalidade só vira atraso no dia seguinte, e a mais antiga vem primeiro", () => {
@@ -126,4 +127,12 @@ test("primeira visita considera só os últimos 3 dias, e cookie inválido vale 
   assert.equal(parseSeen(undefined, TODAY), first);
   assert.equal(parseSeen("lixo", TODAY), first);
   assert.equal(parseSeen("2026-06-14T10:00:00.000Z", TODAY), "2026-06-14T10:00:00.000Z");
+});
+
+test("nota fiscal com pendência conta até alguém resolver", () => {
+  const invoice = { id: "n1", client_id: null, billing_id: null, amount_cents: 150_000, problem: "falta a razão social", updated_at: "2026-06-01T12:00:00Z" } as InvoiceRow;
+  const [item] = build({ invoices: [invoice] });
+  assert.equal(item.kind, "invoice");
+  assert.equal(item.text, "Falta a razão social");
+  assert.ok(isUnread(item, "2026-06-15T12:00:00Z"));
 });

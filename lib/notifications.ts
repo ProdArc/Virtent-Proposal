@@ -4,6 +4,8 @@ import { listRecentCharges, type BankChargeRow } from "./charges/store";
 import { dayOf, localToday, shiftDay } from "./dates";
 import { clientStatus, dueText, missingToSend, paymentLabel } from "./financeiro-status";
 import { listAllBillings, listFinancialClients, type FinancialBillingRow, type FinancialClientRow } from "./financial";
+import { invoicesEnabled } from "./invoices";
+import { listInvoicesWithProblem, type InvoiceRow } from "./invoices/store";
 import { listPayables, type PayableRow } from "./payables";
 import { daysUntil } from "./urgency";
 
@@ -21,7 +23,7 @@ const RECEIVED_WINDOW_DAYS = 30;
 /** Quem abre pela primeira vez não recebe um mês de novidades de uma vez. */
 const FIRST_VISIT_DAYS = 3;
 
-export type NotificationKind = "boleto" | "overdue" | "to_send" | "payable" | "received";
+export type NotificationKind = "boleto" | "invoice" | "overdue" | "to_send" | "payable" | "received";
 
 export interface Notification {
   id: string;
@@ -43,6 +45,7 @@ export interface NotificationData {
   payables: PayableRow[];
   movements: CashMovementRow[];
   charges: BankChargeRow[];
+  invoices: InvoiceRow[];
 }
 
 const startOf = (day: string) => `${day}T00:00:00-03:00`;
@@ -89,7 +92,7 @@ function receivedItems({ billings, movements, charges }: NotificationData, today
 }
 
 export function buildNotifications(data: NotificationData, today: string): Notification[] {
-  const { clients, billings, payables, charges } = data;
+  const { clients, billings, payables, charges, invoices } = data;
   const list: Notification[] = [];
   const names = new Map(clients.map((c) => [c.id, c.name]));
 
@@ -104,6 +107,21 @@ export function buildNotifications(data: NotificationData, today: string): Notif
       href: "/financeiro/config/boletos",
       at: charge.updated_at,
       day: dayOf(charge.updated_at),
+      urgent: false,
+    });
+  }
+
+  for (const invoice of invoices) {
+    const month = billings.find((b) => b.id === invoice.billing_id)?.due_date.slice(0, 7);
+    list.push({
+      id: `invoice-${invoice.id}`,
+      kind: "invoice",
+      title: (invoice.client_id && names.get(invoice.client_id)) || "Cliente excluído",
+      text: capitalize(invoice.problem ?? ""),
+      amount: invoice.amount_cents / 100,
+      href: invoice.client_id ? `/financeiro/${invoice.client_id}${month ? `?ref=${month}` : ""}` : "/financeiro",
+      at: invoice.updated_at,
+      day: dayOf(invoice.updated_at),
       urgent: false,
     });
   }
@@ -166,9 +184,9 @@ export function buildNotifications(data: NotificationData, today: string): Notif
   return [...list, ...receivedItems(data, today)];
 }
 
-/** O boleto para conferir conta até alguém resolver: a rotina o regrava todo dia, e o horário não diz se é novo. */
+/** Boleto e nota para conferir contam até alguém resolver: a rotina os regrava todo dia, e o horário não diz se é novo. */
 export const isUnread = (item: Notification, seenAt: string) =>
-  item.kind === "boleto" || Date.parse(item.at) > Date.parse(seenAt);
+  item.kind === "boleto" || item.kind === "invoice" || Date.parse(item.at) > Date.parse(seenAt);
 
 /** Última visita guardada no navegador. Valor ausente ou inválido vale como primeira visita. */
 export function parseSeen(value: string | undefined, today = localToday()): string {
@@ -176,12 +194,13 @@ export function parseSeen(value: string | undefined, today = localToday()): stri
 }
 
 export async function loadNotifications(today = localToday()): Promise<Notification[]> {
-  const [clients, billings, payables, movements, charges] = await Promise.all([
+  const [clients, billings, payables, movements, charges, invoices] = await Promise.all([
     listFinancialClients(),
     listAllBillings(),
     listPayables(),
     listMovements(),
     listRecentCharges(shiftDay(today, -RECEIVED_WINDOW_DAYS)),
+    invoicesEnabled() ? listInvoicesWithProblem() : [],
   ]);
-  return buildNotifications({ clients, billings, payables, movements, charges }, today);
+  return buildNotifications({ clients, billings, payables, movements, charges, invoices }, today);
 }

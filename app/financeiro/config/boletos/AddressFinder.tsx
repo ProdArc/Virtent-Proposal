@@ -2,7 +2,7 @@
 
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { useState } from "react";
-import { lookupAddressAction, saveAddressesAction } from "@/app/financeiro/actions";
+import { lookupCompanyAction, saveCompaniesAction } from "@/app/financeiro/actions";
 import { toast } from "@/components/financeiro/Toast";
 import { btnPrimary, btnSecondary, CardHeader, Panel } from "@/components/financeiro/ui";
 import { formatPostalCode, type Address } from "@/lib/address";
@@ -15,6 +15,7 @@ interface Target {
 
 interface Found extends Target {
   address?: Address;
+  legalName?: string;
   note?: string;
 }
 
@@ -29,7 +30,7 @@ const addressLine = (a: Address) =>
     .filter(Boolean)
     .join(" · ");
 
-/** Busca o endereço de quem não tem, mostra tudo para conferir e só então grava. */
+/** Busca o endereço e a razão social de quem não tem, mostra tudo para conferir e só então grava. */
 export function AddressFinder({ clients }: { clients: Target[] }) {
   const [found, setFound] = useState<Found[]>([]);
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
@@ -44,8 +45,8 @@ export function AddressFinder({ clients }: { clients: Target[] }) {
     setStep("searching");
     // Um por vez: é um serviço público e gratuito.
     for (const client of clients) {
-      const result = await lookupAddressAction(client.cnpj).catch(() => ({ error: "A consulta falhou." }));
-      const item = "error" in result ? { note: result.error } : { address: result.address, note: result.warning };
+      const result = await lookupCompanyAction(client.cnpj).catch(() => ({ error: "A consulta falhou." }));
+      const item = "error" in result ? { note: result.error } : { address: result.address, legalName: result.legalName, note: result.warning };
       setFound((current) => [...current, { ...client, ...item }]);
     }
     setStep("review");
@@ -53,8 +54,8 @@ export function AddressFinder({ clients }: { clients: Target[] }) {
 
   async function save() {
     setStep("saving");
-    const items = chosen.map(({ id, address }) => ({ id, address: address! }));
-    const result: Awaited<ReturnType<typeof saveAddressesAction>> = await saveAddressesAction(items).catch(() => ({
+    const items = chosen.map(({ id, address, legalName }) => ({ id, address: address!, legalName: legalName ?? "" }));
+    const result: Awaited<ReturnType<typeof saveCompaniesAction>> = await saveCompaniesAction(items).catch(() => ({
       error: "Não foi possível salvar. Tente de novo.",
     }));
     if (result.error) {
@@ -62,7 +63,7 @@ export function AddressFinder({ clients }: { clients: Target[] }) {
       setStep("review");
       return;
     }
-    toast(result.saved === 1 ? "1 endereço salvo" : `${result.saved} endereços salvos`);
+    toast(result.saved === 1 ? "1 cadastro completado" : `${result.saved} cadastros completados`);
     setFound([]);
     setStep("idle");
   }
@@ -78,8 +79,8 @@ export function AddressFinder({ clients }: { clients: Target[] }) {
   return (
     <Panel>
       <CardHeader
-        title={`Buscar o endereço de ${count}`}
-        description="Consulta os dados da Receita na BrasilAPI, um serviço público. Só o CNPJ é enviado, e nada é salvo antes de você conferir."
+        title={`Buscar os dados de ${count} na Receita`}
+        description="Endereço e razão social, pela BrasilAPI, um serviço público. Só o CNPJ é enviado, e nada é salvo antes de você conferir. O que já está cadastrado não muda."
       />
 
       {found.length > 0 && (
@@ -96,6 +97,7 @@ export function AddressFinder({ clients }: { clients: Target[] }) {
                 />
                 <span className="min-w-0">
                   <span className="block text-sm font-medium text-ink">{f.name}</span>
+                  {f.legalName && <span className="block text-xs text-ink">{f.legalName}</span>}
                   {f.address && <span className="block text-xs text-secondary-ink">{addressLine(f.address)}</span>}
                   {f.note && <span className="block text-xs font-medium text-overdue-ink">{f.note}</span>}
                 </span>
@@ -117,8 +119,8 @@ export function AddressFinder({ clients }: { clients: Target[] }) {
               {step === "saving"
                 ? "Salvando..."
                 : chosen.length === 1
-                  ? "Salvar 1 endereço"
-                  : `Salvar ${chosen.length} endereços`}
+                  ? "Salvar 1 cadastro"
+                  : `Salvar ${chosen.length} cadastros`}
             </button>
             <button type="button" className={btnSecondary} disabled={step === "saving"} onClick={search}>
               Buscar de novo
@@ -127,7 +129,7 @@ export function AddressFinder({ clients }: { clients: Target[] }) {
         ) : (
           <button type="button" className={btnPrimary} disabled={step === "searching"} onClick={search}>
             <MagnifyingGlass size={15} aria-hidden="true" />
-            {step === "searching" ? `Buscando ${found.length + 1} de ${clients.length}...` : "Buscar endereços"}
+            {step === "searching" ? `Buscando ${found.length + 1} de ${clients.length}...` : "Buscar dados"}
           </button>
         )}
       </div>

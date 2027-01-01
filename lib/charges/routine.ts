@@ -2,6 +2,8 @@ import "server-only";
 import { BILLING_KIND_LABEL, billingKindOf } from "../billing-methods";
 import { localToday, shiftDay } from "../dates";
 import { calcBillingTotal, ensureCurrentBilling, type FinancialBillingRow, type FinancialClientRow } from "../financial";
+import { issueDueInvoices } from "../invoices/routine";
+import type { InvoiceProvider } from "../invoices/types";
 import { sendDueMessages } from "./messages";
 import { messageOf, tryReconcile, type Context, type Problem } from "./reconcile";
 import {
@@ -34,6 +36,8 @@ export interface RoutineReport {
   confirmed: string[];
   /** Pagamentos que a conferência achou e baixou: o aviso do banco não tinha chegado. */
   paid: string[];
+  /** Notas fiscais autorizadas agora. */
+  invoiced: number;
   /** E-mails enviados aos clientes: boletos e lembretes. */
   sent: number;
   problems: Problem[];
@@ -43,6 +47,8 @@ export interface RoutineReport {
 
 interface Options {
   provider: ChargeProvider;
+  /** Sem ele, a NFe continua sendo anexada à mão. */
+  invoices?: InvoiceProvider | null;
   terms?: ChargeTerms;
   today?: string;
   /** Depois deste horário (ms) não começa cobrança nova. */
@@ -161,17 +167,18 @@ async function checkCharges(
 
 /**
  * Confere os boletos em andamento, emite o que vence nos próximos dias e ainda
- * não tem boleto, e manda os e-mails do dia. Pode rodar
+ * não tem boleto, tira a nota fiscal e manda os e-mails do dia. Pode rodar
  * quantas vezes for, inclusive duas ao mesmo tempo: quem já tem boleto é
  * pulado, e o que um dia perdido deixar para trás entra no dia seguinte.
  */
 export async function runDailyCharges({
   provider,
+  invoices = null,
   terms = DEFAULT_TERMS,
   today = localToday(),
   deadline = Infinity,
 }: Options): Promise<RoutineReport> {
-  const report: RoutineReport = { issued: [], confirmed: [], paid: [], sent: 0, problems: [], remaining: 0 };
+  const report: RoutineReport = { issued: [], confirmed: [], paid: [], invoiced: 0, sent: 0, problems: [], remaining: 0 };
   const context = { provider, terms, today };
   // Antes de emitir: um boleto trocado por mudança de valor já sai de novo nesta execução.
   const verified = await checkCharges(context, await listUnfinishedCharges(), deadline, report);
@@ -213,6 +220,19 @@ export async function runDailyCharges({
   const fresh = new Set(report.issued);
   const justIssued = fresh.size ? (await listUnfinishedCharges()).filter((c) => fresh.has(c.reference)) : [];
   verified.push(...(await checkCharges(context, justIssued, deadline, report)));
+
+  // Nota de verdade só para boleto de verdade. Nota de teste só sai pelo botão da ficha.
+  if (invoices?.live && provider.live) {
+    const checked = new Set(verified);
+    const charges = (await listUnfinishedCharges()).filter(
+      (c) => (c.status === "open" || c.status === "overdue") && c.boleto_line && checked.has(c.id)
+    );
+    try {
+      await issueDueInvoices({ provider: invoices, charges, clients, deadline, report });
+    } catch (error) {
+      report.problems.push({ reference: "Notas fiscais", clientId: null, text: messageOf(error) });
+    }
+  }
 
   await sendDueMessages({ provider, today, deadline, clients, verified: new Set(verified), report });
   report.problems.push(...credentialsProblem(provider.credentialsExpireOn, today));

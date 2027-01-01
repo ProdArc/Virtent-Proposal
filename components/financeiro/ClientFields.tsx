@@ -125,7 +125,7 @@ export function ClientFields({
         </div>
       </Section>
 
-      <Section title="Endereço para o boleto">
+      <Section title="Dados para o boleto e a nota fiscal">
         <AddressFields client={client} />
       </Section>
 

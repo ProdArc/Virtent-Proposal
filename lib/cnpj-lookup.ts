@@ -8,6 +8,7 @@ const BASE_URL = "https://brasilapi.com.br/api/cnpj/v1";
 const USER_AGENT = "consulta-cnpj/1.0";
 
 interface BrasilApiCnpj {
+  razao_social?: string | null;
   descricao_tipo_de_logradouro?: string | null;
   logradouro?: string | null;
   numero?: string | null;
@@ -31,9 +32,9 @@ function tidy(raw: string | null | undefined): string {
     .join(" ");
 }
 
-export type AddressLookup = { address: Address; warning?: string } | { error: string };
+export type CompanyLookup = { address: Address; legalName: string; warning?: string } | { error: string };
 
-export async function lookupAddressByCnpj(cnpj: string, request: typeof fetch = fetch): Promise<AddressLookup> {
+export async function lookupCompany(cnpj: string, request: typeof fetch = fetch): Promise<CompanyLookup> {
   if (documentKind(cnpj) !== "cnpj") return { error: "CNPJ inválido. Confira os números." };
 
   let response: Response;
@@ -59,6 +60,8 @@ export async function lookupAddressByCnpj(cnpj: string, request: typeof fetch = 
   }
   const situation = data.descricao_situacao_cadastral?.trim().toUpperCase();
   return {
+    // Como está na Receita: é assim que a nota fiscal espera.
+    legalName: (data.razao_social ?? "").trim().replace(/\s+/g, " "),
     address: {
       street: tidy(`${data.descricao_tipo_de_logradouro ?? ""} ${data.logradouro}`),
       number: (data.numero ?? "").trim(),

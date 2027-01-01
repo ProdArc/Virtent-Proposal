@@ -38,7 +38,7 @@ test("emite o que vence em até 10 dias e guarda boleto e Pix", async () => {
   const a = addClient(1, { dueIn: 10 });
   addClient(2, { dueIn: 11 });
   const first = await run();
-  assert.deepEqual(first, { issued: [a.reference], confirmed: [], paid: [], sent: 0, problems: [], remaining: 0 });
+  assert.deepEqual(first, { issued: [a.reference], confirmed: [], paid: [], invoiced: 0, sent: 0, problems: [], remaining: 0 });
   assert.deepEqual(inBank(), [a.reference]);
   const second = await run();
   assert.deepEqual(second.confirmed, [a.reference]);
@@ -162,7 +162,7 @@ test("ficam de fora: desligado, cancelado, pago e já cobrado à mão", async ()
   addClient(3, { billing: { paid: true } });
   addClient(4, { billing: { email_sent_at: "2026-12-30" } });
   addClient(5, { billing: { pix_link: "pix" } });
-  assert.deepEqual(await run(), { issued: [], confirmed: [], paid: [], sent: 0, problems: [], remaining: 0 });
+  assert.deepEqual(await run(), { issued: [], confirmed: [], paid: [], invoiced: 0, sent: 0, problems: [], remaining: 0 });
   assert.equal(charges().length, 0);
 });
 

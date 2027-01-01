@@ -1,4 +1,4 @@
-import { Barcode, CheckCircle, EnvelopeSimple, Receipt, WarningCircle } from "@phosphor-icons/react/dist/ssr";
+import { Barcode, CheckCircle, EnvelopeSimple, FileText, Receipt, WarningCircle } from "@phosphor-icons/react/dist/ssr";
 import type { Icon } from "@phosphor-icons/react";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -13,6 +13,7 @@ const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "
 
 const GROUPS: { kind: NotificationKind; title: string; icon: Icon; tone: string }[] = [
   { kind: "boleto", title: "Boletos para conferir", icon: Barcode, tone: "bg-pending-bg text-pending-ink" },
+  { kind: "invoice", title: "Notas fiscais para conferir", icon: FileText, tone: "bg-pending-bg text-pending-ink" },
   { kind: "overdue", title: "Clientes em atraso", icon: WarningCircle, tone: "bg-overdue-bg text-overdue-ink" },
   { kind: "to_send", title: "Cobranças para enviar", icon: EnvelopeSimple, tone: "bg-pending-bg text-pending-ink" },
   { kind: "payable", title: "Contas a pagar", icon: Receipt, tone: "bg-neutral-bg text-neutral-ink" },

@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
 import { parseAddress, type Address } from "@/lib/address";
-import { lookupAddressByCnpj, type AddressLookup } from "@/lib/cnpj-lookup";
-import { bulkSetSegment, fillClientAddress } from "@/lib/financial";
+import { lookupCompany, type CompanyLookup } from "@/lib/cnpj-lookup";
+import { bulkSetSegment, fillClientCompany } from "@/lib/financial";
 
 export interface BulkActionResult {
   error?: string;
@@ -32,16 +32,16 @@ export async function bulkSetSegmentAction(
   return {};
 }
 
-/** Endereço da Receita para conferência. Não grava nada. */
-export async function lookupAddressAction(cnpj: string): Promise<AddressLookup> {
+/** Endereço e razão social da Receita para conferência. Não grava nada. */
+export async function lookupCompanyAction(cnpj: string): Promise<CompanyLookup> {
   const authError = await requireSession();
   if (authError) return { error: authError };
-  return lookupAddressByCnpj(String(cnpj));
+  return lookupCompany(String(cnpj));
 }
 
-/** Grava os endereços conferidos, só em quem ainda não tem. */
-export async function saveAddressesAction(
-  items: { id: string; address: Address }[]
+/** Grava os dados conferidos, só em quem ainda não tem. */
+export async function saveCompaniesAction(
+  items: { id: string; address: Address; legalName: string }[]
 ): Promise<BulkActionResult & { saved?: number }> {
   const authError = await requireSession();
   if (authError) return { error: authError };
@@ -51,10 +51,10 @@ export async function saveAddressesAction(
     for (const item of items) {
       const address = parseAddress((field) => item.address[field]);
       if ("error" in address) return { error: address.error };
-      if (await fillClientAddress(String(item.id), address.data)) saved++;
+      if (await fillClientCompany(String(item.id), address.data, String(item.legalName).trim())) saved++;
     }
   } catch {
-    return { error: "Não foi possível salvar todos os endereços. Tente de novo." };
+    return { error: "Não foi possível salvar todos os dados. Tente de novo." };
   } finally {
     revalidatePath("/financeiro", "layout");
   }
