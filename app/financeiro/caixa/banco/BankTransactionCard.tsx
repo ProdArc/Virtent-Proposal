@@ -1,8 +1,9 @@
+import { ActionForm } from "@/components/financeiro/ActionForm";
 import type { BankTransactionRow } from "@/lib/bank-transactions";
 import { KIND_LABEL, type CashMovementRow } from "@/lib/cash";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { ConfirmButton } from "@/app/financeiro/[id]/ConfirmButton";
-import { btnGhost, btnPrimary, DirectionIcon, inputClass } from "@/components/financeiro/ui";
+import { btnGhost, btnPrimary, DirectionIcon, inputClass, labelClass } from "@/components/financeiro/ui";
 import { dayLabel } from "@/lib/dates";
 import {
   dismissBankTransactionAction,
@@ -13,8 +14,6 @@ import {
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const dateFmt = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("pt-BR");
-
-const LABEL = "block text-xs font-semibold text-neutral-ink mb-1.5";
 
 /**
  * Uma movimentação pendente do extrato — vira conta a pagar (saída) ou
@@ -66,7 +65,7 @@ export function BankTransactionCard({
         {matches.length > 0 && (
           <div className="mb-4 rounded-2xl bg-paid-bg p-3">
             <p className="mb-2 text-xs font-semibold text-paid-ink">
-              Já existe um lançamento com esse valor e direção — provavelmente é isso:
+              Já existe um lançamento com o mesmo valor. Provavelmente é este:
             </p>
             <div className="flex flex-col gap-2">
               {matches.map((m) => (
@@ -80,7 +79,7 @@ export function BankTransactionCard({
                       {dayLabel(m.occurred_at)} · {KIND_LABEL[m.kind]}
                     </p>
                   </div>
-                  <form action={reconcileAction} className="shrink-0">
+                  <ActionForm action={reconcileAction} done="Movimentação conciliada" className="shrink-0">
                     <input type="hidden" name="bankTxId" value={tx.id} />
                     <input type="hidden" name="cashMovementId" value={m.id} />
                     <SubmitButton
@@ -89,7 +88,7 @@ export function BankTransactionCard({
                     >
                       Conciliar
                     </SubmitButton>
-                  </form>
+                  </ActionForm>
                 </div>
               ))}
             </div>
@@ -97,12 +96,11 @@ export function BankTransactionCard({
         )}
 
         {isIn ? (
-          <form action={linkAsIncomeAction} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <ActionForm action={linkAsIncomeAction} done="Entrada lançada" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input type="hidden" name="bankTxId" value={tx.id} />
             <div className="sm:col-span-2">
-              <label className={LABEL}>Descrição</label>
-              <input
-                name="description"
+              <label htmlFor={`description-${tx.id}`} className={labelClass}>Descrição</label>
+              <input id={`description-${tx.id}`} name="description"
                 type="text"
                 required
                 defaultValue={tx.description}
@@ -110,13 +108,12 @@ export function BankTransactionCard({
               />
             </div>
             <div>
-              <label className={LABEL}>De quem (opcional)</label>
-              <input name="counterpart" type="text" placeholder="Ex: João, Cliente X" className={inputClass} />
+              <label htmlFor={`counterpart-${tx.id}`} className={labelClass}>De quem (opcional)</label>
+              <input id={`counterpart-${tx.id}`} name="counterpart" type="text" placeholder="Ex: João, Cliente X" className={inputClass} />
             </div>
             <div>
-              <label className={LABEL}>Categoria</label>
-              <input
-                name="category"
+              <label htmlFor={`category-${tx.id}`} className={labelClass}>Categoria</label>
+              <input id={`category-${tx.id}`} name="category"
                 type="text"
                 list="bank-category-options"
                 placeholder="Ex: Aporte, Devolução..."
@@ -124,8 +121,8 @@ export function BankTransactionCard({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className={LABEL}>Observação</label>
-              <input name="note" type="text" defaultValue={tx.note ?? ""} className={inputClass} />
+              <label htmlFor={`note-${tx.id}`} className={labelClass}>Observação</label>
+              <input id={`note-${tx.id}`} name="note" type="text" defaultValue={tx.note ?? ""} className={inputClass} />
             </div>
             <div className="pt-1 sm:col-span-2">
               <SubmitButton
@@ -135,14 +132,13 @@ export function BankTransactionCard({
                 Lançar como entrada
               </SubmitButton>
             </div>
-          </form>
+          </ActionForm>
         ) : (
-          <form action={linkAsPayableAction} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <ActionForm action={linkAsPayableAction} done="Conta lançada" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input type="hidden" name="bankTxId" value={tx.id} />
             <div>
-              <label className={LABEL}>Fornecedor</label>
-              <input
-                name="supplier"
+              <label htmlFor={`supplier-${tx.id}`} className={labelClass}>Fornecedor</label>
+              <input id={`supplier-${tx.id}`} name="supplier"
                 type="text"
                 list="bank-supplier-options"
                 required
@@ -152,9 +148,8 @@ export function BankTransactionCard({
               />
             </div>
             <div>
-              <label className={LABEL}>Categoria</label>
-              <input
-                name="category"
+              <label htmlFor={`category-${tx.id}`} className={labelClass}>Categoria</label>
+              <input id={`category-${tx.id}`} name="category"
                 type="text"
                 list="bank-category-options"
                 required
@@ -164,9 +159,8 @@ export function BankTransactionCard({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className={LABEL}>Título</label>
-              <input
-                name="title"
+              <label htmlFor={`title-${tx.id}`} className={labelClass}>Título</label>
+              <input id={`title-${tx.id}`} name="title"
                 type="text"
                 defaultValue={tx.description}
                 placeholder="Se vazio, usa o nome da categoria"
@@ -174,8 +168,8 @@ export function BankTransactionCard({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className={LABEL}>Observação</label>
-              <input name="note" type="text" defaultValue={tx.note ?? ""} className={inputClass} />
+              <label htmlFor={`note-${tx.id}`} className={labelClass}>Observação</label>
+              <input id={`note-${tx.id}`} name="note" type="text" defaultValue={tx.note ?? ""} className={inputClass} />
             </div>
             <div className="pt-1 sm:col-span-2">
               <SubmitButton
@@ -185,7 +179,7 @@ export function BankTransactionCard({
                 Lançar como conta paga
               </SubmitButton>
             </div>
-          </form>
+          </ActionForm>
         )}
 
         {/* Fora do formulário acima: o navegador descarta <form> dentro de <form>. */}
@@ -208,7 +202,7 @@ export function BankTransactionCard({
 
 function DismissButton({ bankTxId }: { bankTxId: string }) {
   return (
-    <form action={dismissBankTransactionAction} className="mt-2">
+    <ActionForm action={dismissBankTransactionAction} done="Movimentação ignorada" className="mt-2">
       <input type="hidden" name="bankTxId" value={bankTxId} />
       <ConfirmButton
         confirmText="Ignorar esta movimentação? Ela sai da fila sem mudar o Caixa. Use quando o valor já estiver lançado de outro jeito."
@@ -216,6 +210,6 @@ function DismissButton({ bankTxId }: { bankTxId: string }) {
       >
         Ignorar
       </ConfirmButton>
-    </form>
+    </ActionForm>
   );
 }

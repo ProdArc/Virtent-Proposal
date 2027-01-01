@@ -156,7 +156,7 @@ export default async function BusinessHealthPage() {
                   tip: [
                     ["Margem", money(m.margin)],
                     ["Recebido", currency.format(m.revenue)],
-                    ["Pago", `−${currency.format(m.costs)}`],
+                    ["Pago", money(-m.costs)],
                   ],
                 }))}
               />
@@ -167,7 +167,7 @@ export default async function BusinessHealthPage() {
                   cells: [
                     shortMonth(m.key),
                     currency.format(m.revenue),
-                    `−${currency.format(m.costs)}`,
+                    money(-m.costs),
                     money(m.margin),
                     pct(m.marginPct),
                   ],
@@ -239,7 +239,9 @@ export default async function BusinessHealthPage() {
         <CardHeader
           title="Onde dá para crescer: repasse Meta"
           description={
-            upsellMetaCount === 0
+            activeClientsNow === 0
+              ? "Os clientes ativos sem o repasse Meta aparecem aqui."
+              : upsellMetaCount === 0
               ? "✓ Todos os clientes ativos já usam o repasse Meta."
               : "Clientes ativos que ainda não usam. É receita nova sem precisar de cliente novo."
           }

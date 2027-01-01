@@ -56,7 +56,7 @@ export default async function BankTransactionsPage() {
       {pending.length === 0 ? (
         <EmptyState
           title="Nada pendente"
-          description="Assim que o banco conectado via Open Finance sincronizar, as movimentações novas aparecem aqui pra classificar."
+          description="Assim que o banco conectado via Open Finance sincronizar, as movimentações novas aparecem aqui para classificar."
         />
       ) : (
         <div className="rounded-3xl bg-card shadow-card overflow-hidden">

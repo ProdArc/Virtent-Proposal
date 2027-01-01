@@ -14,7 +14,7 @@ import {
   type PayableRow,
   type SupplierRow,
 } from "@/lib/payables";
-import { CardHeader, HeroCard, PageHeader, Panel } from "@/components/financeiro/ui";
+import { CardHeader, ConfigError, HeroCard, PageHeader, Panel } from "@/components/financeiro/ui";
 import { MonthSwitcher } from "./MonthSwitcher";
 
 // Dividendos não são despesa operacional — é distribuição de lucro, sai do
@@ -195,19 +195,11 @@ export default async function DrePage({
 
   if (configError) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="max-w-lg text-center">
-          <p className="text-xs uppercase tracking-[0.18em] font-semibold text-pending-ink mb-3">
-            Configuração pendente
-          </p>
-          <h1 className="text-xl font-bold text-ink mb-2">Caixa ainda não instalado no banco</h1>
-          <p className="text-sm text-neutral-ink leading-relaxed">
-            Rode a migração <code className="font-mono">008_caixa.sql</code> no SQL Editor do
-            Supabase para criar o livro de movimentações.
-          </p>
-          <p className="mt-3 text-xs text-secondary-ink">{configError}</p>
-        </div>
-      </div>
+      <ConfigError
+        title="Não foi possível abrir esta página"
+        message={configError}
+        hint="Se for a primeira vez que você usa este módulo, rode a migração 008_caixa.sql no SQL Editor do Supabase."
+      />
     );
   }
 

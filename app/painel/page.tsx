@@ -68,9 +68,9 @@ function AreaCard({
         </Link>
       </h2>
       <p className="mt-1 text-sm text-secondary-ink">{description}</p>
-      <p className="mt-5 text-[34px] font-semibold leading-none tracking-[-0.025em] tabular-nums text-ink">
+      <p className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[34px] font-semibold leading-none tracking-[-0.025em] tabular-nums text-ink">
         {value}
-        <span className="ml-2 text-sm font-normal tracking-normal text-secondary-ink">{unit}</span>
+        <span className="text-sm font-normal tracking-normal text-secondary-ink">{unit}</span>
       </p>
       {note && <p className="mt-2 text-[13px] text-secondary-ink">{note}</p>}
       {children}

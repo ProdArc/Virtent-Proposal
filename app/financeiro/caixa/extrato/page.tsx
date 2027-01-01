@@ -3,7 +3,7 @@ import { listMovements, KIND_LABEL, type CashMovementRow } from "@/lib/cash";
 import { dayLabel, stampLabel } from "@/lib/dates";
 import { listAllBillings } from "@/lib/financial";
 import { buildLedger, ledgerQuery, MOVEMENT_KINDS, movementHref, parseLedgerFilter } from "@/lib/ledger";
-import { btnSecondary, DirectionIcon, EmptyState, PageHeader, Panel } from "@/components/financeiro/ui";
+import { btnSecondary, ConfigError, DirectionIcon, EmptyState, PageHeader, Panel } from "@/components/financeiro/ui";
 import { LedgerFilters } from "./LedgerFilters";
 import { ReverseManualButton } from "./ReverseManualButton";
 
@@ -32,19 +32,11 @@ export default async function ExtratoPage({
 
   if (configError) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="max-w-lg text-center">
-          <p className="text-xs uppercase tracking-[0.18em] font-semibold text-pending-ink mb-3">
-            Configuração pendente
-          </p>
-          <h1 className="text-xl font-bold text-ink mb-2">Caixa ainda não instalado no banco</h1>
-          <p className="text-sm text-neutral-ink">
-            Rode a migração <code className="font-mono">008_caixa.sql</code> no SQL Editor do
-            Supabase.
-          </p>
-          <p className="mt-3 text-xs text-secondary-ink">{configError}</p>
-        </div>
-      </div>
+      <ConfigError
+        title="Não foi possível abrir esta página"
+        message={configError}
+        hint="Se for a primeira vez que você usa este módulo, rode a migração 008_caixa.sql no SQL Editor do Supabase."
+      />
     );
   }
 
@@ -93,7 +85,7 @@ export default async function ExtratoPage({
             <span>
               {rows.length} {rows.length === 1 ? "movimentação" : "movimentações"} ·{" "}
               <strong className="font-medium text-ink">{currency.format(totalOf("in"))}</strong> de entradas ·{" "}
-              <strong className="font-medium text-ink">−{currency.format(totalOf("out"))}</strong> de saídas
+              <strong className="font-medium text-ink">{totalOf("out") > 0 && "−"}{currency.format(totalOf("out"))}</strong> de saídas
             </span>
             {query && (
               <Link href="/financeiro/caixa/extrato" className="font-medium text-brand-ink hover:text-brand-ink-hover">
@@ -135,9 +127,9 @@ export default async function ExtratoPage({
                               <Link
                                 href={href}
                                 title={m.description}
-                                className="line-clamp-2 text-ink hover:text-brand-ink hover:underline sm:block sm:truncate"
+                                className="min-w-0 text-ink hover:text-brand-ink hover:underline pointer-coarse:-my-2.5 pointer-coarse:py-2.5"
                               >
-                                {m.description}
+                                <span className="line-clamp-2 sm:block sm:truncate">{m.description}</span>
                               </Link>
                             ) : (
                               <span title={m.description} className="line-clamp-2 text-ink sm:block sm:truncate">

@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   ChartLineUp,
   HandCoins,
@@ -37,6 +37,19 @@ function activeKey(pathname: string): NavKey | null {
   return "receber";
 }
 
+/**
+ * O ícone pulsa enquanto a tela clicada não chega. Não trocar por loading.tsx:
+ * nesta versão do Next ele trava os filtros, que só mudam o final do endereço.
+ */
+function PendingPulse({ children }: { children: ReactNode }) {
+  const { pending } = useLinkStatus();
+  return (
+    <span data-pending={pending || undefined} className={pending ? "animate-pulse [animation-delay:150ms]" : ""}>
+      {children}
+    </span>
+  );
+}
+
 /** Menu lateral (desktop). */
 export function FinanceSidebarNav() {
   const active = activeKey(usePathname());
@@ -53,7 +66,9 @@ export function FinanceSidebarNav() {
               isActive ? "bg-track text-ink" : "text-muted hover:bg-track/60 hover:text-ink"
             }`}
           >
-            <IconCmp size={18} weight={isActive ? "fill" : "regular"} aria-hidden="true" />
+            <PendingPulse>
+              <IconCmp size={18} weight={isActive ? "fill" : "regular"} aria-hidden="true" />
+            </PendingPulse>
             {label}
           </Link>
         );
@@ -73,7 +88,9 @@ export function FinanceSettingsLink() {
         isActive ? "bg-track text-ink" : "text-muted hover:bg-track/60 hover:text-ink"
       }`}
     >
-      <Gear size={18} weight={isActive ? "fill" : "regular"} aria-hidden="true" />
+      <PendingPulse>
+        <Gear size={18} weight={isActive ? "fill" : "regular"} aria-hidden="true" />
+      </PendingPulse>
       Configurações
     </Link>
   );
@@ -132,21 +149,23 @@ export function FinanceBottomNav() {
               <Link
                 href={href}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10.5px] font-semibold transition duration-200 active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+                className={`flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-[12px] font-medium tracking-[-0.01em] transition duration-200 active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
                   isActive ? "text-brand-ink" : "text-secondary-ink"
                 }`}
               >
-                <IconCmp
-                  size={22}
-                  weight={isActive ? "fill" : "regular"}
-                  aria-hidden="true"
-                  style={{
-                    transitionProperty: "transform",
-                    transitionDuration: "420ms",
-                    transitionTimingFunction: "cubic-bezier(0.34, 1.56, 0.64, 1)",
-                  }}
-                  className={isActive ? "scale-110" : "scale-100"}
-                />
+                <PendingPulse>
+                  <IconCmp
+                    size={22}
+                    weight={isActive ? "fill" : "regular"}
+                    aria-hidden="true"
+                    style={{
+                      transitionProperty: "transform",
+                      transitionDuration: "420ms",
+                      transitionTimingFunction: "cubic-bezier(0.34, 1.56, 0.64, 1)",
+                    }}
+                    className={isActive ? "scale-110" : "scale-100"}
+                  />
+                </PendingPulse>
                 {label}
               </Link>
             </li>

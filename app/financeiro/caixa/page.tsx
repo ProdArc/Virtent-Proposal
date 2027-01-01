@@ -7,7 +7,7 @@ import { listManualReceivables, type ManualReceivableRow } from "@/lib/manual-re
 import { dayOf, localToday, shiftDay } from "@/lib/dates";
 import { Bank, ChartPieSlice, HandCoins, ListBullets, Receipt } from "@phosphor-icons/react/dist/ssr";
 import { getLiveBalances, type LiveBalance } from "@/lib/pluggy-connections";
-import { BankBalanceCard, btnSecondary, CardHeader, HeroCard, inputClass, PageHeader, Panel, QuickAction } from "@/components/financeiro/ui";
+import { BankBalanceCard, btnSecondary, CardHeader, ConfigError, HeroCard, inputClass, PageHeader, Panel, QuickAction } from "@/components/financeiro/ui";
 import { SummaryCard } from "@/components/financeiro/SummaryCard";
 import { BalanceChart } from "@/components/financeiro/BalanceChart";
 import { NewEntryButton } from "./NewEntryButton";
@@ -17,7 +17,7 @@ import { ManualReceivablesList } from "./ManualReceivablesList";
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const monthLongFmt = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" });
 const dateFmt = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("pt-BR");
-const signed = (n: number) => `${n < 0 ? "−" : "+"}${currency.format(Math.abs(n))}`;
+const signed = (n: number) => `${n < 0 ? "−" : n > 0 ? "+" : ""}${currency.format(Math.abs(n))}`;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Dinheiro que ainda vai entrar ou sair, pela data de vencimento. */
@@ -67,8 +67,8 @@ function ProjectionCard({ label, saldo, data }: { label: string; saldo: number; 
       <dl className="mt-3 space-y-1 text-xs">
         {[
           ["Saldo hoje", currency.format(saldo)],
-          ["A receber", `+${currency.format(data.receber)}`],
-          ["A pagar", `−${currency.format(data.pagar)}`],
+          ["A receber", signed(data.receber)],
+          ["A pagar", signed(-data.pagar)],
         ].map(([dt, dd]) => (
           <div key={dt} className="flex justify-between gap-3">
             <dt className="text-secondary-ink">{dt}</dt>
@@ -107,19 +107,11 @@ export default async function CaixaPage({
 
   if (configError) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="max-w-lg text-center">
-          <p className="text-xs uppercase tracking-[0.18em] font-semibold text-pending-ink mb-3">
-            Configuração pendente
-          </p>
-          <h1 className="text-xl font-bold text-ink mb-2">Caixa ainda não instalado no banco</h1>
-          <p className="text-sm text-neutral-ink leading-relaxed">
-            Rode a migração <code className="font-mono">008_caixa.sql</code> no SQL Editor do
-            Supabase para criar o livro de movimentações.
-          </p>
-          <p className="mt-3 text-xs text-secondary-ink">{configError}</p>
-        </div>
-      </div>
+      <ConfigError
+        title="Não foi possível abrir esta página"
+        message={configError}
+        hint="Se for a primeira vez que você usa este módulo, rode a migração 008_caixa.sql no SQL Editor do Supabase."
+      />
     );
   }
 
@@ -256,7 +248,7 @@ export default async function CaixaPage({
         />
         <SummaryCard
           label={`Saídas de ${monthName}`}
-          value={`−${currency.format(saidasMes)}`}
+          value={signed(-saidasMes)}
           hint="já pago"
           href={`/financeiro/caixa/extrato?type=out&from=${monthKey}-01&to=${today}`}
         />
@@ -343,7 +335,7 @@ export default async function CaixaPage({
           </span>
           <span className="flex items-center gap-1.5">
             <span aria-hidden="true" className="h-2 w-2 rounded-full bg-onboarding-solid" />
-            Saídas −{currency.format(saidasMes)}
+            Saídas {signed(-saidasMes)}
           </span>
         </div>
       </Panel>

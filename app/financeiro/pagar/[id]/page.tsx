@@ -1,3 +1,4 @@
+import { ActionForm } from "@/components/financeiro/ActionForm";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { getPayable, getPayableAttachmentUrl, listCategories, listSuppliers } from "@/lib/payables";
@@ -128,7 +129,7 @@ export default async function PayableDetailPage({
                     id={payable.id}
                     paidOn={payable.paid_at ? dayOf(payable.paid_at) : payable.due_date}
                   />
-                  <form action={reopenPayableAction}>
+                  <ActionForm action={reopenPayableAction} done="Conta reaberta">
                     <input type="hidden" name="id" value={payable.id} />
                     <ConfirmButton
                       confirmText={`Reabrir esta conta? O pagamento é desfeito: a conta volta para em aberto.${cashNote}`}
@@ -136,7 +137,7 @@ export default async function PayableDetailPage({
                     >
                       Reabrir conta
                     </ConfirmButton>
-                  </form>
+                  </ActionForm>
                 </>
               )}
             </div>
@@ -206,7 +207,7 @@ export default async function PayableDetailPage({
                   Não foi possível abrir o arquivo agora. Recarregue a página.
                 </p>
               )}
-              <form action={deleteAttachmentAction}>
+              <ActionForm action={deleteAttachmentAction} done="Arquivo excluído">
                 <input type="hidden" name="id" value={payable.id} />
                 <input type="hidden" name="path" value={payable.attachment_path} />
                 <ConfirmButton
@@ -215,10 +216,10 @@ export default async function PayableDetailPage({
                 >
                   Excluir arquivo
                 </ConfirmButton>
-              </form>
+              </ActionForm>
             </div>
           ) : (
-            <form action={uploadAttachmentAction} className="flex flex-wrap items-center gap-3">
+            <ActionForm action={uploadAttachmentAction} done="Arquivo enviado" className="flex flex-wrap items-center gap-3">
               <input type="hidden" name="id" value={payable.id} />
               <input
                 type="file"
@@ -231,19 +232,19 @@ export default async function PayableDetailPage({
               <SubmitButton pendingLabel="Enviando..." className={btnSecondary}>
                 Enviar arquivo
               </SubmitButton>
-            </form>
+            </ActionForm>
           )}
         </Panel>
 
         <div className="flex flex-wrap items-center gap-2 px-1">
-          <form action={duplicatePayableAction}>
+          <ActionForm action={duplicatePayableAction} done="Conta duplicada">
             <input type="hidden" name="id" value={payable.id} />
             <SubmitButton pendingLabel="Duplicando..." className={btnSecondary}>
               Duplicar conta
             </SubmitButton>
-          </form>
+          </ActionForm>
           {payable.status !== "canceled" && (
-            <form action={cancelPayableAction}>
+            <ActionForm action={cancelPayableAction} done="Conta cancelada">
               <input type="hidden" name="id" value={payable.id} />
               <ConfirmButton
                 confirmText={`Cancelar esta conta? Ela sai dos totais e fica no histórico.${cashNote}`}
@@ -251,9 +252,9 @@ export default async function PayableDetailPage({
               >
                 Cancelar conta
               </ConfirmButton>
-            </form>
+            </ActionForm>
           )}
-          <form action={deletePayableAction}>
+          <ActionForm action={deletePayableAction}>
             <input type="hidden" name="id" value={payable.id} />
             <ConfirmButton
               confirmText={`Excluir esta conta? Não dá para desfazer.${cashNote}`}
@@ -261,7 +262,7 @@ export default async function PayableDetailPage({
             >
               Excluir conta
             </ConfirmButton>
-          </form>
+          </ActionForm>
         </div>
       </div>
     </div>

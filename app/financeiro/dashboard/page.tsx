@@ -77,7 +77,7 @@ function RevenueTable({
                 {r.href ? (
                   <Link
                     href={r.href}
-                    className="truncate font-medium text-ink hover:text-brand-ink hover:underline"
+                    className="truncate font-medium text-ink hover:text-brand-ink hover:underline pointer-coarse:-my-2.5 pointer-coarse:py-2.5"
                   >
                     {r.name}
                   </Link>

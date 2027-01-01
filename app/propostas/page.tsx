@@ -59,7 +59,7 @@ export default async function PropostasPage() {
                         href={`/p/${p.slug}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block truncate rounded text-sm font-medium text-ink hover:text-brand-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
+                        className="block truncate rounded pointer-coarse:-my-2.5 pointer-coarse:py-2.5 text-sm font-medium text-ink hover:text-brand-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
                       >
                         {p.client_name}
                       </a>

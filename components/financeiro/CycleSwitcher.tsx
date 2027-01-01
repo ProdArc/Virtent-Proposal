@@ -84,7 +84,7 @@ export function CycleSwitcher({
               }`}
             >
               <span className="text-[13px] font-bold leading-tight">{t.label}</span>
-              <span className="text-[10.5px] font-medium leading-tight opacity-90">{t.hint}</span>
+              <span className="text-[12px] font-medium leading-tight">{t.hint}</span>
             </button>
           );
         })}

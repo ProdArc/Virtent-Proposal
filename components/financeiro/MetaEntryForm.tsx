@@ -24,6 +24,7 @@ export function MetaEntryForm({
   cost,
   fee,
   action,
+  buttonClass = btnPrimary,
 }: {
   billingId: string;
   clientId: string;
@@ -33,6 +34,8 @@ export function MetaEntryForm({
   cost: number;
   fee: number;
   action: (data: FormData) => Promise<void>;
+  /** Secundário quando o cartão já tem outro botão principal. */
+  buttonClass?: string;
 }) {
   const id = useId();
   const [typed, setTyped] = useState(dispatches > 0 ? intFmt.format(dispatches) : "");
@@ -99,7 +102,7 @@ export function MetaEntryForm({
             ? `${currency.format(liveCost)} + ${intFmt.format(count)} × ${formatFee(fee)}`
             : "total a cobrar"}
         </p>
-        <button type="submit" disabled={!changed || pending} className={`${btnPrimary} shrink-0`}>
+        <button type="submit" disabled={!changed || pending} className={`${buttonClass} shrink-0`}>
           {pending ? "Salvando..." : "Salvar"}
         </button>
       </div>

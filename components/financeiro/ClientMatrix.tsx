@@ -142,8 +142,8 @@ export function ClientMatrix({
                           growth > 0 ? "text-paid-ink" : growth < 0 ? "text-overdue-ink" : "text-subtle"
                         }`}
                       >
-                        {growth > 0 ? "+" : ""}
-                        {pctFmt.format(growth)}%
+                        {growth > 0 ? "+" : growth < 0 ? "−" : ""}
+                        {pctFmt.format(Math.abs(growth))}%
                       </span>
                     )}
                   </td>

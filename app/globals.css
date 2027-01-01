@@ -405,6 +405,7 @@ body {
   --color-raised: #F1EFED;
   --color-selected: #FFFFFF;
   --color-control: #FFFFFF;
+  --color-control-raised: #FFFFFF;
   --color-track: rgba(36, 32, 24, 0.09);
   --color-wash: #F5F3F1;
   --color-tint: #F1EFED;
@@ -470,6 +471,7 @@ body {
     --color-raised: #222225;
     --color-selected: #3A3A3F;
     --color-control: #222225;
+    --color-control-raised: #37373B;
     --color-track: rgba(255, 255, 255, 0.1);
     --color-wash: #1C1C1F;
     --color-tint: #222225;

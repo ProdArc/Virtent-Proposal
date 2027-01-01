@@ -17,7 +17,7 @@ import {
 } from "@/lib/payables-status";
 import { todayIso, daysUntil, type UrgencyGroup } from "@/lib/urgency";
 import { Storefront, Tag, WarningCircle } from "@phosphor-icons/react/dist/ssr";
-import { btnSecondary, EmptyState, HeroCard, PageHeader, Panel, QuickAction } from "@/components/financeiro/ui";
+import { btnSecondary, ConfigError, EmptyState, HeroCard, PageHeader, Panel, QuickAction } from "@/components/financeiro/ui";
 import { SummaryCard } from "@/components/financeiro/SummaryCard";
 import { PayableFilters } from "./PayableFilters";
 import { NewPayableButton } from "./NewPayableButton";
@@ -70,19 +70,11 @@ export default async function ContasAPagarPage({
 
   if (configError) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="max-w-lg text-center">
-          <p className="text-xs uppercase tracking-[0.18em] font-semibold text-pending-ink mb-3">
-            Configuração pendente
-          </p>
-          <h1 className="text-xl font-bold text-ink mb-2">Módulo ainda não instalado no banco</h1>
-          <p className="text-sm text-neutral-ink leading-relaxed">
-            Rode a migração <code className="font-mono">007_contas_a_pagar.sql</code> no SQL Editor
-            do Supabase para criar as tabelas de fornecedores, categorias e contas.
-          </p>
-          <p className="mt-3 text-xs text-secondary-ink">{configError}</p>
-        </div>
-      </div>
+      <ConfigError
+        title="Não foi possível abrir esta página"
+        message={configError}
+        hint="Se for a primeira vez que você usa este módulo, rode a migração 007_contas_a_pagar.sql no SQL Editor do Supabase."
+      />
     );
   }
 

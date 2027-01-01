@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionForm } from "@/components/financeiro/ActionForm";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { ConfirmButton } from "@/app/financeiro/[id]/ConfirmButton";
@@ -44,7 +45,7 @@ export function SupplierButton({
                 </p>
               </>
             ) : (
-              <form action={deleteSupplierAction}>
+              <ActionForm action={deleteSupplierAction} done="Fornecedor excluído">
                 <input type="hidden" name="id" value={supplier.id} />
                 <ConfirmButton
                   confirmText={`Excluir ${supplier.name}? Não dá para desfazer.`}
@@ -52,7 +53,7 @@ export function SupplierButton({
                 >
                   Excluir fornecedor
                 </ConfirmButton>
-              </form>
+              </ActionForm>
             )}
           </div>
         )

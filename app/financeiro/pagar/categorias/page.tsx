@@ -1,3 +1,4 @@
+import { ActionForm } from "@/components/financeiro/ActionForm";
 import { Plus } from "@phosphor-icons/react/dist/ssr";
 import { btnPrimary, btnSecondary, ConfigError, EmptyState, PageHeader, Panel } from "@/components/financeiro/ui";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -75,13 +76,13 @@ export default async function CategoriasPage() {
               <td className="px-3 text-right align-middle tabular-nums text-ink">{currency.format(u.total)}</td>
               <td className="rounded-r-lg px-3 text-right align-middle">
                 {c.archived ? (
-                  <form action={archiveCategoryAction}>
+                  <ActionForm action={archiveCategoryAction} done="Categoria reativada">
                     <input type="hidden" name="id" value={c.id} />
                     <input type="hidden" name="archived" value="false" />
                     <SubmitButton pendingLabel="Aguarde..." className={btnSecondary}>
                       Reativar
                     </SubmitButton>
-                  </form>
+                  </ActionForm>
                 ) : (
                   <CategoryButton
                     category={c}

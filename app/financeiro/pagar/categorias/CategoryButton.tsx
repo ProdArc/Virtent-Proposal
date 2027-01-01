@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionForm } from "@/components/financeiro/ActionForm";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { FormPanel } from "@/components/financeiro/FormPanel";
@@ -43,13 +44,13 @@ export function CategoryButton({
                 </Link>
               )}
               {payableCount > 0 && others.length > 0 && <MergeButton from={category} others={others} />}
-              <form action={archiveCategoryAction}>
+              <ActionForm action={archiveCategoryAction} done="Categoria arquivada">
                 <input type="hidden" name="id" value={category.id} />
                 <input type="hidden" name="archived" value="true" />
                 <SubmitButton pendingLabel="Arquivando..." className={btnGhost}>
                   Arquivar
                 </SubmitButton>
-              </form>
+              </ActionForm>
             </div>
             <p className="text-xs text-secondary-ink">
               Arquivada, ela some das opções de conta nova. As contas já lançadas não mudam.

@@ -292,15 +292,21 @@ export function EmptyState({
   );
 }
 
-/** Erro de configuração (banco indisponível etc.), dentro do shell. */
-export function ConfigError({ message }: { message: string }) {
+/** Erro ao ler o banco de dados, dentro do shell. `hint`: o que mais pode ser. */
+export function ConfigError({
+  title = "Não foi possível conectar ao banco",
+  message,
+  hint,
+}: {
+  title?: string;
+  message: string;
+  hint?: string;
+}) {
   return (
-    <div className="mx-auto mt-16 max-w-md rounded-3xl bg-card p-8 text-center shadow-card">
-      <p className="mb-2 text-[13px] font-medium text-pending-ink">
-        Configuração pendente
-      </p>
-      <h1 className="mb-2 text-lg font-bold text-ink">Não foi possível conectar ao banco</h1>
-      <p className="text-sm leading-relaxed text-secondary-ink">{message}</p>
+    <div role="alert" className="mx-auto mt-16 max-w-md rounded-3xl bg-card p-8 text-center shadow-card">
+      <h1 className="mb-2 text-[17px] font-semibold tracking-[-0.01em] text-ink">{title}</h1>
+      <p className="break-words text-sm leading-relaxed text-secondary-ink">{message}</p>
+      {hint && <p className="mt-3 text-xs text-secondary-ink">{hint}</p>}
     </div>
   );
 }

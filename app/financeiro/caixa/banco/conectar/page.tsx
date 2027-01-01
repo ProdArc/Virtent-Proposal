@@ -1,3 +1,4 @@
+import { ActionForm } from "@/components/financeiro/ActionForm";
 import { listConnections } from "@/lib/pluggy-connections";
 import { BankLogo, btnGhost, CardHeader, ConfigError, EmptyState, PageHeader, Panel } from "@/components/financeiro/ui";
 import { ConfirmButton } from "@/app/financeiro/[id]/ConfirmButton";
@@ -77,7 +78,7 @@ export default async function ConectarBancoPage() {
                         : "nunca sincronizada na mão"}
                     </p>
                   </div>
-                  <form action={removeConnectionAction}>
+                  <ActionForm action={removeConnectionAction} done="Conta desconectada">
                     <input type="hidden" name="id" value={c.id} />
                     <ConfirmButton
                       confirmText={`Desconectar ${name}? O que já foi importado continua no extrato. Só para de buscar movimentações novas.`}
@@ -85,7 +86,7 @@ export default async function ConectarBancoPage() {
                     >
                       Desconectar
                     </ConfirmButton>
-                  </form>
+                  </ActionForm>
                 </li>
               );
             })}

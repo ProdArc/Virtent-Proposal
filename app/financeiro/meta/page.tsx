@@ -136,7 +136,7 @@ export default async function RepasseMetaPage() {
             <Panel key={client.id} className="sm:p-6">
               <CardHeader
                 title={
-                  <Link href={`/financeiro/${client.id}`} className="hover:text-brand-ink hover:underline">
+                  <Link href={`/financeiro/${client.id}`} className="hover:text-brand-ink hover:underline pointer-coarse:py-2.5">
                     {unit}
                   </Link>
                 }
@@ -166,7 +166,7 @@ export default async function RepasseMetaPage() {
                           <div className="flex flex-wrap items-center gap-2">
                             <Link
                               href={`/financeiro/${client.id}?ref=${b.due_date.slice(0, 7)}`}
-                              className="text-sm font-semibold text-ink hover:text-brand-ink hover:underline"
+                              className="text-sm font-semibold text-ink hover:text-brand-ink hover:underline pointer-coarse:py-2.5"
                             >
                               {capitalize(cycleName(b.due_date))}
                             </Link>

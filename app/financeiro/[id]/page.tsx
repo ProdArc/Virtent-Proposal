@@ -1,3 +1,4 @@
+import { ActionForm } from "@/components/financeiro/ActionForm";
 import { notFound } from "next/navigation";
 import {
   calcBillingTotal,
@@ -15,12 +16,13 @@ import { billingEmailBlockedReason, renderBillingEmail, renderSetupEmail, setupE
 import { billingKindOf, billingMethodTags, formatFee, hasMonthlyBilling } from "@/lib/billing-methods";
 import { CycleSwitcher, type CycleTab } from "@/components/financeiro/CycleSwitcher";
 import type { Tone } from "@/lib/urgency";
+import { Attachment } from "./Attachment";
 import { EditClientButton } from "./EditClientForm";
 import { ConfirmButton } from "./ConfirmButton";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { SendEmailButton } from "@/components/ui/SendEmailButton";
-import { btnSecondary, labelClass, PageHeader } from "@/components/financeiro/ui";
+import { btnGhost, btnSecondary, inputClass, labelClass, PageHeader } from "@/components/financeiro/ui";
 import { MetaEntryForm } from "@/components/financeiro/MetaEntryForm";
 import { RegisterPaymentButton } from "@/components/financeiro/RegisterPaymentButton";
 import { missingValueWarning, paymentLabel } from "@/lib/financeiro-status";
@@ -206,7 +208,7 @@ export default async function FinanceiroClientPage({
           </div>
 
           {b.paid ? (
-            <form action={toggleBillingPaidAction}>
+            <ActionForm action={toggleBillingPaidAction} done="Recebimento desfeito">
               <input type="hidden" name="billingId" value={b.id} />
               <input type="hidden" name="clientId" value={client.id} />
               <input type="hidden" name="paid" value="false" />
@@ -216,7 +218,7 @@ export default async function FinanceiroClientPage({
               >
                 Desfazer recebimento
               </ConfirmButton>
-            </form>
+            </ActionForm>
           ) : (
             <RegisterPaymentButton
               clientId={client.id}
@@ -246,18 +248,19 @@ export default async function FinanceiroClientPage({
                 dispatches={Number(b.meta_dispatches ?? 0)}
                 cost={Number(b.meta_cost ?? 0)}
                 fee={Number(b.meta_fee_per_dispatch)}
+                buttonClass={btnSecondary}
                 action={updateBillingMetaAction}
               />
             ) : (
               <>
-                <form action={updateBillingMonthlyValueAction} className="flex items-end gap-2">
+                <ActionForm action={updateBillingMonthlyValueAction} done="Mensalidade salva" className="flex items-end gap-2">
                   <input type="hidden" name="billingId" value={b.id} />
                   <input type="hidden" name="clientId" value={client.id} />
                   <div>
-                    <label className={labelClass}>
+                    <label htmlFor={`mensalidade-${b.id}`} className={labelClass}>
                       Mensalidade deste ciclo
                     </label>
-                    <CurrencyInput name="monthlyValue" defaultValue={b.monthly_value} className="w-36" />
+                    <CurrencyInput id={`mensalidade-${b.id}`} name="monthlyValue" defaultValue={b.monthly_value} className="w-36" />
                   </div>
                   <SubmitButton
                     pendingLabel="Salvando..."
@@ -265,17 +268,17 @@ export default async function FinanceiroClientPage({
                   >
                     Salvar
                   </SubmitButton>
-                </form>
+                </ActionForm>
 
                 {showRevenue && (
-                  <form action={updateBillingRevenueAction} className="flex items-end gap-2">
+                  <ActionForm action={updateBillingRevenueAction} done="Valor arrecadado salvo" className="flex items-end gap-2">
                     <input type="hidden" name="billingId" value={b.id} />
                     <input type="hidden" name="clientId" value={client.id} />
                     <div>
-                      <label className={labelClass}>
+                      <label htmlFor={`arrecadado-${b.id}`} className={labelClass}>
                         Valor arrecadado
                       </label>
-                      <CurrencyInput name="revenueAmount" defaultValue={b.revenue_amount} className="w-36" />
+                      <CurrencyInput id={`arrecadado-${b.id}`} name="revenueAmount" defaultValue={b.revenue_amount} className="w-36" />
                     </div>
                     <SubmitButton
                       pendingLabel="Salvando..."
@@ -283,7 +286,7 @@ export default async function FinanceiroClientPage({
                     >
                       Salvar
                     </SubmitButton>
-                  </form>
+                  </ActionForm>
                 )}
 
                 <div className="text-xs text-secondary-ink ml-auto text-right">
@@ -304,128 +307,56 @@ export default async function FinanceiroClientPage({
             )}
           </div>
 
-          <div className="rounded-2xl bg-tint p-4">
+          <div className="rounded-2xl bg-tint p-4 [--color-control:var(--color-control-raised)]">
             <p className="text-xs font-semibold text-secondary-ink mb-3">
               Anexos e pagamento
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <p className="text-[12px] font-semibold text-muted mb-1.5">NFe</p>
-                {b.nfe_path ? (
-                  <div className="flex items-center gap-3">
-                    <a
-                      href={nfeUrls[b.id] ?? "#"}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-semibold text-brand-ink hover:text-brand-ink-hover transition-colors"
-                    >
-                      Ver NFe
-                    </a>
-                    <form action={deleteNfeAction}>
-                      <input type="hidden" name="billingId" value={b.id} />
-                      <input type="hidden" name="clientId" value={client.id} />
-                      <input type="hidden" name="path" value={b.nfe_path} />
-                      <ConfirmButton
-                        confirmText="Excluir a NFe desta cobrança?"
-                        className="text-xs font-medium text-overdue-ink hover:text-overdue-deep transition-colors"
-                      >
-                        Excluir
-                      </ConfirmButton>
-                    </form>
-                  </div>
-                ) : (
-                  <form action={uploadNfeAction} className="flex flex-wrap items-center gap-2">
-                    <input type="hidden" name="billingId" value={b.id} />
-                    <input type="hidden" name="clientId" value={client.id} />
-                    <input
-                      type="file"
-                      name="file"
-                      accept=".pdf,.xml"
-                      required
-                      className="text-xs text-secondary-ink file:mr-2 file:text-xs file:font-semibold file:px-2.5 file:py-1.5 file:rounded-md file:border file:border-border file:bg-card file:text-ink hover:file:bg-surface file:cursor-pointer min-h-10"
-                    />
-                    <SubmitButton
-                      pendingLabel="Enviando..."
-                      className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border bg-card text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
-                    >
-                      Enviar
-                    </SubmitButton>
-                  </form>
-                )}
-              </div>
+              <Attachment
+                kind="nfe"
+                path={b.nfe_path}
+                url={nfeUrls[b.id]}
+                ids={{ billingId: b.id, clientId: client.id }}
+                confirmText="Excluir a NFe desta cobrança?"
+                upload={uploadNfeAction}
+                remove={deleteNfeAction}
+              />
 
-              <div>
-                <p className="text-[12px] font-semibold text-muted mb-1.5">Comprovante de pagamento</p>
-                {b.comprovante_path ? (
-                  <div className="flex items-center gap-3">
-                    <a
-                      href={comprovanteUrls[b.id] ?? "#"}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-semibold text-brand-ink hover:text-brand-ink-hover transition-colors"
-                    >
-                      Ver comprovante
-                    </a>
-                    <form action={deleteBillingComprovanteAction}>
-                      <input type="hidden" name="billingId" value={b.id} />
-                      <input type="hidden" name="clientId" value={client.id} />
-                      <input type="hidden" name="path" value={b.comprovante_path} />
-                      <ConfirmButton
-                        confirmText="Excluir o comprovante desta cobrança?"
-                        className="text-xs font-medium text-overdue-ink hover:text-overdue-deep transition-colors"
-                      >
-                        Excluir
-                      </ConfirmButton>
-                    </form>
-                  </div>
-                ) : (
-                  <form
-                    action={uploadBillingComprovanteAction}
-                    className="flex flex-wrap items-center gap-2"
-                  >
-                    <input type="hidden" name="billingId" value={b.id} />
-                    <input type="hidden" name="clientId" value={client.id} />
-                    <input
-                      type="file"
-                      name="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      required
-                      className="text-xs text-secondary-ink file:mr-2 file:text-xs file:font-semibold file:px-2.5 file:py-1.5 file:rounded-md file:border file:border-border file:bg-card file:text-ink hover:file:bg-surface file:cursor-pointer min-h-10"
-                    />
-                    <SubmitButton
-                      pendingLabel="Enviando..."
-                      className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border bg-card text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
-                    >
-                      Enviar
-                    </SubmitButton>
-                  </form>
-                )}
-              </div>
+              <Attachment
+                kind="comprovante"
+                path={b.comprovante_path}
+                url={comprovanteUrls[b.id]}
+                ids={{ billingId: b.id, clientId: client.id }}
+                confirmText="Excluir o comprovante desta cobrança?"
+                upload={uploadBillingComprovanteAction}
+                remove={deleteBillingComprovanteAction}
+              />
             </div>
 
             <div className="mt-4 pt-4 border-t border-border">
-              <form action={updateBillingPixLinkAction} className="flex items-end gap-2">
+              <ActionForm action={updateBillingPixLinkAction} done="Link PIX salvo" className="flex items-end gap-2">
                 <input type="hidden" name="billingId" value={b.id} />
                 <input type="hidden" name="clientId" value={client.id} />
                 <div className="flex-1">
-                  <label className={labelClass}>
+                  <label htmlFor={`pix-${b.id}`} className={labelClass}>
                     Link de cobrança PIX
                   </label>
                   <input
+                    id={`pix-${b.id}`}
                     name="pixLink"
                     type="text"
                     defaultValue={b.pix_link ?? ""}
                     placeholder="Link ou código copia-e-cola"
-                    className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-ink placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+                    className={inputClass}
                   />
                 </div>
                 <SubmitButton
                   pendingLabel="Salvando..."
-                  className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border bg-card text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
+                  className={btnSecondary}
                 >
                   Salvar
                 </SubmitButton>
-              </form>
+              </ActionForm>
             </div>
 
             <div className="mt-4 pt-4 border-t border-border">
@@ -441,16 +372,16 @@ export default async function FinanceiroClientPage({
             </div>
           </div>
 
-          <form action={deleteBillingAction} className="mt-3 flex justify-end">
+          <ActionForm action={deleteBillingAction} done="Cobrança excluída" className="mt-3 flex justify-end">
             <input type="hidden" name="billingId" value={b.id} />
             <input type="hidden" name="clientId" value={client.id} />
             <ConfirmButton
               confirmText={`Excluir a cobrança de ${cycleLabel(b.due_date).toLowerCase()}? ${b.paid ? `O recebimento de ${currency.format(total_value)} é estornado no Caixa. ` : ""}Não dá para desfazer.`}
-              className="text-xs font-medium text-secondary-ink transition-colors hover:text-overdue-ink"
+              className={btnGhost}
             >
               Excluir cobrança
             </ConfirmButton>
-          </form>
+          </ActionForm>
         </div>
       </section>
     );
@@ -536,7 +467,7 @@ export default async function FinanceiroClientPage({
             openCount={openBillings.length}
             situation={
               <div className="mt-3 space-y-4">
-                <form action={setClientCanceledAction} className="flex flex-wrap items-center justify-between gap-3">
+                <ActionForm action={setClientCanceledAction} done={client.canceled_at ? "Cliente reativado" : "Cliente cancelado"} className="flex flex-wrap items-center justify-between gap-3">
                   <input type="hidden" name="id" value={client.id} />
                   <input type="hidden" name="canceled" value={(!client.canceled_at).toString()} />
                   <p className="min-w-0 flex-1 basis-56 text-xs text-secondary-ink">
@@ -554,8 +485,8 @@ export default async function FinanceiroClientPage({
                   >
                     {client.canceled_at ? "Reativar cliente" : "Cancelar cliente"}
                   </ConfirmButton>
-                </form>
-                <form action={deleteClientAction} className="flex flex-wrap items-center justify-between gap-3">
+                </ActionForm>
+                <ActionForm action={deleteClientAction} className="flex flex-wrap items-center justify-between gap-3">
                   <input type="hidden" name="id" value={client.id} />
                   <p className="min-w-0 flex-1 basis-56 text-xs text-secondary-ink">
                     Excluir apaga o cliente e todas as cobranças dele, inclusive as pagas.
@@ -566,7 +497,7 @@ export default async function FinanceiroClientPage({
                   >
                     Excluir cliente
                   </ConfirmButton>
-                </form>
+                </ActionForm>
               </div>
             }
           />
@@ -600,7 +531,7 @@ export default async function FinanceiroClientPage({
                   {currency.format(client.setup_value)}
                 </p>
                 {client.setup_due_date && (
-                  <p className="text-xs text-subtle">
+                  <p className="text-xs text-secondary-ink">
                     Vencimento: {dateFmt(client.setup_due_date)}
                   </p>
                 )}
@@ -618,7 +549,7 @@ export default async function FinanceiroClientPage({
           <div className="px-4 pb-4 sm:px-5 sm:pb-5">
             <div className="border-t border-hairline pt-4">
               {client.setup_paid ? (
-                <form action={toggleSetupPaidAction}>
+                <ActionForm action={toggleSetupPaidAction} done="Recebimento desfeito">
                   <input type="hidden" name="id" value={client.id} />
                   <input type="hidden" name="paid" value="false" />
                   <ConfirmButton
@@ -627,7 +558,7 @@ export default async function FinanceiroClientPage({
                   >
                     Desfazer recebimento
                   </ConfirmButton>
-                </form>
+                </ActionForm>
               ) : (
                 <RegisterPaymentButton
                   clientId={client.id}
@@ -639,126 +570,55 @@ export default async function FinanceiroClientPage({
               )}
             </div>
 
-          <div className="mt-4 rounded-2xl bg-tint p-4">
+          <div className="mt-4 rounded-2xl bg-tint p-4 [--color-control:var(--color-control-raised)]">
             <p className="text-xs font-semibold text-secondary-ink mb-3">
               Anexos e pagamento
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <p className="text-[12px] font-semibold text-muted mb-1.5">NFe</p>
-                {client.setup_nfe_path ? (
-                  <div className="flex items-center gap-3">
-                    <a
-                      href={setupNfeUrl ?? "#"}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-semibold text-brand-ink hover:text-brand-ink-hover transition-colors"
-                    >
-                      Ver NFe
-                    </a>
-                    <form action={deleteSetupNfeAction}>
-                      <input type="hidden" name="clientId" value={client.id} />
-                      <input type="hidden" name="path" value={client.setup_nfe_path} />
-                      <ConfirmButton
-                        confirmText="Excluir a NFe da implantação?"
-                        className="text-xs font-medium text-overdue-ink hover:text-overdue-deep transition-colors"
-                      >
-                        Excluir
-                      </ConfirmButton>
-                    </form>
-                  </div>
-                ) : (
-                  <form
-                    action={uploadSetupNfeAction}
-                    className="flex flex-wrap items-center gap-2"
-                  >
-                    <input type="hidden" name="clientId" value={client.id} />
-                    <input
-                      type="file"
-                      name="file"
-                      accept=".pdf,.xml"
-                      required
-                      className="text-xs text-secondary-ink file:mr-2 file:text-xs file:font-semibold file:px-2.5 file:py-1.5 file:rounded-md file:border file:border-border file:bg-card file:text-ink hover:file:bg-surface file:cursor-pointer min-h-10"
-                    />
-                    <SubmitButton
-                      pendingLabel="Enviando..."
-                      className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border bg-card text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
-                    >
-                      Enviar
-                    </SubmitButton>
-                  </form>
-                )}
-              </div>
+              <Attachment
+                kind="nfe"
+                path={client.setup_nfe_path}
+                url={setupNfeUrl}
+                ids={{ clientId: client.id }}
+                confirmText="Excluir a NFe da implantação?"
+                upload={uploadSetupNfeAction}
+                remove={deleteSetupNfeAction}
+              />
 
-              <div>
-                <p className="text-[12px] font-semibold text-muted mb-1.5">Comprovante de pagamento</p>
-                {client.setup_comprovante_path ? (
-                  <div className="flex items-center gap-3">
-                    <a
-                      href={setupComprovanteUrl ?? "#"}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-semibold text-brand-ink hover:text-brand-ink-hover transition-colors"
-                    >
-                      Ver comprovante
-                    </a>
-                    <form action={deleteSetupComprovanteAction}>
-                      <input type="hidden" name="clientId" value={client.id} />
-                      <input type="hidden" name="path" value={client.setup_comprovante_path} />
-                      <ConfirmButton
-                        confirmText="Excluir o comprovante da implantação?"
-                        className="text-xs font-medium text-overdue-ink hover:text-overdue-deep transition-colors"
-                      >
-                        Excluir
-                      </ConfirmButton>
-                    </form>
-                  </div>
-                ) : (
-                  <form
-                    action={uploadSetupComprovanteAction}
-                    className="flex flex-wrap items-center gap-2"
-                  >
-                    <input type="hidden" name="clientId" value={client.id} />
-                    <input
-                      type="file"
-                      name="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      required
-                      className="text-xs text-secondary-ink file:mr-2 file:text-xs file:font-semibold file:px-2.5 file:py-1.5 file:rounded-md file:border file:border-border file:bg-card file:text-ink hover:file:bg-surface file:cursor-pointer min-h-10"
-                    />
-                    <SubmitButton
-                      pendingLabel="Enviando..."
-                      className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border bg-card text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
-                    >
-                      Enviar
-                    </SubmitButton>
-                  </form>
-                )}
-              </div>
+              <Attachment
+                kind="comprovante"
+                path={client.setup_comprovante_path}
+                url={setupComprovanteUrl}
+                ids={{ clientId: client.id }}
+                confirmText="Excluir o comprovante da implantação?"
+                upload={uploadSetupComprovanteAction}
+                remove={deleteSetupComprovanteAction}
+              />
             </div>
 
             <div className="mt-4 pt-4 border-t border-border">
-              <form action={updateSetupPixLinkAction} className="flex items-end gap-2">
+              <ActionForm action={updateSetupPixLinkAction} done="Link PIX salvo" className="flex items-end gap-2">
                 <input type="hidden" name="clientId" value={client.id} />
                 <div className="flex-1">
-                  <label className={labelClass}>
+                  <label htmlFor="pix-implantacao" className={labelClass}>
                     Link de cobrança PIX
                   </label>
                   <input
+                    id="pix-implantacao"
                     name="pixLink"
                     type="text"
                     defaultValue={client.setup_pix_link ?? ""}
                     placeholder="Link ou código copia-e-cola"
-                    className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-ink placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+                    className={inputClass}
                   />
                 </div>
                 <SubmitButton
                   pendingLabel="Salvando..."
-                  className="text-[13px] font-medium px-3 py-1 rounded-lg border border-border bg-card text-ink hover:bg-surface transition-colors min-h-[30px] pointer-coarse:min-h-11"
+                  className={btnSecondary}
                 >
                   Salvar
                 </SubmitButton>
-              </form>
+              </ActionForm>
             </div>
 
             <div className="mt-4 pt-4 border-t border-border">
@@ -783,24 +643,21 @@ export default async function FinanceiroClientPage({
               Cobranças mensais
             </p>
             {client.canceled_at ? (
-              <span className="text-xs text-subtle">Cliente cancelado — sem geração de ciclo novo</span>
+              <span className="text-xs text-secondary-ink">Cliente cancelado: cobranças novas não são geradas</span>
             ) : nextCycleAlreadyExists ? (
-              <span className="text-xs text-subtle">
+              <span className="text-xs text-secondary-ink">
                 {cycleLabel(nextCycleDate)} já foi gerada
               </span>
             ) : (
-              <form action={generateNextBillingAction}>
+              <ActionForm action={generateNextBillingAction} done="Cobrança gerada">
                 <input type="hidden" name="clientId" value={client.id} />
-                <button
-                  type="submit"
-                  className={btnSecondary}
-                >
+                <SubmitButton pendingLabel="Gerando..." className={btnSecondary}>
                   Gerar {cycleLabel(nextCycleDate)}
-                </button>
-              </form>
+                </SubmitButton>
+              </ActionForm>
             )}
           </div>
-          <div className="text-xs text-subtle mb-5 space-y-0.5">
+          <div className="text-xs text-secondary-ink mb-5 space-y-0.5">
             {hasMonthlyBilling(client) && (
               <p>
                 Mensalidade por ciclo ={" "}
@@ -826,7 +683,7 @@ export default async function FinanceiroClientPage({
             <div className="rounded-2xl bg-tint px-3 py-3 sm:px-4">
               <p className="text-[12px] font-semibold text-muted mb-1">Em aberto</p>
               <p className="text-[13px] font-bold sm:text-base text-ink tabular-nums">{currency.format(openTotal)}</p>
-              <p className="text-[12px] text-subtle">
+              <p className="text-xs text-secondary-ink">
                 {openBillings.length} cobrança{openBillings.length === 1 ? "" : "s"}
               </p>
             </div>
@@ -843,7 +700,7 @@ export default async function FinanceiroClientPage({
               <p className="text-[13px] font-bold sm:text-base text-ink tabular-nums">
                 {currency.format(receivedTotal)}
               </p>
-              <p className="text-[12px] text-subtle">
+              <p className="text-xs text-secondary-ink">
                 {paidBillings.length} cobrança{paidBillings.length === 1 ? "" : "s"}
               </p>
             </div>
