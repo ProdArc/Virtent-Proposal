@@ -28,6 +28,8 @@ export function EditClientButton({
   const [error, setError] = useState("");
   // Formulário à espera da resposta sobre o vencimento das cobranças em aberto.
   const [awaitingDueDay, setAwaitingDueDay] = useState<FormData | null>(null);
+  // O mesmo para a mudança de valor ou comissão: o servidor diz quais cobranças ficaram com a regra antiga.
+  const [awaitingValue, setAwaitingValue] = useState<{ data: FormData; items: NonNullable<FormActionState["outdated"]> } | null>(null);
 
   function save(data: FormData, applyToOpen = false) {
     data.set("applyDueDayToOpenBillings", applyToOpen ? "on" : "");
@@ -38,12 +40,25 @@ export function EditClientButton({
         error: "Não foi possível salvar. Tente de novo.",
       }));
       if (result.error) {
+        setAwaitingValue(null);
         setError(result.error);
         return;
       }
+      if (result.outdated) {
+        setAwaitingValue({ data, items: result.outdated });
+        return;
+      }
+      setAwaitingValue(null);
       panel.hide();
       toast("Dados salvos");
     });
+  }
+
+  function answerValue(apply: boolean) {
+    if (!awaitingValue) return;
+    const { data } = awaitingValue;
+    data.set("applyValueToOpenBillings", apply ? "yes" : "no");
+    save(data, data.get("applyDueDayToOpenBillings") === "on");
   }
 
   // Sem `action={...}`: o React limparia o formulário depois de um erro.
@@ -121,6 +136,32 @@ export function EditClientButton({
                 onClick={() => awaitingDueDay && save(awaitingDueDay, true)}
               >
                 Mudar as em aberto
+              </button>
+            </div>
+          </CenterDialog>
+
+          <CenterDialog
+            open={awaitingValue !== null}
+            onClose={() => !pending && setAwaitingValue(null)}
+            title="Mudar também o valor das cobranças em aberto?"
+          >
+            <p className="text-muted">Estas foram criadas com a regra antiga. As pagas, as vencidas e as que já têm NFe não mudam.</p>
+            <ul className="mt-3 divide-y divide-hairline border-y border-hairline">
+              {awaitingValue?.items.map((item) => (
+                <li key={item.id} className="py-2 text-[13px]">
+                  <span className="block font-medium text-ink">Vencimento {item.dueDate.split("-").reverse().join("/")}</span>
+                  <span className="block text-xs tabular-nums text-secondary-ink">
+                    De {item.from} para <span className="font-medium text-ink">{item.to}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button type="button" className={btnSecondary} disabled={pending} onClick={() => answerValue(false)}>
+                Só as próximas
+              </button>
+              <button type="button" className={btnPrimary} disabled={pending} onClick={() => answerValue(true)}>
+                {pending ? "Salvando..." : "Mudar as em aberto"}
               </button>
             </div>
           </CenterDialog>

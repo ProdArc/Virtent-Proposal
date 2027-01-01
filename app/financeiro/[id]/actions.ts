@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
 import {
+  applyOpenBillingChanges,
   deleteBilling,
   deleteBillingComprovante,
   deleteBillingNfe,
@@ -13,6 +14,7 @@ import {
   generateNextBilling,
   getBillingById,
   getFinancialClient,
+  listBillingsForClient,
   parseBillingMethodsForm,
   parseDecimalInput,
   setBillingPaid,
@@ -39,6 +41,7 @@ import { sendBillingEmail, sendSetupEmail } from "@/lib/email";
 import { parseIntegerInput } from "@/lib/billing-methods";
 import { localToday } from "@/lib/dates";
 import { parseAddress } from "@/lib/address";
+import { outdatedBillings, type OpenBillingChange } from "@/lib/open-billings";
 
 async function assertAuthorized(): Promise<string | null> {
   return requireSession();
@@ -47,6 +50,8 @@ async function assertAuthorized(): Promise<string | null> {
 export interface FormActionState {
   error?: string;
   ok?: boolean;
+  /** Nada foi salvo ainda: falta dizer se estas cobranças em aberto também mudam. */
+  outdated?: Pick<OpenBillingChange, "id" | "dueDate" | "from" | "to">[];
 }
 
 export async function updateClientAction(
@@ -91,6 +96,14 @@ export async function updateClientAction(
   }
 
   try {
+    const [client, billings] = await Promise.all([getFinancialClient(id), listBillingsForClient(id)]);
+    if (!client) return { error: "Cliente não encontrado." };
+    const outdated = outdatedBillings(billings, client, methods.data, localToday());
+    const answer = formData.get("applyValueToOpenBillings");
+    if (outdated.length > 0 && answer !== "yes" && answer !== "no") {
+      return { outdated: outdated.map(({ id, dueDate, from, to }) => ({ id, dueDate, from, to })) };
+    }
+
     const updateBoletos = await followCharges({ clientId: id });
     await updateFinancialClient(id, {
       name,
@@ -105,6 +118,7 @@ export async function updateClientAction(
       legalName: String(formData.get("legalName") || "").trim() || null,
       address: address.data,
     });
+    if (answer === "yes") await applyOpenBillingChanges(outdated);
     if (applyDueDayToOpenBillings) {
       await updateOpenBillingsDueDay(id, dueDay);
     }

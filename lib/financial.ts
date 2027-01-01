@@ -503,6 +503,20 @@ export async function updateOpenBillingsDueDay(clientId: string, dueDay: number)
   }
 }
 
+/** Passa mensalidades em aberto para a regra nova do cadastro (ver lib/open-billings.ts). */
+export async function applyOpenBillingChanges(
+  changes: { id: string; patch: { monthly_value: number; commission_pct: number } }[]
+): Promise<void> {
+  for (const { id, patch } of changes) {
+    const { error } = await getSupabaseServerClient()
+      .from("financial_billings")
+      .update({ ...patch, updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("paid", false);
+    if (error) throw new Error(`Falha ao atualizar o valor da cobrança: ${error.message}`);
+  }
+}
+
 /**
  * Cancela (ou reativa) um cliente. Diferente de excluir: o histórico de
  * cobranças e o saldo de caixa continuam intactos, e cobranças já em aberto
