@@ -43,11 +43,11 @@ const issue = (provider: InvoiceProvider = focus.provider(), reissue = false) =>
   issueInvoice({ provider, client: clientRow(), billing: billingRow(), reissue });
 
 /** Roda duas vezes: o banco falso só confirma o boleto na segunda. */
-async function run(invoices: InvoiceProvider | null = focus.provider(), live = true) {
+async function run(invoices: InvoiceProvider | null = focus.provider(), live = true, confirmWaitMs = 0) {
   const sleep = async () => {};
   const store = { read: async () => null, write: async () => {} };
   const bank = createInterCharges(createInterClient(inter.config, store, { timeoutMs: 300, sleep }), { sleep, today: () => TODAY, live });
-  const report = await runDailyCharges({ provider: bank, invoices, today: TODAY });
+  const report = await runDailyCharges({ provider: bank, invoices, today: TODAY, confirmWaitMs });
   return { ...report, texts: report.problems.map((p) => `${p.reference}: ${p.text}`) };
 }
 
@@ -65,6 +65,13 @@ test("boleto pronto: emite a nota, anexa o PDF e o e-mail sai com os dois", asyn
   await run();
   assert.equal(focus.sends(), 1);
   assert.equal(mail.state.sent.length, 1);
+});
+
+test("esperando o banco registrar, boleto, nota e e-mail saem na mesma execução", async () => {
+  const { reference } = add(1);
+  const report = await run(focus.provider(), true, 20_000);
+  assert.deepEqual([report.issued, report.confirmed, report.invoiced, report.sent], [[reference], [reference], 1, 1]);
+  assert.deepEqual(report.texts, []);
 });
 
 test("dados da nota: iguais aos das anteriores, com a razão social", async () => {

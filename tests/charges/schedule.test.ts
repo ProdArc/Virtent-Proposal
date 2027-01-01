@@ -52,10 +52,10 @@ test("cobrança futura: boleto, nota e e-mail saem 10 dias antes, com os lembret
   assert.equal(hasFailed(item) || willBlock(item), false);
 });
 
-test("a menos de 10 dias, sai na próxima conferência, e o lembrete respeita o intervalo", () => {
+test("a menos de 10 dias, já está pronto para sair, e o lembrete respeita o intervalo", () => {
   const item = build({ billings: [billing("2027-01-05")] });
   assert.equal(step(item, "boleto").day, TODAY);
-  assert.equal(step(item, "boleto").text, "Sai na próxima conferência");
+  assert.equal(step(item, "boleto").text, "Pronto para sair");
   assert.deepEqual(reminders(item)[0], "before_due 2027-01-03 scheduled");
 });
 

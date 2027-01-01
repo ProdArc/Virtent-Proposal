@@ -2,10 +2,13 @@ import { Info } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { btnSecondary, ConfigError, EmptyState, PageHeader, SectionTitle } from "@/components/financeiro/ui";
 import { chargesEnabled, dailyScheduleActive } from "@/lib/charges/daily";
-import { eventsOf, hasFailed, loadSchedule, type Schedule, type ScheduleItem } from "@/lib/charges/schedule";
+import { getChargeProvider } from "@/lib/charges";
+import { loadActivity, type Activity } from "@/lib/charges/activity";
+import { eventsOf, hasFailed, loadSchedule, readyNow, type Schedule, type ScheduleItem } from "@/lib/charges/schedule";
 import { localToday, shiftMonth } from "@/lib/dates";
 import { getInvoiceProvider } from "@/lib/invoices";
 import { Calendar } from "./Calendar";
+import { LivePanel } from "./LivePanel";
 import { Pipeline, STATE } from "./Pipeline";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +29,7 @@ function notices(enabledClients: number, invoices: "live" | "test" | "off" | "er
   const list: string[] = [];
   if (!chargesEnabled()) list.push("A emissão automática está desligada: nada sai até ela ser ligada.");
   else if (!dailyScheduleActive()) {
-    list.push("Ainda não há horário diário. A partir da data marcada, cada item só sai quando alguém clica em Conferir e emitir agora.");
+    list.push("Ainda não há horário diário. Ligar um cliente não emite na hora: o que está pronto sai quando você clica em Emitir e enviar agora.");
   }
   if (enabledClients === 0) {
     list.push("Nenhum cliente está com o boleto automático ligado. As datas são uma previsão de quando cada um sairia.");
@@ -58,8 +61,9 @@ export default async function ProgramacaoPage({
 
   const invoices = invoiceMode();
   let schedule: Schedule;
+  let activity: Activity;
   try {
-    schedule = await loadSchedule(month, invoices === "live", today);
+    [schedule, activity] = await Promise.all([loadSchedule(month, invoices === "live", today), loadActivity()]);
   } catch (err) {
     return <ConfigError message={err instanceof Error ? err.message : "Erro desconhecido."} />;
   }
@@ -67,6 +71,23 @@ export default async function ProgramacaoPage({
   const enabledClients = new Set(schedule.items.filter((i) => i.enabled).map((i) => i.clientId)).size;
   const everyone = params.ver !== "ligados";
   const active = chargesEnabled();
+  let live: boolean | null = null;
+  try {
+    if (active) live = getChargeProvider().live;
+  } catch {
+    // Banco mal configurado: a tela de Boletos mostra o motivo.
+  }
+  const now = readyNow(schedule.items, today);
+  const ready = {
+    lines: [
+      now.boleto && plural(now.boleto, "boleto com Pix", "boletos com Pix"),
+      now.invoice && plural(now.invoice, "nota fiscal", "notas fiscais"),
+      now.email && plural(now.email, "e-mail", "e-mails"),
+      now.reminder && plural(now.reminder, "lembrete", "lembretes"),
+    ].filter((line) => line !== 0),
+    clients: now.clients,
+    stuck: now.stuck,
+  };
   const failed = schedule.items.filter(hasFailed).sort(byFailure);
   const visible = schedule.items.filter((i) => everyone || i.enabled);
 
@@ -95,6 +116,17 @@ export default async function ProgramacaoPage({
             Abrir Boletos
           </Link>
         }
+      />
+
+      <LivePanel
+        initial={activity}
+        today={today}
+        ready={ready}
+        enabledCount={enabledClients}
+        canRun={live !== null}
+        live={live === true}
+        schedule={active && dailyScheduleActive() ? "Roda sozinho todo dia, entre 9h e 10h." : ""}
+        incomplete={schedule.incomplete}
       />
 
       {warnings.length > 0 && (

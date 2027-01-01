@@ -33,6 +33,7 @@ import {
   uploadSetupNfe,
 } from "@/lib/financial";
 import { getChargeProvider } from "@/lib/charges";
+import { tryCompleteClient } from "@/lib/company-fill";
 import { followCharges } from "@/lib/charges/follow";
 import { isLive } from "@/lib/charges/labels";
 import { listMessages, sendChargeMessage } from "@/lib/charges/messages";
@@ -118,6 +119,7 @@ export async function updateClientAction(
       legalName: String(formData.get("legalName") || "").trim() || null,
       address: address.data,
     });
+    await tryCompleteClient(await getFinancialClient(id));
     if (answer === "yes") await applyOpenBillingChanges(outdated);
     if (applyDueDayToOpenBillings) {
       await updateOpenBillingsDueDay(id, dueDay);

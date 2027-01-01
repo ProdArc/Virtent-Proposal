@@ -29,6 +29,8 @@ import {
 
 export const ISSUE_DAYS_AHEAD = 10;
 
+const CONFIRM_POLL_MS = 4_000;
+
 export interface RoutineReport {
   /** Emitidas agora, ou achadas no banco depois de uma tentativa interrompida. */
   issued: string[];
@@ -53,6 +55,8 @@ interface Options {
   today?: string;
   /** Depois deste horário (ms) não começa cobrança nova. */
   deadline?: number;
+  /** Quanto esperar o banco registrar os boletos recém-emitidos, para a nota e o e-mail saírem na mesma execução. */
+  confirmWaitMs?: number;
 }
 
 const monthLabel = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -177,6 +181,7 @@ export async function runDailyCharges({
   terms = DEFAULT_TERMS,
   today = localToday(),
   deadline = Infinity,
+  confirmWaitMs = 0,
 }: Options): Promise<RoutineReport> {
   const report: RoutineReport = { issued: [], confirmed: [], paid: [], invoiced: 0, sent: 0, problems: [], remaining: 0 };
   const context = { provider, terms, today };
@@ -218,8 +223,14 @@ export async function runDailyCharges({
 
   // A emissão é confirmada depois: se o boleto já estiver pronto, não espera até amanhã.
   const fresh = new Set(report.issued);
-  const justIssued = fresh.size ? (await listUnfinishedCharges()).filter((c) => fresh.has(c.reference)) : [];
-  verified.push(...(await checkCharges(context, justIssued, deadline, report)));
+  const stop = Math.min(deadline, Date.now() + confirmWaitMs);
+  let justIssued = fresh.size ? (await listUnfinishedCharges()).filter((c) => fresh.has(c.reference)) : [];
+  while (justIssued.length > 0) {
+    verified.push(...(await checkCharges(context, justIssued, deadline, report)));
+    if (Date.now() + CONFIRM_POLL_MS >= stop) break;
+    justIssued = (await listUnfinishedCharges()).filter((c) => fresh.has(c.reference) && c.status === "processing");
+    if (justIssued.length > 0) await new Promise((done) => setTimeout(done, CONFIRM_POLL_MS));
+  }
 
   // Nota de verdade só para boleto de verdade. Nota de teste só sai pelo botão da ficha.
   if (invoices?.live && provider.live) {

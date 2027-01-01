@@ -73,6 +73,13 @@ export async function listInvoicesSince(since: string): Promise<InvoiceRow[]> {
   return [...new Map(all.map((invoice) => [invoice.id, invoice])).values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
 }
 
+/** As de verdade que mudaram desde `since`. */
+export async function listInvoicesUpdatedSince(since: string): Promise<InvoiceRow[]> {
+  const { data, error } = await table().select("*").eq("live", true).gte("updated_at", since);
+  if (error) fail("listar as notas fiscais recentes", error);
+  return (data ?? []) as InvoiceRow[];
+}
+
 export async function saveInvoice(id: string, patch: Partial<InvoiceRow>): Promise<InvoiceRow> {
   const { data, error } = await table()
     .update({ ...patch, updated_at: new Date().toISOString() })

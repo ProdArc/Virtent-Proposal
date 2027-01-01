@@ -27,6 +27,7 @@ export interface ChargeMessageRow {
   attempts: number;
   locked_until: string | null;
   sent_at: string | null;
+  created_at: string;
 }
 
 const LOCK_MS = 15 * 60_000;
@@ -47,6 +48,12 @@ export async function listMessages(chargeIds: string[]): Promise<ChargeMessageRo
     list.push(...((data ?? []) as ChargeMessageRow[]));
   }
   return list;
+}
+
+export async function listMessagesSince(since: string): Promise<ChargeMessageRow[]> {
+  const { data, error } = await db().from("bank_charge_messages").select("*").gte("created_at", since);
+  if (error) throw new Error(`Falha ao listar os e-mails recentes: ${error.message}`);
+  return (data ?? []) as ChargeMessageRow[];
 }
 
 /**

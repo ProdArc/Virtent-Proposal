@@ -49,7 +49,7 @@ function StepCell({ step, last }: { step: Step; last: boolean }) {
         />
       )}
       <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${state.mark}`}>
-        <state.icon size={14} weight="bold" />
+        <state.icon size={14} weight="bold" className={step.state === "running" ? "motion-safe:animate-pulse" : ""} />
       </span>
       <span className="min-w-0 md:mt-1.5 md:block">
         <span className="flex items-center gap-1.5 text-[13px] font-medium text-ink">

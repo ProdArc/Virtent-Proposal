@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { parseAddress } from "@/lib/address";
 import { requireSession } from "@/lib/auth";
-import { createFinancialClient, parseBillingMethodsForm, parseDecimalInput } from "@/lib/financial";
+import { tryCompleteClient } from "@/lib/company-fill";
+import { createFinancialClient, getFinancialClient, parseBillingMethodsForm, parseDecimalInput } from "@/lib/financial";
 
 export interface NewFinancialClientState {
   error?: string;
@@ -69,6 +70,7 @@ export async function createFinancialClientAction(
       address: address.data,
     });
     clientId = created.id;
+    await tryCompleteClient(await getFinancialClient(clientId));
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Erro desconhecido ao criar cliente." };
   }

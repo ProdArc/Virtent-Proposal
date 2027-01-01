@@ -1,6 +1,7 @@
 import "server-only";
 import { billingKindOf, type BillingKind } from "../billing-methods";
 import { dayOf, localToday, shiftDay, shiftMonth } from "../dates";
+import { lacksCompanyData } from "../company-fill";
 import { chargeEmailBlockedReason, type ChargeMessageKind } from "../email";
 import {
   calcBillingTotal,
@@ -110,8 +111,8 @@ interface Case extends Options {
 
 const plannedText = (c: Case, day: string) =>
   c.client.bank_charge_enabled
-    ? day <= c.today ? "Sai na próxima conferência" : `Sai em ${shortDay(day)}`
-    : day <= c.today ? "Sairia já" : `Sairia em ${shortDay(day)}`;
+    ? day <= c.today ? "Pronto para sair" : `Sai em ${shortDay(day)}`
+    : day <= c.today ? "Sairia agora" : `Sairia em ${shortDay(day)}`;
 
 const blockedText = (c: Case, day: string) => (day <= c.today ? "Falta completar" : `Vai travar em ${shortDay(day)}`);
 
@@ -313,6 +314,28 @@ export function buildSchedule(data: ScheduleData, options: Options): ScheduleIte
 export const hasFailed = (item: ScheduleItem) => [...item.steps, ...item.reminders].some((s) => s.state === "failed");
 export const willBlock = (item: ScheduleItem) => item.steps.some((s) => s.state === "blocked");
 
+/** O que sairia se a emissão rodasse agora, só dos clientes ligados, e quem pararia no caminho. */
+export function readyNow(items: ScheduleItem[], today: string) {
+  const ready = { boleto: 0, invoice: 0, email: 0, reminder: 0 };
+  const clients = new Set<string>();
+  const stuck = new Map<string, string>();
+  for (const item of items.filter((i) => i.enabled)) {
+    for (const { key, state, day, reason } of item.steps) {
+      if (key === "payment" || !day || day > today) continue;
+      if (state === "scheduled") {
+        ready[key]++;
+        clients.add(item.clientName);
+      } else if (state === "blocked" && reason && !stuck.has(item.clientName)) stuck.set(item.clientName, reason);
+    }
+    for (const { state, day } of item.reminders) {
+      if (state !== "scheduled" || day > today) continue;
+      ready.reminder++;
+      clients.add(item.clientName);
+    }
+  }
+  return { ...ready, clients: [...clients], stuck: [...stuck].map(([name, reason]) => ({ name, reason })) };
+}
+
 /** O que entra no calendário. Vencimento é sempre no dia do vencimento, mesmo que o pagamento tenha sido em outro. */
 export function eventsOf(item: ScheduleItem): ScheduleEvent[] {
   const events: ScheduleEvent[] = [];
@@ -326,6 +349,8 @@ export function eventsOf(item: ScheduleItem): ScheduleEvent[] {
 
 export interface Schedule {
   items: ScheduleItem[];
+  /** Clientes ativos sem razão social ou endereço, que a Receita pode completar. */
+  incomplete: { id: string; name: string; cnpj: string }[];
   /** Boletos com pendência cuja cobrança foi excluída: não têm esteira. */
   orphans: number;
   hasBefore: boolean;
@@ -348,6 +373,7 @@ export async function loadSchedule(month: string, autoInvoices: boolean, today =
   const relevant = billings.filter((b) => b.due_date >= since || flagged.has(b.id));
   return {
     items: buildSchedule({ clients, billings: relevant, charges, invoices, messages }, { today, autoInvoices }),
+    incomplete: clients.filter(lacksCompanyData).map((c) => ({ id: c.id, name: c.name, cnpj: c.cnpj ?? "" })),
     orphans: charges.filter((c) => c.problem && !c.billing_id).length,
     hasBefore: billings.some((b) => b.due_date < `${month}-01`),
     hasAfter: billings.some((b) => b.due_date >= `${shiftMonth(month, 1)}-01`),
