@@ -9,6 +9,7 @@
     "lint": "eslint",
     "seed": "tsx scripts/seed.ts",
     "inter:check": "tsx --conditions=react-server scripts/inter-check.ts",
+    "inter:emissao": "tsx --conditions=react-server scripts/inter-charge-check.ts",
     "test": "tsx --conditions=react-server --test \"tests/**/*.test.ts\""
   },
   "dependencies": {

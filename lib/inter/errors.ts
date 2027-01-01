@@ -20,7 +20,7 @@ export class InterError extends Error {
 /** Esconde CPF/CNPJ (com ou sem pontuação) em texto que pode acabar em log. */
 export function maskDocuments(text: string): string {
   return text
-    .replace(/(?<!\d)\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}(?!\d)/g, "[CNPJ]")
+    .replace(/(?<![A-Z0-9])[A-Z0-9]{2}\.?[A-Z0-9]{3}\.?[A-Z0-9]{3}\/?[A-Z0-9]{4}-?\d{2}(?![A-Z0-9])/gi, "[CNPJ]")
     .replace(/(?<!\d)\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)/g, "[CPF]");
 }
 

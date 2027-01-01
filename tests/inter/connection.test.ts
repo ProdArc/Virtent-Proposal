@@ -8,8 +8,8 @@ import { createSupabaseTokenStore, type StoredToken, type TokenStore } from "../
 import { startFakeInter } from "./fake-inter";
 
 const MINUTE = 60_000;
-const LIST = { method: "GET", path: "/cobranca/v3/cobrancas" } as const;
-const EMIT = { method: "POST", path: "/cobranca/v3/cobrancas", body: "{}" } as const;
+const LIST = { method: "GET", path: "/teste" } as const;
+const EMIT = { method: "POST", path: "/teste", body: "{}" } as const;
 
 let inter: Awaited<ReturnType<typeof startFakeInter>>;
 before(async () => {
