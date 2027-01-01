@@ -26,10 +26,10 @@ const ITEMS: { key: NavKey; label: string; href: string; icon: Icon }[] = [
 /**
  * Qual item do menu a rota atual pertence. Tudo que não é pagar/caixa/meta/
  * dashboard (lista de clientes, ficha do cliente) é "A receber". Configurações
- * não é de nenhum: tem o próprio atalho no pé do menu.
+ * e Notificações não são de nenhum: têm atalhos próprios.
  */
 function activeKey(pathname: string): NavKey | null {
-  if (pathname.startsWith("/financeiro/config")) return null;
+  if (pathname.startsWith("/financeiro/config") || pathname.startsWith("/financeiro/notificacoes")) return null;
   if (pathname.startsWith("/financeiro/pagar")) return "pagar";
   if (pathname.startsWith("/financeiro/caixa")) return "caixa";
   if (pathname.startsWith("/financeiro/meta")) return "meta";
@@ -41,7 +41,7 @@ function activeKey(pathname: string): NavKey | null {
  * O ícone pulsa enquanto a tela clicada não chega. Não trocar por loading.tsx:
  * nesta versão do Next ele trava os filtros, que só mudam o final do endereço.
  */
-function PendingPulse({ children }: { children: ReactNode }) {
+export function PendingPulse({ children }: { children: ReactNode }) {
   const { pending } = useLinkStatus();
   return (
     <span data-pending={pending || undefined} className={pending ? "animate-pulse [animation-delay:150ms]" : ""}>

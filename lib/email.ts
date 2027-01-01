@@ -5,10 +5,12 @@ import {
   downloadNfe,
   markBillingEmailSent,
   markSetupEmailSent,
+  type DownloadedFile,
   type FinancialBillingRow,
   type FinancialClientRow,
 } from "@/lib/financial";
-import { billingKindOf, formatFee } from "@/lib/billing-methods";
+import { BILLING_KIND_LABEL, billingKindOf, formatFee } from "@/lib/billing-methods";
+import type { BankChargeRow } from "@/lib/charges/store";
 
 let resendClient: Resend | null = null;
 
@@ -85,7 +87,12 @@ const MONO_STACK = `'SF Mono', SFMono-Regular, Consolas, 'Liberation Mono', Menl
  * `preheader` é o texto de prévia que o cliente mostra ao lado do assunto na
  * caixa de entrada — fica escondido no corpo.
  */
-function emailShell(preheader: string, bodyHtml: string): string {
+function emailShell(
+  preheader: string,
+  bodyHtml: string,
+  footer = `Este é um e-mail automático de cobrança da <strong style="color:#18181B;">Virtent</strong>.
+          A nota fiscal referente a esta fatura segue em anexo.`
+): string {
   const logoUrl = `${siteUrl()}/images/virtent-logo-icon.png`;
   return `<div style="background:#F1F3EF; margin:0; padding:32px 16px; font-family:${FONT_STACK}; color:#18181B;">
   <span style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent; height:0; width:0;">${preheader}</span>
@@ -115,8 +122,7 @@ function emailShell(preheader: string, bodyHtml: string): string {
     <tr>
       <td style="font-family:${FONT_STACK}; background:#F9FBF8; border-top:1px solid #E1E4DD; padding:20px 32px;">
         <p style="margin:0; font-size:11.5px; color:#71717A; line-height:1.6;">
-          Este é um e-mail automático de cobrança da <strong style="color:#18181B;">Virtent</strong>.
-          A nota fiscal referente a esta fatura segue em anexo.
+          ${footer}
         </p>
       </td>
     </tr>
@@ -211,38 +217,47 @@ export function renderSetupEmail(client: FinancialClientRow): EmailPreview {
   return { to: parseEmailList(client.email).join(", "), subject, html };
 }
 
+/** Linhas de "Serviço, Referência, valores" de uma cobrança. */
+function billingRows(billing: FinancialBillingRow): [string, string][] {
+  const { commission_value, meta_fee_value, pass_through_value } = calcBillingTotal(billing);
+  const reference = referenceOf(billing);
+  const rows: [string, string][] =
+    billingKindOf(billing) === "meta"
+      ? [
+          ["Serviço", "Repasse Meta — WhatsApp API oficial"],
+          ["Referência", reference],
+          ["Custo Meta", currency.format(pass_through_value)],
+          ["Contatos disparados", new Intl.NumberFormat("pt-BR").format(billing.meta_dispatches)],
+          [
+            `Adicional (${formatFee(billing.meta_fee_per_dispatch)} por disparo)`,
+            currency.format(meta_fee_value),
+          ],
+        ]
+      : [
+          ["Serviço", "Mensalidade Virtent"],
+          ["Referência", reference],
+          ["Mensalidade", currency.format(billing.monthly_value)],
+        ];
+  // Só mostra a linha de comissão quando ela existe — senão vira ruído com "R$ 0,00".
+  if (commission_value > 0) {
+    rows.push([`Comissão (${billing.commission_pct}%)`, currency.format(commission_value)]);
+  }
+  return rows;
+}
+
+const referenceOf = (billing: FinancialBillingRow) =>
+  capitalize(monthYearFmt.format(new Date(`${billing.due_date}T00:00:00`)));
+
 /** Prévia da cobrança de mensalidade de um ciclo — enviada no máximo 1 vez por referência (ver `billing.email_sent_at`). */
 export function renderBillingEmail(client: FinancialClientRow, billing: FinancialBillingRow): EmailPreview {
   const name = escapeHtml(client.name);
-  const { total_value, commission_value, meta_fee_value, pass_through_value } =
-    calcBillingTotal(billing);
-  const reference = capitalize(monthYearFmt.format(new Date(`${billing.due_date}T00:00:00`)));
+  const { total_value } = calcBillingTotal(billing);
+  const reference = referenceOf(billing);
   const isMeta = billingKindOf(billing) === "meta";
   const service = isMeta ? "repasse Meta (WhatsApp API oficial)" : "mensalidade";
   const subject = isMeta
     ? `Fatura de repasse Meta Virtent — ${reference} — ${client.name}`
     : `Fatura de mensalidade Virtent — ${reference} — ${client.name}`;
-
-  const rows: [string, string][] = isMeta
-    ? [
-        ["Serviço", "Repasse Meta — WhatsApp API oficial"],
-        ["Referência", reference],
-        ["Custo Meta", currency.format(pass_through_value)],
-        ["Contatos disparados", new Intl.NumberFormat("pt-BR").format(billing.meta_dispatches)],
-        [
-          `Adicional (${formatFee(billing.meta_fee_per_dispatch)} por disparo)`,
-          currency.format(meta_fee_value),
-        ],
-      ]
-    : [
-        ["Serviço", "Mensalidade Virtent"],
-        ["Referência", reference],
-        ["Mensalidade", currency.format(billing.monthly_value)],
-      ];
-  // Só mostra a linha de comissão quando ela existe — senão vira ruído com "R$ 0,00".
-  if (commission_value > 0) {
-    rows.push([`Comissão (${billing.commission_pct}%)`, currency.format(commission_value)]);
-  }
 
   const html = emailShell(
     `Fatura de ${reference} · ${currency.format(total_value)}`,
@@ -255,7 +270,7 @@ export function renderBillingEmail(client: FinancialClientRow, billing: Financia
       currency.format(total_value),
       `Vencimento em <strong style="color:#18181B;">${dateFmt(billing.due_date)}</strong>`
     )}
-    ${detailsTable(rows)}
+    ${detailsTable(billingRows(billing))}
     ${paymentBlock(billing.pix_link ?? "")}
     ${supportAndSignature()}
   `
@@ -337,4 +352,163 @@ export async function sendBillingEmail(
   }
 
   await markBillingEmailSent(billing.id);
+}
+
+// ── Boleto automático ──────────────────────────────────────────────────
+
+export type ChargeMessageKind = "boleto" | "before_due" | "overdue_3" | "overdue_7";
+
+/** 34191.79001 01043.510047 91020.150008 1 96610000015000: do jeito que vem impressa no boleto. */
+function formatBoletoLine(line: string): string {
+  const m = /^(\d{5})(\d{5})(\d{5})(\d{6})(\d{5})(\d{6})(\d)(\d{14})$/.exec(line);
+  return m ? `${m[1]}.${m[2]} ${m[3]}.${m[4]} ${m[5]}.${m[6]} ${m[7]} ${m[8]}` : line;
+}
+
+function boletoBlock(line: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%; margin:0 0 26px;">
+    <tr>
+      <td style="font-family:${FONT_STACK}; border:1px solid #E1E4DD; border-radius:14px; padding:20px 22px;">
+        <p style="margin:0 0 12px; font-size:10.5px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#52525B;">Pagamento via boleto</p>
+        <p style="margin:0; font-size:12px; font-family:${MONO_STACK}; background:#F6F7F4; border:1px solid #E9EBE5; border-radius:10px; padding:14px; line-height:1.7; color:#18181B;">${escapeHtml(formatBoletoLine(line))}</p>
+        <p style="margin:12px 0 0; font-size:11.5px; color:#71717A; line-height:1.5;">Use a linha digitável acima ou o boleto em anexo.</p>
+      </td>
+    </tr>
+  </table>`;
+}
+
+/** `replaces`: o cliente já tinha recebido outro boleto desta cobrança, que foi cancelado. */
+export function renderChargeEmail(
+  kind: ChargeMessageKind,
+  client: FinancialClientRow,
+  billing: FinancialBillingRow,
+  charge: BankChargeRow,
+  replaces = false
+): EmailPreview {
+  const name = escapeHtml(client.name);
+  const isMeta = billingKindOf(billing) === "meta";
+  const service = `${BILLING_KIND_LABEL[billingKindOf(billing)]} de ${referenceOf(billing).toLowerCase()}`;
+  const inText = isMeta ? `do ${service}` : `da ${service.toLowerCase()}`;
+  const due = dateFmt(charge.due_date);
+  const amount = currency.format(charge.amount_cents / 100);
+  const strong = (text: string) => `<strong style="color:#18181B;">${text}</strong>`;
+  const overdue = kind === "overdue_3" || kind === "overdue_7";
+
+  const subject =
+    kind === "boleto"
+      ? `${replaces ? "Novo boleto" : "Boleto"} Virtent — ${service} — ${client.name}`
+      : kind === "before_due"
+        ? `Lembrete: boleto Virtent vence em ${due} — ${client.name}`
+        : `Boleto Virtent vencido em ${due} — ${client.name}`;
+  const intro =
+    kind === "boleto"
+      ? `O boleto ${strong(inText)} está disponível.${replaces ? " Ele substitui o boleto enviado antes, que foi cancelado." : ""}`
+      : kind === "before_due"
+        ? `Lembramos que o boleto ${strong(inText)} vence em ${strong(due)}. Se o pagamento já foi feito, desconsidere este aviso.`
+        : `Até agora não identificamos o pagamento do boleto ${strong(inText)}, vencido em ${strong(due)}. Você pode pagar com este mesmo boleto: a multa e os juros são calculados na hora. Se o pagamento já foi feito, desconsidere este aviso.`;
+
+  const html = emailShell(
+    `${overdue ? "Venceu" : "Vence"} em ${due} · ${amount}`,
+    `
+    ${greeting(name, intro)}
+    ${amountBlock(amount, `${overdue ? "Venceu" : "Vencimento"} em ${strong(due)}`)}
+    ${detailsTable(billingRows(billing))}
+    ${charge.pix_code ? paymentBlock(charge.pix_code) : ""}
+    ${charge.boleto_line ? boletoBlock(charge.boleto_line) : ""}
+    ${supportAndSignature()}
+  `,
+    `Este é um e-mail automático de cobrança da ${strong("Virtent")}. ${
+      kind === "boleto" ? "O boleto e a nota fiscal seguem em anexo." : "O boleto segue em anexo."
+    }`
+  );
+  return { to: parseEmailList(client.email).join(", "), subject, html };
+}
+
+/** O que falta para o boleto poder ser enviado ao cliente, ou null. */
+export function chargeEmailBlockedReason(client: FinancialClientRow, billing: FinancialBillingRow): string | null {
+  if (parseEmailList(client.email).length === 0) return "cadastre o e-mail da unidade";
+  return billing.nfe_path ? null : "anexe a NFe desta cobrança";
+}
+
+const SEND_TIMEOUT_MS = 20_000;
+
+/**
+ * Envia com até 3 tentativas. A chave faz o Resend reconhecer a repetição por
+ * 24 horas: sem resposta, dá para tentar de novo sem o cliente receber duas vezes.
+ */
+async function deliver(
+  message: { to: string[]; subject: string; html: string; attachments?: DownloadedFile[] },
+  idempotencyKey: string
+): Promise<void> {
+  const resend = getResendClient();
+  const from = requireFromAddress();
+  for (let attempt = 1; ; attempt++) {
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<{ error: { message: string; statusCode: null } }>((done) => {
+      timer = setTimeout(() => done({ error: { message: "sem resposta do serviço de e-mail", statusCode: null } }), SEND_TIMEOUT_MS);
+    });
+    const { error } = await Promise.race([resend.emails.send({ from, ...message }, { idempotencyKey }), timeout]);
+    clearTimeout(timer);
+    if (!error) return;
+    const transient = error.statusCode === null || error.statusCode >= 500 || error.statusCode === 429;
+    if (!transient || attempt === 3) throw new Error(`Recusado pelo serviço de e-mail (${error.message})`);
+    await new Promise((done) => setTimeout(done, 1000 * attempt));
+  }
+}
+
+export async function sendChargeEmail(
+  preview: EmailPreview,
+  attachments: DownloadedFile[],
+  idempotencyKey: string,
+  /** Ambiente de testes do banco: vai só para quem recebe os alertas. */
+  test: boolean
+): Promise<void> {
+  await deliver(
+    {
+      to: test ? [ALERT_EMAIL] : parseEmailList(preview.to),
+      subject: test ? `[TESTE] ${preview.subject}` : preview.subject,
+      html: preview.html,
+      attachments,
+    },
+    idempotencyKey
+  );
+}
+
+// ── Alertas internos ───────────────────────────────────────────────────
+
+/** Quem recebe os avisos de erro dos boletos. */
+export const ALERT_EMAIL = "ryan@virtent.com.br";
+
+export interface AlertItem {
+  title: string;
+  text: string;
+  /** Caminho dentro do site: "/financeiro/123". */
+  path?: string;
+}
+
+export async function sendAlertEmail(items: AlertItem[]): Promise<void> {
+  const list = items
+    .map(({ title, text, path }, i) => {
+      const label = escapeHtml(title);
+      const heading = path
+        ? `<a href="${escapeHtml(siteUrl() + path)}" style="color:#065F46; text-decoration:none;">${label}</a>`
+        : label;
+      return `<tr><td style="padding:12px 0; ${i === 0 ? "" : "border-top:1px solid #F1F1EF;"}">
+        <p style="margin:0; font-size:13.5px; font-weight:700; color:#18181B;">${heading}</p>
+        <p style="margin:3px 0 0; font-size:13px; line-height:1.55; color:#52525B;">${escapeHtml(capitalize(text))}.</p>
+      </td></tr>`;
+    })
+    .join("");
+  await deliver(
+    {
+      to: [ALERT_EMAIL],
+      subject: items.length === 1 ? `Boletos: ${items[0].title}` : `Boletos: ${items.length} avisos`,
+      html: emailShell(
+        items[0].text,
+        `<p style="font-size:14px; line-height:1.65; margin:0 0 14px; color:#18181B;">Precisa da sua atenção:</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="font-family:${FONT_STACK}; width:100%; border-collapse:collapse;">${list}</table>`,
+        "Alerta automático do sistema financeiro da Virtent. Os clientes não recebem este e-mail."
+      ),
+    },
+    crypto.randomUUID()
+  );
 }

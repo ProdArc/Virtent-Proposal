@@ -4,6 +4,7 @@
 // Em produção só com `--producao`. O segredo da URL nunca aparece na tela.
 import { config } from "dotenv";
 import { pathToFileURL } from "node:url";
+import { createInterCharges } from "../lib/inter/charges";
 import { createInterClient, type InterClient } from "../lib/inter/client";
 import { loadInterConfig } from "../lib/inter/config";
 import { InterError } from "../lib/inter/errors";
@@ -15,10 +16,7 @@ export async function registerWebhook(client: InterClient, site: string, secret:
   if (!/^https:\/\/[^\s/?#]+\/?$/.test(site)) throw new Error("informe só o endereço do site, começando com https://");
   const url = new URL("/api/cobrancas/webhook", site);
   url.searchParams.set("token", secret);
-  await client.call<void>(
-    { method: "PUT", path: PATH, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ webhookUrl: url.href }) },
-    { repeatable: true }
-  );
+  await createInterCharges(client).setNoticeUrl(url.href);
 }
 
 export async function currentWebhook(client: InterClient): Promise<string | null> {

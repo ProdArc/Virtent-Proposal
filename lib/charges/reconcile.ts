@@ -43,6 +43,15 @@ export interface Outcome {
   change: "ready" | "paid" | null;
   /** Precisa de alguém. */
   problem: string | null;
+  /** false: o banco não respondeu, então a situação guardada aqui pode estar velha. */
+  checked: boolean;
+}
+
+/** O que precisa de alguém, pronto para o alerta. */
+export interface Problem {
+  reference: string;
+  clientId: string | null;
+  text: string;
 }
 
 const STATUS_LABEL: Record<ChargeStatus, string> = {
@@ -76,7 +85,7 @@ function amountProblem(charge: BankChargeRow, received: number, paidOn: string, 
 }
 
 async function settlePayment(charge: BankChargeRow, current: Charge, terms: ChargeTerms, today: string): Promise<Outcome> {
-  if (!(await claimSettlement(charge))) return { change: null, problem: null };
+  if (!(await claimSettlement(charge))) return { change: null, problem: null, checked: true };
 
   const received: ChargePatch = {
     status: "paid",
@@ -86,7 +95,7 @@ async function settlePayment(charge: BankChargeRow, current: Charge, terms: Char
   };
   const unfinished = async (problem: string): Promise<Outcome> => {
     await settleCharge(charge.id, { ...received, problem });
-    return { change: null, problem };
+    return { change: null, problem, checked: true };
   };
   if (current.receivedCents === null || !current.statusDate) {
     return unfinished("o banco confirmou o pagamento sem informar o valor ou a data; a baixa não foi feita");
@@ -120,7 +129,7 @@ async function settlePayment(charge: BankChargeRow, current: Charge, terms: Char
 
     const problem = problems.filter(Boolean).join("; ") || null;
     await settleCharge(charge.id, { ...received, problem, settled_at: new Date().toISOString() });
-    return { change: "paid", problem };
+    return { change: "paid", problem, checked: true };
   } catch (error) {
     // Sem settled_at, a próxima conferência termina a baixa.
     return unfinished(`pagamento confirmado, mas a baixa falhou: ${messageOf(error)}`);
@@ -148,7 +157,7 @@ export async function reconcileCharge(
   charge: BankChargeRow,
   { provider, terms = DEFAULT_TERMS, today = localToday() }: Context
 ): Promise<Outcome> {
-  const nothing: Outcome = { change: null, problem: null };
+  const nothing: Outcome = { change: null, problem: null, checked: true };
   const billing = charge.billing_id ? await getBillingById(charge.billing_id) : null;
   // Cobrança excluída ou já recebida por fora: o boleto não pode continuar valendo.
   const unwanted = !billing || billing.paid;
@@ -174,7 +183,7 @@ export async function reconcileCharge(
 
   const finish = async (patch: ChargePatch, problem: string | null, change: Outcome["change"] = null) => {
     await settleCharge(charge.id, { ...patch, problem });
-    return { change, problem };
+    return { change, problem, checked: true };
   };
   const live: ChargePatch = { status: current.status, boleto_line: current.boletoLine, pix_code: current.pixCode };
 
@@ -217,12 +226,13 @@ export async function tryReconcile(charge: BankChargeRow, context: Context): Pro
   } catch (error) {
     const problem = `a conferência com o banco falhou: ${messageOf(error)}`;
     await settleCharge(charge.id, { problem }).catch(() => {});
-    return { change: null, problem };
+    return { change: null, problem, checked: false };
   }
 }
 
-/** Processa avisos já guardados. O que falhar aqui a conferência diária recupera. */
-export async function processEvents(events: ChargeEvent[], context: Context): Promise<void> {
+/** Processa avisos já guardados e devolve o que precisa de alguém. O que falhar aqui a conferência diária recupera. */
+export async function processEvents(events: ChargeEvent[], context: Context): Promise<Problem[]> {
+  const problems: Problem[] = [];
   for (const event of events) {
     try {
       const charge = await getChargeByProviderId(event.provider_id);
@@ -241,13 +251,16 @@ export async function processEvents(events: ChargeEvent[], context: Context): Pr
         const divergence = `o aviso do banco dizia pago, mas a consulta mostra o boleto ${now}`;
         await settleCharge(charge.id, { problem: divergence });
         await finishEvent(event.id, `divergente: ${divergence}`);
-        console.warn(`[boletos] ${charge.reference}: ${divergence}`);
+        problems.push({ reference: charge.reference, clientId: charge.client_id, text: divergence });
         continue;
       }
       await finishEvent(event.id, change === "paid" ? "baixa feita" : "conferida");
-      if (problem) console.warn(`[boletos] ${charge.reference}: ${problem}`);
+      if (problem && problem !== charge.problem) {
+        problems.push({ reference: charge.reference, clientId: charge.client_id, text: problem });
+      }
     } catch (error) {
       console.error("[boletos] aviso não processado, fica para a conferência:", messageOf(error));
     }
   }
+  return problems;
 }

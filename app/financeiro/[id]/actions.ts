@@ -30,7 +30,11 @@ import {
   uploadSetupComprovante,
   uploadSetupNfe,
 } from "@/lib/financial";
+import { getChargeProvider } from "@/lib/charges";
 import { followCharges } from "@/lib/charges/follow";
+import { isLive } from "@/lib/charges/labels";
+import { listMessages, sendChargeMessage } from "@/lib/charges/messages";
+import { listUnfinishedCharges } from "@/lib/charges/store";
 import { sendBillingEmail, sendSetupEmail } from "@/lib/email";
 import { parseIntegerInput } from "@/lib/billing-methods";
 import { localToday } from "@/lib/dates";
@@ -87,6 +91,7 @@ export async function updateClientAction(
   }
 
   try {
+    const updateBoletos = await followCharges({ clientId: id });
     await updateFinancialClient(id, {
       name,
       cnpj: cnpj || null,
@@ -100,10 +105,9 @@ export async function updateClientAction(
       address: address.data,
     });
     if (applyDueDayToOpenBillings) {
-      const updateBoletos = await followCharges({ clientId: id });
       await updateOpenBillingsDueDay(id, dueDay);
-      updateBoletos();
     }
+    updateBoletos();
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Erro ao atualizar cliente." };
   }
@@ -447,7 +451,16 @@ export async function sendBillingEmailAction(formData: FormData): Promise<{ erro
   if (!billing) return { error: "Cobrança não encontrada." };
 
   try {
-    await sendBillingEmail(client, billing);
+    const charge = billing.paid ? undefined : (await listUnfinishedCharges({ billingId })).find(isLive);
+    if (charge) {
+      const provider = getChargeProvider();
+      if (!provider.live) return { error: "Este boleto é do ambiente de testes do banco e não pode ir para o cliente." };
+      const replaces = (await listMessages([charge.id])).some((m) => m.sent_at && m.boleto_id !== charge.provider_id);
+      const sent = await sendChargeMessage({ provider, client, billing, charge, kind: "boleto", replaces, resend: true });
+      if (!sent) return { error: "Este e-mail está sendo enviado agora. Atualize a página em instantes." };
+    } else {
+      await sendBillingEmail(client, billing);
+    }
   } catch (err) {
     return { error: errorMessage(err, "Não foi possível enviar o e-mail.") };
   }

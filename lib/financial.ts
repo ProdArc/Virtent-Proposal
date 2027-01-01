@@ -514,6 +514,15 @@ export async function setClientCanceled(id: string, canceled: boolean): Promise<
   }
 }
 
+/** Liga ou desliga o boleto automático. Desligar não cancela o boleto que já saiu. */
+export async function setBankChargeEnabled(id: string, enabled: boolean): Promise<void> {
+  const { error } = await getSupabaseServerClient()
+    .from("financial_clients")
+    .update({ bank_charge_enabled: enabled, updated_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) throw new Error(`Falha ao mudar o boleto automático: ${error.message}`);
+}
+
 /** Classifica vários clientes de uma vez — pra quando dá pra agrupar por segmento em lote, em vez de um a um. */
 export async function bulkSetSegment(clientIds: string[], segment: string | null): Promise<void> {
   if (clientIds.length === 0) return;
@@ -1233,7 +1242,7 @@ export async function deleteSetupNfe(clientId: string, path: string): Promise<vo
   }
 }
 
-interface DownloadedFile {
+export interface DownloadedFile {
   filename: string;
   content: Buffer;
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
-import { runDailyCharges } from "../../lib/charges/routine";
+import { runDailyCharges, type RoutineReport } from "../../lib/charges/routine";
 import { shiftDay, shiftMonth } from "../../lib/dates";
 import { createInterCharges } from "../../lib/inter/charges";
 import { createInterClient } from "../../lib/inter/client";
@@ -29,6 +29,7 @@ function newProvider() {
 const run = () => runDailyCharges({ provider: newProvider(), today: TODAY });
 
 const addClient = (...args: NewClient) => insertClient(db, ...args);
+const texts = (report: RoutineReport) => report.problems.map((p) => `${p.reference}: ${p.text}`);
 const charges = () => db.table("bank_charges");
 const inBank = () => [...inter.state.charges.values()].map((c) => c.request.seuNumero).sort();
 const expireLocks = () => charges().forEach((c) => (c.locked_until = "2020-01-01T00:00:00Z"));
@@ -37,7 +38,7 @@ test("emite o que vence em até 10 dias e guarda boleto e Pix", async () => {
   const a = addClient(1, { dueIn: 10 });
   addClient(2, { dueIn: 11 });
   const first = await run();
-  assert.deepEqual(first, { issued: [a.reference], confirmed: [], paid: [], problems: [], remaining: 0 });
+  assert.deepEqual(first, { issued: [a.reference], confirmed: [], paid: [], sent: 0, problems: [], remaining: 0 });
   assert.deepEqual(inBank(), [a.reference]);
   const second = await run();
   assert.deepEqual(second.confirmed, [a.reference]);
@@ -64,7 +65,7 @@ test("erro em um cliente não interrompe os outros, e ele entra depois de corrig
   const good = addClient(2, { dueIn: 5 });
   const report = await run();
   assert.deepEqual(report.issued, [good.reference]);
-  assert.deepEqual(report.problems, [`${bad.reference}: falta a cidade; falta o CEP`]);
+  assert.deepEqual(texts(report), [`${bad.reference}: falta a cidade; falta o CEP`]);
   assert.equal(charges().find((c) => c.reference === bad.reference)?.status, "blocked");
   Object.assign(db.table("financial_clients")[0], { address_city: "Campinas", address_postal_code: "13010000" });
   assert.deepEqual((await run()).issued, [bad.reference]);
@@ -139,7 +140,7 @@ test("sem resposta do banco: incerta, e a execução seguinte procura antes de e
 
 test("valor que depende de lançamento manual espera o lançamento", async () => {
   const a = addClient(1, { client: { bill_commission: true, commission_pct: 5 }, billing: { commission_pct: 5 } });
-  assert.deepEqual((await run()).problems, [`${a.reference}: falta informar a arrecadação do mês`]);
+  assert.deepEqual(texts(await run()), [`${a.reference}: falta informar a arrecadação do mês`]);
   assert.equal(inter.state.charges.size, 0);
   a.billing.revenue_amount = 10_000;
   assert.deepEqual((await run()).issued, [a.reference]);
@@ -161,7 +162,7 @@ test("ficam de fora: desligado, cancelado, pago e já cobrado à mão", async ()
   addClient(3, { billing: { paid: true } });
   addClient(4, { billing: { email_sent_at: "2026-12-30" } });
   addClient(5, { billing: { pix_link: "pix" } });
-  assert.deepEqual(await run(), { issued: [], confirmed: [], paid: [], problems: [], remaining: 0 });
+  assert.deepEqual(await run(), { issued: [], confirmed: [], paid: [], sent: 0, problems: [], remaining: 0 });
   assert.equal(charges().length, 0);
 });
 

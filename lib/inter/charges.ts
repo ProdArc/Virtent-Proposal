@@ -138,12 +138,19 @@ function buildRequest({ reference, amountCents, dueDate, payer, terms, message }
 }
 
 interface Options {
+  live?: boolean;
+  credentialsExpireOn?: string | null;
   sleep?: (ms: number) => Promise<void>;
   today?: () => string;
 }
 
 export function createInterCharges(client: InterClient, options: Options = {}): ChargeProvider {
-  const { sleep = (ms) => new Promise((done) => setTimeout(done, ms)), today = localToday } = options;
+  const {
+    live = false,
+    credentialsExpireOn = null,
+    sleep = (ms) => new Promise((done) => setTimeout(done, ms)),
+    today = localToday,
+  } = options;
   const pathOf = (id: string) => `${BASE}/${encodeURIComponent(id)}`;
 
   async function post(input: ChargeInput): Promise<string> {
@@ -193,6 +200,9 @@ export function createInterCharges(client: InterClient, options: Options = {}): 
     error instanceof InterError && error.status !== 429 && (error.transient || error.kind === "invalid_response");
 
   return {
+    live,
+    credentialsExpireOn,
+
     async issue(input) {
       const problems = findChargeProblems(input, today());
       if (problems.length) throw new ChargeValidationError(problems);
@@ -225,6 +235,18 @@ export function createInterCharges(client: InterClient, options: Options = {}): 
 
     findByReference,
     readNotices,
+
+    async setNoticeUrl(url) {
+      await client.call<void>(
+        {
+          method: "PUT",
+          path: `${BASE}/webhook`,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ webhookUrl: url }),
+        },
+        { repeatable: true }
+      );
+    },
 
     async getPdf(id) {
       const response = await client.call<{ pdf?: string } | undefined>({ method: "GET", path: `${pathOf(id)}/pdf` });

@@ -92,6 +92,10 @@ export interface ChargeNotice {
 }
 
 export interface ChargeProvider {
+  /** false no ambiente de testes do banco: nada do que ele emite pode chegar a um cliente. */
+  readonly live: boolean;
+  /** Dia em que o acesso ao banco vence (certificado), se der para saber. */
+  readonly credentialsExpireOn: string | null;
   /**
    * Emite e devolve o identificador no banco. A emissão é assíncrona: boleto e
    * Pix aparecem depois, em `get`. Lança ChargeValidationError se os dados
@@ -103,6 +107,8 @@ export interface ChargeProvider {
   findByReference(reference: string, dueDate: string): Promise<Charge[]>;
   getPdf(id: string): Promise<Buffer>;
   cancel(id: string, reason: string): Promise<void>;
+  /** Endereço que o banco chama quando uma cobrança muda. */
+  setNoticeUrl(url: string): Promise<void>;
   /** Lê o corpo de um webhook. Devolve null se não tiver o formato do banco. */
   readNotices(body: string): ChargeNotice[] | null;
 }

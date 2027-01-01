@@ -2,10 +2,12 @@ import "server-only";
 import { BILLING_KIND_LABEL, billingKindOf } from "../billing-methods";
 import { localToday, shiftDay } from "../dates";
 import { calcBillingTotal, ensureCurrentBilling, type FinancialBillingRow, type FinancialClientRow } from "../financial";
-import { messageOf, tryReconcile, type Context } from "./reconcile";
+import { sendDueMessages } from "./messages";
+import { messageOf, tryReconcile, type Context, type Problem } from "./reconcile";
 import {
   claimCharge,
   listBillingsDue,
+  listBillingsWithBoleto,
   listChargeClients,
   listUnfinishedCharges,
   payerOf,
@@ -32,8 +34,9 @@ export interface RoutineReport {
   confirmed: string[];
   /** Pagamentos que a conferência achou e baixou: o aviso do banco não tinha chegado. */
   paid: string[];
-  /** Precisam de alguém: "C0001-202701: falta o CEP". */
-  problems: string[];
+  /** E-mails enviados aos clientes: boletos e lembretes. */
+  sent: number;
+  problems: Problem[];
   /** Não deu tempo nesta execução; ficam para a próxima. */
   remaining: number;
 }
@@ -118,27 +121,47 @@ async function issueOne(
   }
 }
 
+/** Avisa 30 dias antes de o acesso ao banco vencer, a cada 5 dias, e todo dia na última semana. */
+function credentialsProblem(expiresOn: string | null, today: string): Problem[] {
+  if (!expiresOn) return [];
+  const days = Math.round((Date.parse(expiresOn) - Date.parse(today)) / 86_400_000);
+  if (days > 30 || (days > 7 && days % 5 !== 0)) return [];
+  const when = expiresOn.split("-").reverse().join("/");
+  const text = days < 0 ? `venceu em ${when}: nenhum boleto é emitido nem conferido` : `vence em ${when}: gere outro no Inter antes disso`;
+  return [{ reference: "Certificado do banco", clientId: null, text }];
+}
+
 /**
  * Compara cada boleto em andamento com o banco: dá baixa no que foi pago (mesmo
  * que o aviso tenha se perdido), cancela o que não vale mais e guarda o que mudou.
  */
-async function checkCharges(context: Required<Context>, charges: BankChargeRow[], deadline: number, report: RoutineReport) {
+async function checkCharges(
+  context: Required<Context>,
+  charges: BankChargeRow[],
+  deadline: number,
+  report: RoutineReport
+): Promise<string[]> {
+  const verified: string[] = [];
   for (const charge of charges) {
     if (Date.now() >= deadline) {
       report.remaining++;
       continue;
     }
-    const { change, problem } = await tryReconcile(charge, context);
+    const { change, problem, checked } = await tryReconcile(charge, context);
+    if (checked) verified.push(charge.id);
     if (change === "paid") report.paid.push(charge.reference);
     if (change === "ready" && !problem) report.confirmed.push(charge.reference);
     // O que já estava apontado não volta a alertar todo dia.
-    if (problem && problem !== charge.problem) report.problems.push(`${charge.reference}: ${problem}`);
+    if (problem && problem !== charge.problem) {
+      report.problems.push({ reference: charge.reference, clientId: charge.client_id, text: problem });
+    }
   }
+  return verified;
 }
 
 /**
- * Confere os boletos em andamento e emite o que vence nos próximos dias e ainda
- * não tem boleto. Pode rodar
+ * Confere os boletos em andamento, emite o que vence nos próximos dias e ainda
+ * não tem boleto, e manda os e-mails do dia. Pode rodar
  * quantas vezes for, inclusive duas ao mesmo tempo: quem já tem boleto é
  * pulado, e o que um dia perdido deixar para trás entra no dia seguinte.
  */
@@ -148,10 +171,10 @@ export async function runDailyCharges({
   today = localToday(),
   deadline = Infinity,
 }: Options): Promise<RoutineReport> {
-  const report: RoutineReport = { issued: [], confirmed: [], paid: [], problems: [], remaining: 0 };
+  const report: RoutineReport = { issued: [], confirmed: [], paid: [], sent: 0, problems: [], remaining: 0 };
   const context = { provider, terms, today };
   // Antes de emitir: um boleto trocado por mudança de valor já sai de novo nesta execução.
-  await checkCharges(context, await listUnfinishedCharges(), deadline, report);
+  const verified = await checkCharges(context, await listUnfinishedCharges(), deadline, report);
 
   const clients = new Map((await listChargeClients()).map((client) => [client.id, client]));
 
@@ -159,13 +182,16 @@ export async function runDailyCharges({
     try {
       await ensureCurrentBilling(client);
     } catch (error) {
-      report.problems.push(`${client.name}: ${messageOf(error)}`);
+      report.problems.push({ reference: client.name, clientId: client.id, text: messageOf(error) });
     }
   }
 
-  for (const billing of await listBillingsDue([...clients.keys()], today, shiftDay(today, ISSUE_DAYS_AHEAD))) {
+  const billings = await listBillingsDue([...clients.keys()], today, shiftDay(today, ISSUE_DAYS_AHEAD));
+  const withBoleto = await listBillingsWithBoleto(billings.filter(chargedByHand).map((b) => b.id));
+  for (const billing of billings) {
     const client = clients.get(billing.client_id);
-    if (!client || chargedByHand(billing)) continue;
+    // O e-mail já enviado pode ser do próprio boleto, que mudou de valor e precisa sair de novo.
+    if (!client || (chargedByHand(billing) && !withBoleto.has(billing.id))) continue;
     if (Date.now() >= deadline) {
       report.remaining++;
       continue;
@@ -176,16 +202,19 @@ export async function runDailyCharges({
       const claim = await claimCharge(client, billing, amountCents);
       if (!claim) continue;
       const { problem } = await issueOne(provider, terms, client, billing, amountCents, claim);
-      if (problem) report.problems.push(`${claim.charge.reference}: ${problem}`);
+      if (problem) report.problems.push({ reference: claim.charge.reference, clientId: client.id, text: problem });
       else report.issued.push(claim.charge.reference);
     } catch (error) {
-      report.problems.push(`${client.name}: ${messageOf(error)}`);
+      report.problems.push({ reference: client.name, clientId: client.id, text: messageOf(error) });
     }
   }
 
   // A emissão é confirmada depois: se o boleto já estiver pronto, não espera até amanhã.
   const fresh = new Set(report.issued);
   const justIssued = fresh.size ? (await listUnfinishedCharges()).filter((c) => fresh.has(c.reference)) : [];
-  await checkCharges(context, justIssued, deadline, report);
+  verified.push(...(await checkCharges(context, justIssued, deadline, report)));
+
+  await sendDueMessages({ provider, today, deadline, clients, verified: new Set(verified), report });
+  report.problems.push(...credentialsProblem(provider.credentialsExpireOn, today));
   return report;
 }

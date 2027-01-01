@@ -8,6 +8,7 @@ const UNIQUE: Record<string, string[][]> = {
   bank_charges: [["client_id", "kind", "cycle_month"], ["reference"], ["provider_id"]],
   financial_billings: [["client_id", "due_date", "kind"]],
   bank_charge_events: [["event_key"]],
+  bank_charge_messages: [["charge_id", "boleto_id", "kind"]],
 };
 
 // No banco é um índice parcial: uma entrada viva por cobrança (ver lib/cash.ts).
@@ -15,6 +16,7 @@ const sameReceipt = (a: Row, b: Row) =>
   !a.reverses_id && !b.reverses_id && a.source_id != null && a.source_type === b.source_type && a.source_id === b.source_id;
 
 const DEFAULTS: Record<string, Row> = {
+  bank_charge_messages: { problem: null, attempts: 1, sent_at: null },
   bank_charges: { provider_id: null, boleto_line: null, pix_code: null, problem: null, attempts: 1, issued_at: null, settled_at: null },
   financial_billings: {
     paid: false, paid_at: null, meta_dispatches: 0, meta_cost: 0, nfe_path: null,
@@ -30,6 +32,8 @@ function matches(value: unknown, filter: string): boolean {
   const text = String(value);
   if (op === "not") return !matches(value, arg);
   if (op === "eq") return text === arg;
+  // No banco, comparar com nulo nunca é verdadeiro.
+  if (value == null) return false;
   if (op === "gt") return text > arg;
   if (op === "gte") return text >= arg;
   if (op === "lte") return text <= arg;
@@ -49,6 +53,10 @@ export async function startFakeSupabase() {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const url = new URL(req.url ?? "/", "http://localhost");
+    if (url.pathname.startsWith("/storage/")) {
+      res.writeHead(200, { "Content-Type": "application/pdf" });
+      return res.end("%PDF-1.5 nota falsa");
+    }
     const name = url.pathname.split("/").at(-1) ?? "";
     const reply = (status: number, body: unknown) => {
       res.writeHead(status, { "Content-Type": "application/json" });

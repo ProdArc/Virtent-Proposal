@@ -12,11 +12,19 @@ import {
   nextCycleDueDate,
   type FinancialBillingRow,
 } from "@/lib/financial";
-import { billingEmailBlockedReason, renderBillingEmail, renderSetupEmail, setupEmailBlockedReason } from "@/lib/email";
+import {
+  billingEmailBlockedReason,
+  chargeEmailBlockedReason,
+  renderBillingEmail,
+  renderChargeEmail,
+  renderSetupEmail,
+  setupEmailBlockedReason,
+} from "@/lib/email";
 import { billingKindOf, billingMethodTags, formatFee, hasMonthlyBilling } from "@/lib/billing-methods";
 import { CycleSwitcher, type CycleTab } from "@/components/financeiro/CycleSwitcher";
 import type { Tone } from "@/lib/urgency";
 import { isLive } from "@/lib/charges/labels";
+import { listMessages, type ChargeMessageRow } from "@/lib/charges/messages";
 import { listChargesForClient, type BankChargeRow } from "@/lib/charges/store";
 import { Attachment } from "./Attachment";
 import { BoletoStatus } from "./BoletoStatus";
@@ -113,10 +121,12 @@ export default async function FinanceiroClientPage({
 
   // O boleto é informação a mais: se a consulta falhar, a ficha continua abrindo.
   const boletos = new Map<string, BankChargeRow>();
+  let messages: ChargeMessageRow[] = [];
   try {
     for (const charge of await listChargesForClient(id)) {
       if (charge.billing_id) boletos.set(charge.billing_id, charge);
     }
+    messages = await listMessages([...boletos.values()].map((charge) => charge.id));
   } catch (err) {
     console.error("[boletos]", err instanceof Error ? err.message : "erro desconhecido");
   }
@@ -184,8 +194,16 @@ export default async function FinanceiroClientPage({
     const future = isFuture(b, todayIso);
     const boleto = boletos.get(b.id);
     const boletoLive = boleto !== undefined && isLive(boleto);
-    const billingEmailPreview = renderBillingEmail(client, b);
-    const billingEmailBlocked = billingEmailBlockedReason(client, b);
+    const sendBoleto = boletoLive && !b.paid;
+    const boletoMessages = messages.filter((m) => m.charge_id === boleto?.id);
+    const billingEmailPreview = sendBoleto
+      ? renderChargeEmail("boleto", client, b, boleto, boletoMessages.some((m) => m.sent_at && m.boleto_id !== boleto.provider_id))
+      : renderBillingEmail(client, b);
+    const billingEmailBlocked = sendBoleto
+      ? (chargeEmailBlockedReason(client, b) ?? (boleto.boleto_line ? null : "o boleto ainda está sendo registrado no banco"))
+      : client.bank_charge_enabled && !b.pix_link
+        ? "o boleto ainda não foi emitido"
+        : billingEmailBlockedReason(client, b);
     const statusLabel = b.paid ? "Paga" : overdue ? "Atrasada" : future ? "Futura" : "Pendente";
     const statusClass = b.paid
       ? "bg-paid-bg text-paid-ink"
@@ -251,7 +269,7 @@ export default async function FinanceiroClientPage({
           )}
         </div>
 
-        {boleto && <BoletoStatus charge={boleto} billing={b} />}
+        {boleto && <BoletoStatus charge={boleto} billing={b} messages={boletoMessages} />}
 
         <div>
           {future && (
@@ -354,31 +372,33 @@ export default async function FinanceiroClientPage({
               />
             </div>
 
-            <div className="mt-4 pt-4 border-t border-border">
-              <ActionForm action={updateBillingPixLinkAction} done="Link PIX salvo" className="flex items-end gap-2">
-                <input type="hidden" name="billingId" value={b.id} />
-                <input type="hidden" name="clientId" value={client.id} />
-                <div className="flex-1">
-                  <label htmlFor={`pix-${b.id}`} className={labelClass}>
-                    Link de cobrança PIX
-                  </label>
-                  <input
-                    id={`pix-${b.id}`}
-                    name="pixLink"
-                    type="text"
-                    defaultValue={b.pix_link ?? ""}
-                    placeholder="Link ou código copia-e-cola"
-                    className={inputClass}
-                  />
-                </div>
-                <SubmitButton
-                  pendingLabel="Salvando..."
-                  className={btnSecondary}
-                >
-                  Salvar
-                </SubmitButton>
-              </ActionForm>
-            </div>
+            {!sendBoleto && (
+              <div className="mt-4 pt-4 border-t border-border">
+                <ActionForm action={updateBillingPixLinkAction} done="Link PIX salvo" className="flex items-end gap-2">
+                  <input type="hidden" name="billingId" value={b.id} />
+                  <input type="hidden" name="clientId" value={client.id} />
+                  <div className="flex-1">
+                    <label htmlFor={`pix-${b.id}`} className={labelClass}>
+                      Link de cobrança PIX
+                    </label>
+                    <input
+                      id={`pix-${b.id}`}
+                      name="pixLink"
+                      type="text"
+                      defaultValue={b.pix_link ?? ""}
+                      placeholder="Link ou código copia-e-cola"
+                      className={inputClass}
+                    />
+                  </div>
+                  <SubmitButton
+                    pendingLabel="Salvando..."
+                    className={btnSecondary}
+                  >
+                    Salvar
+                  </SubmitButton>
+                </ActionForm>
+              </div>
+            )}
 
             <div className="mt-4 pt-4 border-t border-border">
               <SendEmailButton

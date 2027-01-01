@@ -135,7 +135,8 @@ export function clientStatus(
       value: total_value,
       daysUntilDue: daysUntil(billing.due_date, today),
       hasNfe: Boolean(billing.nfe_path),
-      hasPix: Boolean(billing.pix_link),
+      // No boleto automático o Pix vem junto com o boleto: ninguém precisa preencher.
+      hasPix: Boolean(billing.pix_link) || client.bank_charge_enabled,
       sentAt: billing.email_sent_at,
     });
   }

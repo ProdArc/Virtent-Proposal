@@ -244,6 +244,18 @@ export async function listUnfinishedCharges(
   return (data ?? []) as BankChargeRow[];
 }
 
+/** Das cobranças informadas, as que já tiveram boleto emitido por aqui. */
+export async function listBillingsWithBoleto(billingIds: string[]): Promise<Set<string>> {
+  if (billingIds.length === 0) return new Set();
+  const { data, error } = await db()
+    .from("bank_charges")
+    .select("billing_id")
+    .in("billing_id", billingIds)
+    .not("issued_at", "is", null);
+  if (error) fail("verificar boletos já emitidos", error);
+  return new Set((data ?? []).map((row) => row.billing_id as string));
+}
+
 async function findCharge(column: "id" | "provider_id", value: string): Promise<BankChargeRow | null> {
   const { data, error } = await db().from("bank_charges").select("*").eq(column, value).maybeSingle();
   if (error) fail("buscar o boleto", error);
@@ -267,6 +279,15 @@ export async function listChargesWithProblem(): Promise<BankChargeRow[]> {
     .order("due_date", { ascending: true });
   if (error) fail("listar boletos com pendência", error);
   return (data ?? []) as BankChargeRow[];
+}
+
+/** As que pedem atenção e as baixadas desde `since`. */
+export async function listRecentCharges(since: string): Promise<BankChargeRow[]> {
+  const settled = db().from("bank_charges").select("*").gte("settled_at", since);
+  const [flagged, { data, error }] = await Promise.all([listChargesWithProblem(), settled]);
+  if (error) fail("listar boletos baixados", error);
+  const all = [...flagged, ...((data ?? []) as BankChargeRow[])];
+  return [...new Map(all.map((charge) => [charge.id, charge])).values()];
 }
 
 export async function clearChargeProblem(id: string): Promise<void> {

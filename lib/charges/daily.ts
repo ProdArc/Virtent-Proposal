@@ -1,0 +1,25 @@
+import "server-only";
+import { sendAlert } from "./alerts";
+import { getChargeProvider } from "./index";
+import { messageOf } from "./reconcile";
+import { runDailyCharges, type RoutineReport } from "./routine";
+
+// Para de começar cobrança nova um minuto antes do limite da Vercel (300 s).
+const WORK_MS = 240_000;
+
+/** Sem isto ligado, nada é emitido nem enviado, venha o pedido do agendador ou da tela. */
+export const chargesEnabled = () => process.env.BOLETOS_ATIVOS === "sim";
+
+/** Uma execução completa da rotina, com o alerta por e-mail do que precisar de alguém. */
+export async function runDailyRoutine(): Promise<RoutineReport> {
+  const source = { reference: "Rotina diária", clientId: null };
+  try {
+    const report = await runDailyCharges({ provider: getChargeProvider(), deadline: Date.now() + WORK_MS });
+    const late = { ...source, text: `${report.remaining} itens ficaram para amanhã por falta de tempo` };
+    await sendAlert(report.remaining > 0 ? [...report.problems, late] : report.problems);
+    return report;
+  } catch (error) {
+    await sendAlert([{ ...source, text: `parou antes do fim: ${messageOf(error)}` }]);
+    throw error;
+  }
+}
