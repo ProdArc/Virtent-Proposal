@@ -4,6 +4,8 @@ import { documentKind, normalizeDocument } from "./charges/document";
 
 // Serviço público com os dados da Receita. Só o CNPJ sai daqui.
 const BASE_URL = "https://brasilapi.com.br/api/cnpj/v1";
+// Sem se identificar, a BrasilAPI recusa com 403 o nome padrão do Node.
+const USER_AGENT = "consulta-cnpj/1.0";
 
 interface BrasilApiCnpj {
   descricao_tipo_de_logradouro?: string | null;
@@ -38,13 +40,15 @@ export async function lookupAddressByCnpj(cnpj: string, request: typeof fetch = 
   let data: BrasilApiCnpj;
   try {
     response = await request(`${BASE_URL}/${normalizeDocument(cnpj)}`, {
+      headers: { "User-Agent": USER_AGENT },
       signal: AbortSignal.timeout(8000),
       cache: "no-store",
     });
     if (response.status === 404) return { error: "CNPJ não encontrado na Receita." };
     if (!response.ok) throw new Error(String(response.status));
     data = (await response.json()) as BrasilApiCnpj;
-  } catch {
+  } catch (error) {
+    console.error("[cnpj] a consulta falhou:", error instanceof Error ? error.message : "erro desconhecido");
     return { error: "A consulta de CNPJ não respondeu. Tente de novo ou preencha à mão." };
   }
 

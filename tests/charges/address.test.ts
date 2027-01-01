@@ -12,8 +12,10 @@ const replying = (status: number, body: unknown) => async () => Response.json(bo
 
 test("monta o endereço e envia só o CNPJ", async () => {
   const urls: string[] = [];
-  const result = await lookupAddressByCnpj(CNPJ, async (url) => {
+  const result = await lookupAddressByCnpj(CNPJ, async (url, init) => {
     urls.push(String(url));
+    // A BrasilAPI recusa quem não se identifica.
+    assert.ok(new Headers(init?.headers).get("User-Agent"));
     return Response.json(receita);
   });
   assert.deepEqual(urls, ["https://brasilapi.com.br/api/cnpj/v1/11222333000181"]);
