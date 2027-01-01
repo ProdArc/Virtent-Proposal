@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { parseAddress } from "@/lib/address";
 import { requireSession } from "@/lib/auth";
 import { createFinancialClient, parseBillingMethodsForm, parseDecimalInput } from "@/lib/financial";
 
@@ -41,6 +42,9 @@ export async function createFinancialClientAction(
   const methods = parseBillingMethodsForm(formData);
   if ("error" in methods) return { error: methods.error };
 
+  const address = parseAddress((field) => formData.get(`address.${field}`));
+  if ("error" in address) return { error: address.error };
+
   if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 28) {
     return { error: "Dia de vencimento precisa ser um número entre 1 e 28." };
   }
@@ -61,6 +65,7 @@ export async function createFinancialClientAction(
       firstBillingDate,
       segment: segment || null,
       ...methods.data,
+      address: address.data,
     });
     clientId = created.id;
   } catch (err) {

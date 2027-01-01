@@ -8,6 +8,7 @@ import {
   type BillingKind,
 } from "@/lib/billing-methods";
 import { localToday } from "@/lib/dates";
+import type { Address } from "@/lib/address";
 
 export interface FinancialClientRow {
   id: string;
@@ -33,6 +34,15 @@ export interface FinancialClientRow {
   bill_meta: boolean;
   meta_fee_per_dispatch: number;
   meta_first_billing_date: string | null;
+  client_number: number;
+  address_street: string | null;
+  address_number: string | null;
+  address_complement: string | null;
+  address_district: string | null;
+  address_city: string | null;
+  address_state: string | null;
+  address_postal_code: string | null;
+  bank_charge_enabled: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -151,6 +161,31 @@ export interface NewFinancialClientInput {
   billMeta: boolean;
   metaFeePerDispatch: number;
   metaFirstBillingDate: string | null;
+  address: Address;
+}
+
+function addressColumns(address: Address) {
+  return {
+    address_street: address.street || null,
+    address_number: address.number || null,
+    address_complement: address.complement || null,
+    address_district: address.district || null,
+    address_city: address.city || null,
+    address_state: address.state || null,
+    address_postal_code: address.postalCode || null,
+  };
+}
+
+/** Preenche o endereço de quem ainda não tem. Nunca troca um já cadastrado. Devolve se gravou. */
+export async function fillClientAddress(id: string, address: Address): Promise<boolean> {
+  const { data, error } = await getSupabaseServerClient()
+    .from("financial_clients")
+    .update({ ...addressColumns(address), updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("address_street", null)
+    .select("id");
+  if (error) throw new Error(`Falha ao salvar o endereço: ${error.message}`);
+  return (data ?? []).length > 0;
 }
 
 export type BillingMethodsInput = Pick<
@@ -341,6 +376,7 @@ export async function createFinancialClient(input: NewFinancialClientInput): Pro
       // Cliente novo com repasse: sem data própria, começa junto da mensalidade.
       meta_first_billing_date:
         input.metaFirstBillingDate ?? (input.billMeta ? input.firstBillingDate : null),
+      ...addressColumns(input.address),
     })
     .select("id")
     .single();
@@ -375,6 +411,7 @@ export async function updateFinancialClient(
       bill_meta: input.billMeta,
       meta_fee_per_dispatch: input.metaFeePerDispatch,
       meta_first_billing_date: input.metaFirstBillingDate,
+      ...addressColumns(input.address),
       updated_at: new Date().toISOString(),
     })
     .eq("id", id);

@@ -7,6 +7,8 @@ export type InterEnv = "sandbox" | "production";
 export interface InterConfig {
   env: InterEnv;
   baseUrl: string;
+  /** Intervalo mínimo entre chamadas, para não passar do limite por minuto do Inter. */
+  minGapMs: number;
   clientId: string;
   clientSecret: string;
   cert: string | Buffer;
@@ -20,6 +22,9 @@ const BASE_URLS: Record<InterEnv, string> = {
   sandbox: "https://cdpj-sandbox.partners.uatinter.co",
   production: "https://cdpj.partners.bancointer.com.br",
 };
+
+// Limites: 10 chamadas por minuto no sandbox e 120 em produção, com folga.
+const MIN_GAP_MS: Record<InterEnv, number> = { sandbox: 6500, production: 600 };
 
 // Nomes diferentes por ambiente: trocar só INTER_ENV nunca aproveita, sem
 // querer, a credencial do outro lado.
@@ -67,5 +72,5 @@ export function loadInterConfig(env: Env = process.env): InterConfig {
     ].filter(Boolean);
     throw new Error(`Banco Inter (${name}) não configurado. Falta: ${missing.join(", ")}.`);
   }
-  return { env: name, baseUrl: BASE_URLS[name], clientId, clientSecret, cert, key };
+  return { env: name, baseUrl: BASE_URLS[name], minGapMs: MIN_GAP_MS[name], clientId, clientSecret, cert, key };
 }

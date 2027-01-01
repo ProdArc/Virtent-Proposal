@@ -158,6 +158,7 @@ export async function startFakeInter() {
   const config: InterConfig = {
     env: "sandbox",
     baseUrl: `https://localhost:${(server.address() as AddressInfo).port}`,
+    minGapMs: 0,
     clientId: "cliente-falso",
     clientSecret: "segredo-falso",
     ...certs.client,

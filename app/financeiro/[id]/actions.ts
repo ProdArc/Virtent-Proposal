@@ -33,6 +33,7 @@ import {
 import { sendBillingEmail, sendSetupEmail } from "@/lib/email";
 import { parseIntegerInput } from "@/lib/billing-methods";
 import { localToday } from "@/lib/dates";
+import { parseAddress } from "@/lib/address";
 
 async function assertAuthorized(): Promise<string | null> {
   return requireSession();
@@ -74,6 +75,9 @@ export async function updateClientAction(
 
   const methods = parseBillingMethodsForm(formData);
   if ("error" in methods) return { error: methods.error };
+
+  const address = parseAddress((field) => formData.get(`address.${field}`));
+  if ("error" in address) return { error: address.error };
   if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 28) {
     return { error: "Dia de vencimento precisa ser um número entre 1 e 28." };
   }
@@ -92,6 +96,7 @@ export async function updateClientAction(
       firstBillingDate,
       segment: segment || null,
       ...methods.data,
+      address: address.data,
     });
     if (applyDueDayToOpenBillings) {
       await updateOpenBillingsDueDay(id, dueDay);

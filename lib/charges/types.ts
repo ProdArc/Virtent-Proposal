@@ -18,6 +18,9 @@ export type ChargeStatus =
   | "expired"
   | "failed";
 
+/** Situações em que o boleto não vale mais: o número pode voltar a ser usado. */
+export const DEAD_STATUSES: ReadonlySet<ChargeStatus> = new Set(["canceled", "expired", "failed"]);
+
 export interface Payer {
   name: string;
   /** CPF ou CNPJ, com ou sem pontuação. */
@@ -80,6 +83,7 @@ export interface ChargeProvider {
    * Emite e devolve o identificador no banco. A emissão é assíncrona: boleto e
    * Pix aparecem depois, em `get`. Lança ChargeValidationError se os dados
    * estiverem errados e ChargeUncertainError se não der para saber se foi criada.
+   * Qualquer outro erro significa que a cobrança NÃO foi criada.
    */
   issue(input: ChargeInput): Promise<string>;
   get(id: string): Promise<Charge>;

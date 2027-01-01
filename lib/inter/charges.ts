@@ -3,6 +3,7 @@ import { documentKind, normalizeDocument } from "../charges/document";
 import {
   ChargeUncertainError,
   ChargeValidationError,
+  DEAD_STATUSES,
   type Charge,
   type ChargeInput,
   type ChargeProvider,
@@ -30,9 +31,6 @@ const STATUS: Record<string, ChargeStatus> = {
 
 const METHOD_TO_INTER: Record<PaymentMethod, string> = { boleto: "BOLETO", pix: "PIX" };
 const METHOD_FROM_INTER: Record<string, PaymentMethod> = { BOLETO: "boleto", PIX: "pix" };
-
-// Situações em que o número pode ser usado de novo numa nova emissão.
-const DEAD: ReadonlySet<ChargeStatus> = new Set(["canceled", "expired", "failed"]);
 
 interface InterCharge {
   cobranca: {
@@ -151,7 +149,7 @@ export function createInterCharges(client: InterClient, options: Options = {}): 
   async function recover({ reference, dueDate, amountCents }: ChargeInput): Promise<string | null> {
     let alive: Charge[];
     try {
-      alive = (await findByReference(reference, dueDate)).filter((charge) => !DEAD.has(charge.status));
+      alive = (await findByReference(reference, dueDate)).filter((charge) => !DEAD_STATUSES.has(charge.status));
     } catch (error) {
       throw new ChargeUncertainError(reference, error instanceof Error ? error.message : "a consulta falhou.");
     }
@@ -221,7 +219,7 @@ export function createInterCharges(client: InterClient, options: Options = {}): 
       } catch (error) {
         // Repetir um cancelamento que já valeu dá erro: o que importa é como a cobrança ficou.
         const current = await this.get(id).catch(() => null);
-        if (!current || !DEAD.has(current.status)) throw error;
+        if (!current || !DEAD_STATUSES.has(current.status)) throw error;
       }
     },
   };

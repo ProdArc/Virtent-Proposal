@@ -1,10 +1,25 @@
+import { STATES } from "../address";
 import { shiftDay } from "../dates";
 import { documentKind } from "./document";
-import type { ChargeInput } from "./types";
+import type { ChargeInput, Payer } from "./types";
 
-const STATES = new Set(
-  "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ")
-);
+/** O que falta no cadastro do cliente para o banco aceitar um boleto. */
+export function findPayerProblems(payer: Payer): string[] {
+  const problems: string[] = [];
+  const check = (ok: boolean, problem: string) => {
+    if (!ok) problems.push(problem);
+  };
+  check(payer.name.trim() !== "", "falta o nome do cliente");
+  check(documentKind(payer.document) !== null, payer.document.trim() ? "CPF/CNPJ inválido" : "falta o CPF/CNPJ");
+  check(payer.street.trim() !== "", "falta o endereço");
+  check(payer.city.trim() !== "", "falta a cidade");
+  check(STATES.includes(payer.state.trim().toUpperCase()), payer.state.trim() ? "UF inválida" : "falta a UF");
+  check(
+    /^\d{8}$/.test(payer.postalCode.replace(/[.\-\s]/g, "")),
+    payer.postalCode.trim() ? "CEP inválido" : "falta o CEP"
+  );
+  return problems;
+}
 
 /** Lista tudo que falta ou está errado, para a pessoa corrigir o cadastro de uma vez. */
 export function findChargeProblems(input: ChargeInput, today: string): string[] {
@@ -22,15 +37,7 @@ export function findChargeProblems(input: ChargeInput, today: string): string[] 
   if (!isRealDay(input.dueDate)) problems.push("data de vencimento inválida");
   else check(input.dueDate >= today, "vencimento já passou");
 
-  check(payer.name.trim() !== "", "falta o nome do cliente");
-  check(documentKind(payer.document) !== null, payer.document.trim() ? "CPF/CNPJ inválido" : "falta o CPF/CNPJ");
-  check(payer.street.trim() !== "", "falta o endereço");
-  check(payer.city.trim() !== "", "falta a cidade");
-  check(STATES.has(payer.state.trim().toUpperCase()), payer.state.trim() ? "UF inválida" : "falta a UF");
-  check(
-    /^\d{8}$/.test(payer.postalCode.replace(/[.\-\s]/g, "")),
-    payer.postalCode.trim() ? "CEP inválido" : "falta o CEP"
-  );
+  problems.push(...findPayerProblems(payer));
 
   check(isPercent(terms.finePercent), "multa inválida");
   check(isPercent(terms.monthlyInterestPercent), "juros inválidos");

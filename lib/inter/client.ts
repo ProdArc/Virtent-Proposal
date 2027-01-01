@@ -18,6 +18,15 @@ export function createInterClient(
 ): InterClient {
   const http = createInterHttp(config, options);
   const tokens = createTokenSource(config, http, store, options.now);
+  const { sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms)) } = options;
+  let nextSlot = 0;
+
+  async function waitTurn() {
+    const now = Date.now();
+    const slot = Math.max(now, nextSlot);
+    nextSlot = slot + config.minGapMs;
+    if (slot > now) await sleep(slot - now);
+  }
 
   return {
     async connect() {
@@ -25,8 +34,10 @@ export function createInterClient(
     },
     async call<T>(request: InterRequest, retry: Partial<RetryOptions> = {}) {
       const policy = { attempts: 4, repeatable: request.method === "GET", ...retry };
-      const send = (token: string) =>
-        http.send<T>({ ...request, headers: { ...request.headers, Authorization: `Bearer ${token}` } }, policy);
+      const send = async (token: string) => {
+        await waitTurn();
+        return http.send<T>({ ...request, headers: { ...request.headers, Authorization: `Bearer ${token}` } }, policy);
+      };
 
       const token = await tokens.get();
       try {

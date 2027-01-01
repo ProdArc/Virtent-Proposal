@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { CaretRight, Plug, SignOut, UserCircle } from "@phosphor-icons/react/dist/ssr";
+import { Barcode, CaretRight, Plug, SignOut, UserCircle } from "@phosphor-icons/react/dist/ssr";
 import { getSessionUser } from "@/lib/auth";
 import { getAvatarSignedUrl } from "@/lib/profile";
 import { listConnections } from "@/lib/pluggy-connections";
@@ -69,6 +69,19 @@ export default async function ConfiguracoesPage() {
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-semibold tracking-[-0.01em] text-ink">Bancos conectados</span>
               <span className="block text-xs text-secondary-ink">{bankStatus}</span>
+            </span>
+            <CaretRight size={16} weight="bold" aria-hidden="true" className="shrink-0 text-subtle" />
+          </Link>
+          <Link
+            href="/financeiro/config/boletos"
+            className="flex items-center gap-3 rounded-2xl p-3 transition-colors hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 sm:px-[18px]"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-raised text-muted">
+              <Barcode size={18} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold tracking-[-0.01em] text-ink">Boletos</span>
+              <span className="block text-xs text-secondary-ink">Quem já tem os dados para receber boleto</span>
             </span>
             <CaretRight size={16} weight="bold" aria-hidden="true" className="shrink-0 text-subtle" />
           </Link>

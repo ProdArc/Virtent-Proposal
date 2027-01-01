@@ -4,6 +4,7 @@ import { useId, useState, type ReactNode } from "react";
 import type { FinancialClientRow } from "@/lib/financial";
 import { CnpjInput } from "@/components/ui/CnpjInput";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
+import { AddressFields } from "./AddressFields";
 import { BillingMethodsFields } from "./BillingMethodsFields";
 import { inputClass, labelClass } from "./ui";
 
@@ -122,6 +123,10 @@ export function ClientFields({
             </p>
           </div>
         </div>
+      </Section>
+
+      <Section title="Endereço para o boleto">
+        <AddressFields client={client} />
       </Section>
 
       <Section title="Implantação">
