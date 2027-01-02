@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getCashBalance, getOpeningMovement, listMovements, type CashMovementRow } from "@/lib/cash";
@@ -9,6 +10,7 @@ import { dayOf, localToday, shiftDay } from "@/lib/dates";
 import { Bank, ChartPieSlice, HandCoins, ListBullets, Receipt } from "@phosphor-icons/react/dist/ssr";
 import { getBankBalance } from "@/lib/bank-balance";
 import { getInvested } from "@/lib/bank-investments";
+import { getSantanderBalance } from "@/lib/santander-balance";
 import { btnSecondary, CardHeader, ConfigError, HeroCard, inputClass, PageHeader, Panel, QuickAction } from "@/components/financeiro/ui";
 import { SummaryCard } from "@/components/financeiro/SummaryCard";
 import { BalanceChart } from "@/components/financeiro/BalanceChart";
@@ -183,6 +185,9 @@ export default async function CaixaPage({
   // O banco responde à parte: a página não espera por ele.
   const bank = getBankBalance();
   const invested = getInvested(bank);
+  // Chave nova a cada leitura: sem ela, depois de salvar um valor nestes blocos
+  // o React às vezes mantém o antigo na tela até recarregar.
+  const readId = randomUUID();
 
   return (
     <>
@@ -210,7 +215,7 @@ export default async function CaixaPage({
           </>
         }
         side={
-          <Suspense fallback={<InterCardLoading />}>
+          <Suspense key={`inter-${readId}`} fallback={<InterCardLoading />}>
             <InterCard bank={bank} invested={invested} />
           </Suspense>
         }
@@ -253,8 +258,8 @@ export default async function CaixaPage({
 
       <ManualReceivablesList items={openManualReceivables} today={today} />
 
-      <Suspense fallback={null}>
-        <BankCheck bank={bank} invested={invested} saldo={saldo} />
+      <Suspense key={`check-${readId}`} fallback={null}>
+        <BankCheck bank={bank} invested={invested} santander={getSantanderBalance()} saldo={saldo} />
       </Suspense>
 
       <Panel className="mb-4">

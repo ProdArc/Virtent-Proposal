@@ -2,8 +2,10 @@ import { Suspense } from "react";
 import type { BankBalance } from "@/lib/bank-balance";
 import type { InvestedResult } from "@/lib/bank-investments";
 import type { InvestmentMove } from "@/lib/inter/statement";
+import type { SantanderBalance } from "@/lib/santander-balance";
 import { CardHeader, Panel } from "@/components/financeiro/ui";
 import { AdjustInvestedButton } from "./AdjustInvestedButton";
+import { SantanderBalanceButton } from "./SantanderBalanceButton";
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const dayLabel = (day: string) => day.split("-").reverse().join("/");
@@ -159,11 +161,18 @@ async function InvestedRows({
 }
 
 /** Dinheiro no banco contra o do sistema. Sem o saldo do banco não há o que comparar. */
-export async function BankCheck({ bank, invested, saldo }: Props & { saldo: number }) {
-  const [result, extra] = await Promise.all([bank, invested]);
+export async function BankCheck({
+  bank,
+  invested,
+  santander,
+  saldo,
+}: Props & { santander: Promise<SantanderBalance | null>; saldo: number }) {
+  const [result, extra, other] = await Promise.all([bank, invested, santander]);
   if ("error" in result) return null;
   const hasInvested = extra !== null && !("error" in extra);
-  const total = result.balance + (hasInvested ? extra.cents / 100 : 0);
+  const inter = result.balance + (hasInvested ? extra.cents / 100 : 0);
+  const inSantander = (other?.cents ?? 0) / 100;
+  const total = inter + inSantander;
   const diff = Math.round((total - saldo) * 100) / 100;
   const matches = Math.abs(diff) <= 0.01;
   return (
@@ -175,10 +184,11 @@ export async function BankCheck({ bank, invested, saldo }: Props & { saldo: numb
             ? "Disponível e investido no Inter contra o saldo do sistema"
             : "Saldo disponível no Inter, sem os investimentos, contra o saldo do sistema"
         }
+        aside={other && <SantanderBalanceButton amount={inSantander} />}
       />
       <dl className="grid gap-3 sm:grid-cols-3">
         {[
-          { dt: "No Inter", dd: money(total), tone: "text-ink" },
+          { dt: inSantander > 0 ? "Nos bancos" : "No Inter", dd: money(total), tone: "text-ink" },
           { dt: "No sistema", dd: money(saldo), tone: "text-ink" },
           {
             dt: "Diferença",
@@ -192,6 +202,11 @@ export async function BankCheck({ bank, invested, saldo }: Props & { saldo: numb
           </div>
         ))}
       </dl>
+      {other?.asOf && inSantander > 0 && (
+        <p className="mt-3 text-xs text-secondary-ink">
+          Inter {money(inter)} mais Santander {money(inSantander)}, informado em {dayLabel(other.asOf)}.
+        </p>
+      )}
     </Panel>
   );
 }

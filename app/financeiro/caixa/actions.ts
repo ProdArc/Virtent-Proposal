@@ -13,6 +13,7 @@ import {
 } from "@/lib/manual-receivables";
 import { localToday } from "@/lib/dates";
 import { InterError } from "@/lib/inter/errors";
+import { saveSantanderBalance } from "@/lib/santander-balance";
 
 const FUTURE_DATE = "A data do recebimento não pode ser no futuro.";
 
@@ -68,6 +69,24 @@ export async function saveInvestedAction(formData: FormData): Promise<FormState>
   } catch (err) {
     console.error("[investimentos]", err instanceof Error ? err.message : "erro desconhecido");
     return { error: err instanceof InterError ? explainBankError(err) : "Não foi possível salvar. Tente de novo." };
+  }
+  revalidatePath("/financeiro/caixa");
+  return { ok: true };
+}
+
+/** Saldo digitado do Santander. Só entra na conferência com o banco, não mexe no Caixa. */
+export async function saveSantanderBalanceAction(formData: FormData): Promise<FormState> {
+  const authError = await requireSession();
+  if (authError) return { error: authError };
+
+  const parsed = parseDecimalInput(String(formData.get("amount") || ""));
+  if (parsed === null || parsed < 0) return { error: "Informe um valor válido. Ex: 5.000,00." };
+
+  try {
+    await saveSantanderBalance(Math.round(parsed * 100), await getSessionUser());
+  } catch (err) {
+    console.error("[saldo santander]", err instanceof Error ? err.message : "erro desconhecido");
+    return { error: "Não foi possível salvar. Tente de novo." };
   }
   revalidatePath("/financeiro/caixa");
   return { ok: true };
