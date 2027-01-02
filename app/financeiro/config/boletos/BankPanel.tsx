@@ -11,11 +11,14 @@ export function BankPanel({
   live,
   liveInvoices,
   enabledCount,
+  daily,
 }: {
   live: boolean;
   /** A rotina também emite a nota fiscal de verdade. */
   liveInvoices: boolean;
   enabledCount: number;
+  /** O agendador está configurado. */
+  daily: boolean;
 }) {
   const [asking, setAsking] = useState(false);
   const [running, setRunning] = useState<"connect" | "run" | null>(null);
@@ -43,7 +46,9 @@ export function BankPanel({
         title={live ? "Banco Inter" : "Banco Inter, ambiente de testes"}
         description={
           live
-            ? "Boletos de verdade. A rotina confere, emite e envia os e-mails uma vez por dia."
+            ? daily
+              ? "Boletos de verdade. A rotina confere, emite e envia os e-mails sozinha todo dia, entre 9h e 10h."
+              : "Boletos de verdade. Sem horário diário: só sai quando alguém clica em Conferir e emitir agora."
             : "Nada daqui é cobrança de verdade, e nenhum e-mail chega aos clientes."
         }
       />

@@ -1,19 +1,19 @@
 import Link from "next/link";
 import { CaretRight } from "@phosphor-icons/react/dist/ssr";
 import { btnSecondary, ConfigError, EmptyState, PageHeader, Panel, SectionTitle } from "@/components/financeiro/ui";
-import { documentKind } from "@/lib/charges/document";
 import { listChargesWithProblem, payerOf, type BankChargeRow } from "@/lib/charges/store";
 import { findPayerProblems, joinProblems } from "@/lib/charges/validation";
 import { formatCnpj } from "@/lib/cnpj";
 import { listFinancialClients, type FinancialClientRow } from "@/lib/financial";
+import { CompanyFill } from "@/components/financeiro/CompanyFill";
+import { lacksCompanyData } from "@/lib/company-fill";
 import { ActionForm } from "@/components/financeiro/ActionForm";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { getChargeProvider } from "@/lib/charges";
-import { chargesEnabled } from "@/lib/charges/daily";
+import { chargesEnabled, dailyScheduleActive } from "@/lib/charges/daily";
 import { getInvoiceProvider } from "@/lib/invoices";
 import { findInvoiceProblems } from "@/lib/invoices/issue";
 import { clearChargeProblemAction, setBankChargeEnabledAction } from "./actions";
-import { AddressFinder } from "./AddressFinder";
 import { BankPanel } from "./BankPanel";
 
 export const dynamic = "force-dynamic";
@@ -135,9 +135,7 @@ export default async function BoletosPage() {
   const checked = clients.map((client) => ({ client, problems: findPayerProblems(payerOf(client)) }));
   const ready = checked.filter((c) => c.problems.length === 0);
   const incomplete = checked.filter((c) => c.problems.length > 0);
-  const searchable = clients
-    .filter((client) => (!client.address_street || !client.legal_name) && documentKind(client.cnpj ?? "") === "cnpj")
-    .map((client) => ({ id: client.id, name: client.name, cnpj: client.cnpj ?? "" }));
+  const searchable = clients.filter(lacksCompanyData).map(({ id, name, cnpj }) => ({ id, name, cnpj: cnpj ?? "" }));
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -169,7 +167,8 @@ export default async function BoletosPage() {
             </p>
           )}
           {bankError && <p role="alert" className="rounded-lg bg-overdue-bg px-3 py-2 text-xs text-overdue-ink">{bankError}</p>}
-          {live !== null && <BankPanel live={live} liveInvoices={live && liveInvoices === true} enabledCount={clients.filter((c) => c.bank_charge_enabled).length} />}
+          {live !== null && <BankPanel daily={dailyScheduleActive()} live={live} liveInvoices={live && liveInvoices === true} enabledCount={clients.filter((c) => c.bank_charge_enabled).length} />}
+          <CompanyFill targets={searchable} />
           {ready.length > 0 && (
             <section>
               <SectionTitle>Prontos ({ready.length})</SectionTitle>
@@ -186,7 +185,6 @@ export default async function BoletosPage() {
               />
             </section>
           )}
-          {searchable.length > 0 && <AddressFinder clients={searchable} />}
           {incomplete.length > 0 && (
             <section>
               <SectionTitle>Faltam dados ({incomplete.length})</SectionTitle>

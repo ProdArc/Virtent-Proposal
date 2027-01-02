@@ -4,8 +4,8 @@ import { Check, CircleNotch, PaperPlaneTilt, X } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CompanyFill, type FillTarget } from "@/components/financeiro/CompanyFill";
 import { CenterDialog } from "@/components/financeiro/Dialog";
-import { toast } from "@/components/financeiro/Toast";
 import { btnPrimary, btnSecondary, Panel } from "@/components/financeiro/ui";
 import type { Activity, ActivityEntry } from "@/lib/charges/activity";
 import type { RunResult } from "@/lib/charges/run-now";
@@ -33,12 +33,6 @@ export interface Ready {
   stuck: { name: string; reason: string }[];
 }
 
-interface Target {
-  id: string;
-  name: string;
-  cnpj: string;
-}
-
 interface Props {
   initial: Activity;
   today: string;
@@ -49,7 +43,7 @@ interface Props {
   live: boolean;
   schedule: string;
   /** Cadastros a completar com os dados da Receita. */
-  incomplete: Target[];
+  incomplete: FillTarget[];
 }
 
 const ICON = {
@@ -86,63 +80,6 @@ function Entry({ entry, today }: { entry: ActivityEntry; today: string }) {
   );
 }
 
-const failKey = (t: Target) => `receita:${t.id}:${t.cnpj}`;
-// Navegador com armazenamento bloqueado: só perde a memória do que já falhou.
-function remember(key: string, value?: string): string | null {
-  try {
-    if (value === undefined) return sessionStorage.getItem(key);
-    sessionStorage.setItem(key, value);
-  } catch {}
-  return null;
-}
-
-/** Busca na Receita, um por vez, o que falta nos cadastros. O que falhou não é repetido na mesma visita. */
-function useCompanyFill(targets: Target[], refresh: () => void) {
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [failed, setFailed] = useState<{ name: string; id: string; problem: string }[]>([]);
-  const started = useRef(false);
-
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    (async () => {
-      const problems: { name: string; id: string; problem: string }[] = [];
-      const pending: Target[] = [];
-      for (const target of targets) {
-        const before = remember(failKey(target));
-        if (before) problems.push({ ...target, problem: before });
-        else pending.push(target);
-      }
-      let saved = 0;
-      for (const [i, target] of pending.entries()) {
-        setProgress({ done: i, total: pending.length });
-        try {
-          const response = await fetch("/financeiro/programacao/completar", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: target.id }),
-          });
-          const { problem } = (await response.json()) as { problem: string | null };
-          if (problem) {
-            problems.push({ ...target, problem });
-            remember(failKey(target), problem);
-          } else saved++;
-        } catch {
-          problems.push({ ...target, problem: "A consulta falhou." });
-        }
-      }
-      setProgress(null);
-      setFailed(problems);
-      if (saved > 0) {
-        toast(saved === 1 ? "1 cadastro completado com os dados da Receita" : `${saved} cadastros completados com os dados da Receita`);
-        refresh();
-      }
-    })();
-  }, [targets, refresh]);
-
-  return { progress, failed };
-}
-
 /** O que está saindo agora, o que acabou de sair, e o botão que manda sair. */
 export function LivePanel({ initial, today, ready, enabledCount, canRun, live, schedule, incomplete }: Props) {
   const router = useRouter();
@@ -153,7 +90,6 @@ export function LivePanel({ initial, today, ready, enabledCount, canRun, live, s
   const [showAll, setShowAll] = useState(false);
   const last = useRef(signature(initial));
   const refresh = useCallback(() => router.refresh(), [router]);
-  const { progress, failed } = useCompanyFill(incomplete, refresh);
 
   const [active, setActive] = useState(false);
   const busy = running || active;
@@ -238,29 +174,7 @@ export function LivePanel({ initial, today, ready, enabledCount, canRun, live, s
         )}
       </div>
 
-      {progress && (
-        <p role="status" className="mt-3 flex items-center gap-2 rounded-lg bg-onboarding-bg px-3 py-2 text-xs text-onboarding-ink">
-          <CircleNotch size={13} weight="bold" aria-hidden="true" className="motion-safe:animate-spin" />
-          Buscando razão social e endereço na Receita: {progress.done + 1} de {progress.total}
-        </p>
-      )}
-      {failed.length > 0 && (
-        <details className="mt-3 rounded-lg bg-pending-bg px-3 py-2 text-xs text-pending-ink">
-          <summary className="cursor-pointer font-medium">
-            {failed.length === 1 ? "1 cadastro não foi completado sozinho" : `${failed.length} cadastros não foram completados sozinhos`}
-          </summary>
-          <ul className="mt-2 space-y-1">
-            {failed.map((f) => (
-              <li key={f.id}>
-                <Link href={`/financeiro/${f.id}`} className="rounded underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/50">
-                  {f.name}
-                </Link>
-                : {f.problem}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <CompanyFill targets={incomplete} className="mt-3" />
 
       {result && (
         <p

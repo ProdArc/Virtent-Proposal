@@ -2,9 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
-import { parseAddress, type Address } from "@/lib/address";
 import { lookupCompany, type CompanyLookup } from "@/lib/cnpj-lookup";
-import { bulkSetSegment, fillClientCompany } from "@/lib/financial";
+import { bulkSetSegment } from "@/lib/financial";
 
 export interface BulkActionResult {
   error?: string;
@@ -39,24 +38,3 @@ export async function lookupCompanyAction(cnpj: string): Promise<CompanyLookup> 
   return lookupCompany(String(cnpj));
 }
 
-/** Grava os dados conferidos, só em quem ainda não tem. */
-export async function saveCompaniesAction(
-  items: { id: string; address: Address; legalName: string }[]
-): Promise<BulkActionResult & { saved?: number }> {
-  const authError = await requireSession();
-  if (authError) return { error: authError };
-
-  let saved = 0;
-  try {
-    for (const item of items) {
-      const address = parseAddress((field) => item.address[field]);
-      if ("error" in address) return { error: address.error };
-      if (await fillClientCompany(String(item.id), address.data, String(item.legalName).trim())) saved++;
-    }
-  } catch {
-    return { error: "Não foi possível salvar todos os dados. Tente de novo." };
-  } finally {
-    revalidatePath("/financeiro", "layout");
-  }
-  return { saved };
-}
