@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireSession } from "@/lib/auth";
+import { getSessionUser, requireSession } from "@/lib/auth";
+import { explainBankError } from "@/lib/bank-balance";
+import { saveInvestedMark } from "@/lib/bank-investments";
 import { parseDecimalInput } from "@/lib/financial";
 import { recordMovement, reverseManualMovement, setOpeningBalance } from "@/lib/cash";
 import {
@@ -10,6 +12,7 @@ import {
   receiveManualReceivable,
 } from "@/lib/manual-receivables";
 import { localToday } from "@/lib/dates";
+import { InterError } from "@/lib/inter/errors";
 
 const FUTURE_DATE = "A data do recebimento não pode ser no futuro.";
 
@@ -49,6 +52,24 @@ export async function saveOpeningBalanceAction(
 
   revalidatePath("/financeiro/caixa");
   revalidatePath("/financeiro/caixa/extrato");
+  return { ok: true };
+}
+
+/** Acerta o valor investido no Inter. Não mexe no Caixa: é dinheiro que já estava lá. */
+export async function saveInvestedAction(formData: FormData): Promise<FormState> {
+  const authError = await requireSession();
+  if (authError) return { error: authError };
+
+  const parsed = parseDecimalInput(String(formData.get("amount") || ""));
+  if (parsed === null || parsed < 0) return { error: "Informe um valor válido. Ex: 5.000,00." };
+
+  try {
+    await saveInvestedMark(Math.round(parsed * 100), await getSessionUser());
+  } catch (err) {
+    console.error("[investimentos]", err instanceof Error ? err.message : "erro desconhecido");
+    return { error: err instanceof InterError ? explainBankError(err) : "Não foi possível salvar. Tente de novo." };
+  }
+  revalidatePath("/financeiro/caixa");
   return { ok: true };
 }
 

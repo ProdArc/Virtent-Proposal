@@ -8,6 +8,7 @@ import { listManualReceivables, type ManualReceivableRow } from "@/lib/manual-re
 import { dayOf, localToday, shiftDay } from "@/lib/dates";
 import { Bank, ChartPieSlice, HandCoins, ListBullets, Receipt } from "@phosphor-icons/react/dist/ssr";
 import { getBankBalance } from "@/lib/bank-balance";
+import { getInvested } from "@/lib/bank-investments";
 import { btnSecondary, CardHeader, ConfigError, HeroCard, inputClass, PageHeader, Panel, QuickAction } from "@/components/financeiro/ui";
 import { SummaryCard } from "@/components/financeiro/SummaryCard";
 import { BalanceChart } from "@/components/financeiro/BalanceChart";
@@ -181,6 +182,7 @@ export default async function CaixaPage({
 
   // O banco responde à parte: a página não espera por ele.
   const bank = getBankBalance();
+  const invested = getInvested(bank);
 
   return (
     <>
@@ -209,7 +211,7 @@ export default async function CaixaPage({
         }
         side={
           <Suspense fallback={<InterCardLoading />}>
-            <InterCard bank={bank} />
+            <InterCard bank={bank} invested={invested} />
           </Suspense>
         }
       >
@@ -252,7 +254,7 @@ export default async function CaixaPage({
       <ManualReceivablesList items={openManualReceivables} today={today} />
 
       <Suspense fallback={null}>
-        <BankCheck bank={bank} saldo={saldo} />
+        <BankCheck bank={bank} invested={invested} saldo={saldo} />
       </Suspense>
 
       <Panel className="mb-4">

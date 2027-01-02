@@ -14,10 +14,10 @@ export type BankBalance = (AccountBalance & { live: boolean }) | { error: string
 const FRESH_MS = 30_000;
 const FAILED_MS = 5 * 60_000;
 
-function explain(error: unknown): string {
+export function explainBankError(error: unknown): string {
   if (error instanceof InterError) {
     if (error.status === 400 || error.status === 401 || error.status === 403) {
-      return "O Inter não liberou a leitura do saldo. Confira a permissão de saldo e extrato na integração.";
+      return "O Inter não liberou a leitura. Confira a permissão de saldo e extrato na integração.";
     }
     return "O Inter não respondeu agora. Tente de novo em alguns minutos.";
   }
@@ -33,7 +33,7 @@ export function createBalanceReader(connect: () => { client: InterClient; live: 
       return { ...(await fetchInterBalance(client)), live };
     } catch (error) {
       console.error("[saldo]", error instanceof Error ? error.message : "erro desconhecido");
-      return { error: explain(error) };
+      return { error: explainBankError(error) };
     }
   }
 
@@ -51,8 +51,8 @@ export function createBalanceReader(connect: () => { client: InterClient; live: 
 
 let connection: { client: InterClient; live: boolean } | null = null;
 
-/** Saldo da conta no Inter, com um acesso separado do que emite os boletos. */
-export const getBankBalance = createBalanceReader(() => {
+/** Acesso só de leitura (saldo e extrato), separado do que emite os boletos. */
+export function interConnection() {
   if (!connection) {
     const config = loadInterConfig();
     const store = createSupabaseTokenStore(getSupabaseServerClient, config.clientSecret);
@@ -62,4 +62,6 @@ export const getBankBalance = createBalanceReader(() => {
     };
   }
   return connection;
-});
+}
+
+export const getBankBalance = createBalanceReader(interConnection);
