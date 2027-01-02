@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { getCashBalance, getOpeningMovement, listMovements, type CashMovementRow } from "@/lib/cash";
 import { calcBillingTotal, listAllBillings, listFinancialClients } from "@/lib/financial";
@@ -6,10 +7,11 @@ import { remainingAmount } from "@/lib/payables-status";
 import { listManualReceivables, type ManualReceivableRow } from "@/lib/manual-receivables";
 import { dayOf, localToday, shiftDay } from "@/lib/dates";
 import { Bank, ChartPieSlice, HandCoins, ListBullets, Receipt } from "@phosphor-icons/react/dist/ssr";
-import { getLiveBalances, type LiveBalance } from "@/lib/pluggy-connections";
-import { BankBalanceCard, btnSecondary, CardHeader, ConfigError, HeroCard, inputClass, PageHeader, Panel, QuickAction } from "@/components/financeiro/ui";
+import { getBankBalance } from "@/lib/bank-balance";
+import { btnSecondary, CardHeader, ConfigError, HeroCard, inputClass, PageHeader, Panel, QuickAction } from "@/components/financeiro/ui";
 import { SummaryCard } from "@/components/financeiro/SummaryCard";
 import { BalanceChart } from "@/components/financeiro/BalanceChart";
+import { BankCheck, InterCard, InterCardLoading } from "./InterBalance";
 import { NewEntryButton } from "./NewEntryButton";
 import { OpeningBalanceButton } from "./OpeningBalanceButton";
 import { ManualReceivablesList } from "./ManualReceivablesList";
@@ -177,18 +179,8 @@ export default async function CaixaPage({
   const in30Days = shiftDay(today, 30);
   const negative = firstNegativeDay(forecast, saldo, today, in30Days);
 
-  // Sem conexão ou com a Pluggy fora do ar, a parte dos bancos não aparece.
-  let liveBalances: LiveBalance[] = [];
-  try {
-    liveBalances = await getLiveBalances();
-  } catch {
-    liveBalances = [];
-  }
-  const connected = liveBalances.filter((b) => !b.error);
-  const withError = liveBalances.length - connected.length;
-  const bancosTotal = round2(connected.reduce((s, b) => s + b.balance, 0));
-  const diff = round2(bancosTotal - saldo);
-  const bate = Math.abs(diff) <= 0.01;
+  // O banco responde à parte: a página não espera por ele.
+  const bank = getBankBalance();
 
   return (
     <>
@@ -216,18 +208,9 @@ export default async function CaixaPage({
           </>
         }
         side={
-          liveBalances.length > 0 ? (
-            <div className="flex flex-col gap-2.5">
-              {liveBalances.map((b) => (
-                <BankBalanceCard
-                  key={b.connectionId}
-                  name={b.accountName ?? b.institutionName}
-                  value={currency.format(b.balance)}
-                  error={b.error}
-                />
-              ))}
-            </div>
-          ) : undefined
+          <Suspense fallback={<InterCardLoading />}>
+            <InterCard bank={bank} />
+          </Suspense>
         }
       >
         <div className="flex flex-wrap gap-2">
@@ -268,42 +251,9 @@ export default async function CaixaPage({
 
       <ManualReceivablesList items={openManualReceivables} today={today} />
 
-      {connected.length > 0 && (
-        <Panel className="mb-4">
-          <CardHeader
-            title="Conferência com o banco"
-            description="Soma dos bancos conectados contra o saldo do sistema"
-            aside={
-              <Link href="/financeiro/caixa/banco" className={btnSecondary}>
-                Ver movimentações do banco
-              </Link>
-            }
-          />
-          <dl className="grid gap-3 sm:grid-cols-3">
-            {[
-              { dt: "Nos bancos", dd: currency.format(bancosTotal), tone: "text-ink" },
-              { dt: "No sistema", dd: currency.format(saldo), tone: "text-ink" },
-              {
-                dt: "Diferença",
-                dd: bate ? "✓ Tudo certo" : signed(diff),
-                tone: bate ? "text-paid-ink" : "text-pending-ink",
-              },
-            ].map(({ dt, dd, tone }) => (
-              <div key={dt} className="rounded-2xl bg-raised p-3.5">
-                <dt className="text-xs text-secondary-ink">{dt}</dt>
-                <dd className={`mt-0.5 text-base font-semibold tabular-nums ${tone}`}>{dd}</dd>
-              </div>
-            ))}
-          </dl>
-          {withError > 0 && (
-            <p className="mt-3 text-xs text-secondary-ink">
-              {withError === 1
-                ? "1 conta está sem saldo agora e não entra nesta soma."
-                : `${withError} contas estão sem saldo agora e não entram nesta soma.`}
-            </p>
-          )}
-        </Panel>
-      )}
+      <Suspense fallback={null}>
+        <BankCheck bank={bank} saldo={saldo} />
+      </Suspense>
 
       <Panel className="mb-4">
         <CardHeader

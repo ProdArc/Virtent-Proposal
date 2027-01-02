@@ -1,9 +1,7 @@
-import Link from "next/link";
-import { Plug } from "@phosphor-icons/react/dist/ssr";
 import { findMatchesForPendingTransactions, listPendingBankTransactions, type BankTransactionRow } from "@/lib/bank-transactions";
 import { listCategories, listSuppliers } from "@/lib/payables";
 import type { CashMovementRow } from "@/lib/cash";
-import { btnSecondary, ConfigError, EmptyState, PageHeader } from "@/components/financeiro/ui";
+import { ConfigError, EmptyState, PageHeader } from "@/components/financeiro/ui";
 import { BankTransactionCard } from "./BankTransactionCard";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +31,7 @@ export default async function BankTransactionsPage() {
   if (configError) {
     return (
       <>
-        <PageHeader back={{ href: "/financeiro/caixa", label: "Voltar para o Caixa" }} title="Extrato bancário" />
+        <PageHeader back={{ href: "/financeiro/caixa", label: "Voltar para o Caixa" }} title="Movimentações antigas do banco" />
         <ConfigError message={`${configError} Rode a migração 011_bank_transactions.sql no SQL Editor do Supabase.`} />
       </>
     );
@@ -43,20 +41,14 @@ export default async function BankTransactionsPage() {
     <>
       <PageHeader
         back={{ href: "/financeiro/caixa", label: "Voltar para o Caixa" }}
-        title="Extrato bancário"
-        subtitle={`${pending.length} ${pending.length === 1 ? "movimentação" : "movimentações"} do banco para lançar, conciliar ou ignorar.`}
-        actions={
-          <Link href="/financeiro/caixa/banco/conectar" className={btnSecondary}>
-            <Plug size={18} weight="bold" aria-hidden="true" />
-            Conectar banco
-          </Link>
-        }
+        title="Movimentações antigas do banco"
+        subtitle={`${pending.length} ${pending.length === 1 ? "movimentação" : "movimentações"} do Santander e do C6, até novembro de 2026, para lançar, conciliar ou ignorar.`}
       />
 
       {pending.length === 0 ? (
         <EmptyState
           title="Nada pendente"
-          description="Assim que o banco conectado via Open Finance sincronizar, as movimentações novas aparecem aqui para classificar."
+          description="Todas as movimentações antigas do Santander e do C6 já foram tratadas."
         />
       ) : (
         <div className="rounded-3xl bg-card shadow-card overflow-hidden">

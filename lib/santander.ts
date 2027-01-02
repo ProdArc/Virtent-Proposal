@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
 
 /**
  * Cliente da API PIX Cobrança do Santander (padrão Banco Central: PUT/PATCH/GET
- * em /cob/{txid}). Isolado neste arquivo de propósito, igual lib/pluggy.ts —
+ * em /cob/{txid}). Isolado neste arquivo de propósito —
  * se algo mudar no formato do Santander, o ajuste fica contido aqui.
  *
  * Exige mTLS em toda chamada (inclusive a de token) — por isso usa `node:https`
@@ -113,7 +113,7 @@ interface TokenResponse {
 }
 
 // Token OAuth2 cacheado em memória do processo (expira em `expires_in`
-// segundos) — mesmo padrão de lib/pluggy.ts. Renova 60s antes do prazo real
+// segundos). Renova 60s antes do prazo real
 // pra nunca usar um token vencido por uma corrida de poucos segundos.
 let cachedToken: { token: string; expiresAt: number } | null = null;
 

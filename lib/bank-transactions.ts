@@ -8,13 +8,13 @@ import {
   type CashMovementRow,
 } from "@/lib/cash";
 import { createPaidPayable } from "@/lib/payables";
-import type { PluggyTransaction } from "@/lib/pluggy";
 
 /**
- * Fila de triagem do extrato bancário (Open Finance). Não é fonte de
- * verdade do dinheiro — é só a ponte até virar conta a pagar ou entrada de
- * caixa, que são as tabelas que já faziam isso antes dessa integração
- * existir. Ver supabase/migrations/011_bank_transactions.sql.
+ * Movimentações que o Open Finance trouxe do Santander e do C6 até novembro
+ * de 2026 e que ainda esperam classificação. Não entra mais nada aqui: o saldo
+ * do banco vem do Inter (lib/bank-balance.ts). Não é fonte de verdade do
+ * dinheiro, só a ponte até virar conta a pagar ou entrada de caixa. Ver
+ * supabase/migrations/011_bank_transactions.sql.
  */
 
 export type BankTxStatus = "pending" | "linked" | "dismissed";
@@ -56,32 +56,6 @@ export async function getBankTransaction(id: string): Promise<BankTransactionRow
   const { data, error } = await supabase.from("bank_transactions").select("*").eq("id", id).maybeSingle();
   if (error) throw new Error(`Falha ao buscar movimentação: ${error.message}`);
   return data as BankTransactionRow | null;
-}
-
-/**
- * Grava transações novas vindas da Pluggy. Idempotente: `pluggy_transaction_id`
- * é único, então reprocessar o mesmo webhook (ou a mesma janela de sync) não
- * duplica nem sobrescreve uma linha que o usuário já classificou.
- */
-export async function upsertBankTransactions(transactions: PluggyTransaction[]): Promise<void> {
-  if (transactions.length === 0) return;
-
-  const supabase = getSupabaseServerClient();
-  const rows = transactions.map((t) => ({
-    pluggy_transaction_id: t.id,
-    pluggy_account_id: t.accountId,
-    occurred_at: t.date.slice(0, 10),
-    description: t.description,
-    amount: Math.abs(t.amount),
-    direction: t.amount >= 0 ? "in" : "out",
-    raw: t,
-  }));
-
-  const { error } = await supabase
-    .from("bank_transactions")
-    .upsert(rows, { onConflict: "pluggy_transaction_id", ignoreDuplicates: true });
-
-  if (error) throw new Error(`Falha ao gravar extrato bancário: ${error.message}`);
 }
 
 async function markLinked(

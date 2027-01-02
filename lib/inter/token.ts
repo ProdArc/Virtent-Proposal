@@ -4,9 +4,10 @@ import { InterError } from "./errors";
 import type { InterHttp } from "./http";
 import type { StoredToken, TokenStore } from "./token-store";
 
-// Só cobrança. A integração no banco também tem leitura de extrato, mas este
-// módulo não pede: nenhum escopo de pagamento ou Pix de saída entra aqui.
+// Cada uso pede só o que precisa, em token separado: se o banco recusar a leitura
+// do saldo, os boletos continuam. Nenhum escopo de pagamento ou Pix de saída entra aqui.
 export const CHARGE_SCOPES = "boleto-cobranca.read boleto-cobranca.write";
+export const BALANCE_SCOPES = "extrato.read";
 
 const RENEW_BEFORE_MS = 5 * 60_000;
 
@@ -24,9 +25,10 @@ export function createTokenSource(
   config: InterConfig,
   http: InterHttp,
   store: TokenStore,
-  now: () => number = Date.now
+  now: () => number = Date.now,
+  scopes: string = CHARGE_SCOPES
 ): TokenSource {
-  const cacheKey = `${config.env}:${CHARGE_SCOPES}`;
+  const cacheKey = `${config.env}:${scopes}`;
   let memory: StoredToken | null = null;
   let pending: Promise<string> | null = null;
 
@@ -43,7 +45,7 @@ export function createTokenSource(
           client_id: config.clientId,
           client_secret: config.clientSecret,
           grant_type: "client_credentials",
-          scope: CHARGE_SCOPES,
+          scope: scopes,
         }).toString(),
       },
       // O Inter aceita só 5 pedidos de token por minuto.

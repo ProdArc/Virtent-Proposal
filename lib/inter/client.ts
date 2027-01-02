@@ -14,10 +14,10 @@ export interface InterClient {
 export function createInterClient(
   config: InterConfig,
   store: TokenStore,
-  options: HttpOptions & { now?: () => number } = {}
+  options: HttpOptions & { now?: () => number; scopes?: string } = {}
 ): InterClient {
   const http = createInterHttp(config, options);
-  const tokens = createTokenSource(config, http, store, options.now);
+  const tokens = createTokenSource(config, http, store, options.now, options.scopes);
   const { sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms)) } = options;
   let nextSlot = 0;
 

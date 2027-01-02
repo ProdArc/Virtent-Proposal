@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDown, ArrowUp, Bank, CaretLeft } from "@phosphor-icons/react/dist/ssr";
+import { ArrowDown, ArrowUp, CaretLeft } from "@phosphor-icons/react/dist/ssr";
 import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
@@ -161,7 +161,7 @@ export function HeroCard({
   hint?: ReactNode;
   tone?: "neutral" | "overdue" | "paid";
   children?: ReactNode;
-  /** Coluna à direita do valor principal — ex: saldo real dos bancos conectados. */
+  /** Coluna à direita do valor principal — ex: saldo real no banco. */
   side?: ReactNode;
 }) {
   const valueClass =
@@ -182,57 +182,6 @@ export function HeroCard({
         {side && <div className="w-full shrink-0 sm:w-72">{side}</div>}
       </div>
     </section>
-  );
-}
-
-/** Banco identificado pelo nome da conta/instituição — logo real quando a gente tem, senão iniciais. */
-const BANK_LOGOS: Record<string, { label: string; src: string }> = {
-  santander: { label: "Santander", src: "/bank-logos/santander.png" },
-  c6: { label: "C6 Bank", src: "/bank-logos/c6.svg" },
-  bandeirado: { label: "C6 Bank", src: "/bank-logos/c6.svg" },
-};
-
-function detectBank(name: string): { label: string; src: string } | null {
-  const key = name.toLowerCase();
-  for (const [needle, info] of Object.entries(BANK_LOGOS)) {
-    if (key.includes(needle)) return info;
-  }
-  return null;
-}
-
-/** Logo do banco reconhecido pelo nome da conta; sem ele, o ícone genérico. */
-export function BankLogo({ name }: { name: string }) {
-  const bank = detectBank(name);
-  return (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-hairline">
-      {bank ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={bank.src} alt="" className="h-5 w-5 object-contain" />
-      ) : (
-        <Bank size={18} weight="fill" className="text-brand" aria-hidden="true" />
-      )}
-    </span>
-  );
-}
-
-/** Cartão de saldo de uma conta bancária conectada via Open Finance, com o logo do banco quando reconhecido. */
-export function BankBalanceCard({ name, value, error }: { name: string; value?: string; error?: string }) {
-  const bank = detectBank(name);
-  return (
-    <div className="rounded-2xl border border-hairline bg-card p-4">
-      <div className="flex items-center gap-2.5">
-        <BankLogo name={name} />
-        <p className="truncate text-sm font-bold leading-tight text-ink">{bank?.label ?? name}</p>
-      </div>
-      {error ? (
-        <p className="mt-2.5 text-[12px] text-overdue-ink">{error}</p>
-      ) : (
-        <>
-          <p className="mt-3 text-[12px] font-medium text-secondary-ink">Saldo</p>
-          <p className="text-xl font-extrabold tabular-nums leading-tight text-ink">{value}</p>
-        </>
-      )}
-    </div>
   );
 }
 
