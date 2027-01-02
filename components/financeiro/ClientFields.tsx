@@ -18,21 +18,6 @@ export function suggestFirstBillingDate(dueDay: number): string {
   return new Date(now.getFullYear(), now.getMonth() + 1, clampDay(dueDay)).toISOString().slice(0, 10);
 }
 
-/**
- * Sugestão de 1º repasse Meta pra quem ainda não tem: o próximo vencimento a
- * partir de hoje. Ligar o repasse num cliente antigo não pode cair no
- * `first_billing_date`, senão gera repasse vazio pra todos os meses passados.
- */
-function nextDueDateFromToday(dueDay: number): string {
-  const now = new Date();
-  const day = clampDay(dueDay);
-  const thisMonth = new Date(Date.UTC(now.getFullYear(), now.getMonth(), day));
-  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const next =
-    thisMonth.getTime() >= todayUtc ? thisMonth : new Date(Date.UTC(now.getFullYear(), now.getMonth() + 1, day));
-  return next.toISOString().slice(0, 10);
-}
-
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
@@ -166,28 +151,15 @@ export function ClientFields({
                 ? {
                     billFixed: client.bill_fixed,
                     billCommission: client.bill_commission,
-                    billMeta: client.bill_meta,
                     monthlyValue: client.monthly_value,
                     commissionPct: client.commission_pct,
-                    metaFeePerDispatch: client.meta_fee_per_dispatch,
-                    metaFirstBillingDate: client.meta_first_billing_date ?? nextDueDateFromToday(client.due_day),
                   }
                 : {
                     billFixed: true,
                     billCommission: true,
-                    billMeta: false,
                     monthlyValue: 0,
                     commissionPct: 5,
-                    metaFeePerDispatch: 0.005,
-                    metaFirstBillingDate: null,
                   }
-            }
-            metaDateHint={
-              !client
-                ? "Vazio: junto com a 1ª mensalidade."
-                : client.meta_first_billing_date
-                  ? "Os ciclos de repasse começam nesta data."
-                  : "Sugestão: próximo vencimento. Antes dele não é gerado repasse."
             }
           />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

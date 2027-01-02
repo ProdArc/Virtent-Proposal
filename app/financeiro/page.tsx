@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Megaphone, ProhibitInset, Rows, SquaresFour } from "@phosphor-icons/react/dist/ssr";
+import { ProhibitInset, Rows, SquaresFour } from "@phosphor-icons/react/dist/ssr";
 import {
   distinctSegments,
   listAllBillings,
@@ -100,7 +100,6 @@ function boardRow({ client, billings, status }: Entry, group: Bucket | "ok", mon
     name: client.name,
     ...splitClientName(client.name),
     canceled: Boolean(client.canceled_at),
-    meta: client.bill_meta,
     openTotal: status.openTotal,
     amount,
     rest: rest > 0.005 ? `+ ${roundCurrency.format(rest)} ${otherLate ? "em aberto" : "a vencer"}` : "",
@@ -134,19 +133,17 @@ export default async function FinanceiroPage({
     segment?: string;
     view?: string;
     inactive?: string;
-    meta?: string;
     /** Cliente aberto na prévia. */
     c?: string;
   }>;
 }) {
-  const { status, q, ref, segment, view: viewParam, inactive, meta, c } = await searchParams;
+  const { status, q, ref, segment, view: viewParam, inactive, c } = await searchParams;
   // "lista" é o padrão e não vai na URL; "matriz" = clientes x meses.
   const view: "lista" | "matriz" = viewParam === "matriz" ? "matriz" : "lista";
   const activeFilter: StatusFilter = VALID_FILTERS.includes(status as StatusFilter) ? (status as StatusFilter) : "";
   const search = q ?? "";
   // Cancelado some da visão por padrão — "incluir inativos" é opt-in, não o contrário.
   const showInactive = inactive === "1";
-  const metaOnly = meta === "1";
 
   let clients: FinancialClientRow[] = [];
   let billings: FinancialBillingRow[] = [];
@@ -178,7 +175,6 @@ export default async function FinanceiroPage({
   const activeCount = all.filter((e) => !e.client.canceled_at).length;
   const inactiveCount = all.length - activeCount;
   const scope = showInactive ? all : all.filter((e) => !e.client.canceled_at);
-  const metaCount = scope.filter((e) => e.client.bill_meta).length;
 
   // Referências (meses de cobrança) já geradas, mais recente primeiro.
   const refs = [...new Set(billings.map((b) => b.due_date.slice(0, 7)))].sort((a, b) => b.localeCompare(a));
@@ -208,8 +204,7 @@ export default async function FinanceiroPage({
         normalize(e.client.name).includes(needle) ||
         (needleDigits !== "" && cnpjDigits(e.client.cnpj ?? "").includes(needleDigits))) &&
       (activeRef === "" || e.billings.some((b) => b.due_date.slice(0, 7) === activeRef)) &&
-      (activeSegment === "" || e.client.segment === activeSegment) &&
-      (!metaOnly || e.client.bill_meta)
+      (activeSegment === "" || e.client.segment === activeSegment)
   );
 
   const hrefWith = (patch: Record<string, string>) => {
@@ -221,15 +216,14 @@ export default async function FinanceiroPage({
       segment: activeSegment,
       view: view === "matriz" ? view : "",
       inactive: showInactive ? "1" : "",
-      meta: metaOnly ? "1" : "",
       ...patch,
     };
     for (const [key, value] of Object.entries(values)) if (value) params.set(key, value);
     const query = params.toString();
     return query ? `/financeiro?${query}` : "/financeiro";
   };
-  const hasFilter = Boolean(activeFilter || search || activeRef || activeSegment || metaOnly);
-  const clearHref = hrefWith({ status: "", q: "", ref: "", segment: "", meta: "" });
+  const hasFilter = Boolean(activeFilter || search || activeRef || activeSegment);
+  const clearHref = hrefWith({ status: "", q: "", ref: "", segment: "" });
 
   // Quatro meses para trás, o atual e o próximo.
   const months = [-4, -3, -2, -1, 0, 1].map((n) => shiftMonth(thisMonth, n));
@@ -346,17 +340,6 @@ export default async function FinanceiroPage({
               )}
             </p>
             <div className="flex flex-wrap items-center gap-1">
-              {metaCount > 0 && (
-                <Link
-                  href={hrefWith({ meta: metaOnly ? "" : "1" })}
-                  scroll={false}
-                  aria-current={metaOnly ? "true" : undefined}
-                  className={toggleClass(metaOnly)}
-                >
-                  <Megaphone size={15} aria-hidden="true" />
-                  Só com Meta ({metaCount})
-                </Link>
-              )}
               {inactiveCount > 0 && (
                 <Link
                   href={hrefWith({ inactive: showInactive ? "" : "1" })}

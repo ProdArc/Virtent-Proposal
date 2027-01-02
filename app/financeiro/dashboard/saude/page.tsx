@@ -1,10 +1,8 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { listAllBillings, listFinancialClients } from "@/lib/financial";
 import { listCategories, listPayables } from "@/lib/payables";
 import { computeBusinessHealth } from "@/lib/business-health";
 import { localToday } from "@/lib/dates";
-import { splitClientName } from "@/lib/format";
 import { CardHeader, ConfigError, PageHeader, Panel } from "@/components/financeiro/ui";
 import { ChartLegend, ChartTable, MonthBars } from "@/components/financeiro/MonthBars";
 import { DashboardTabs } from "../DashboardTabs";
@@ -53,7 +51,7 @@ export default async function BusinessHealthPage() {
     );
   }
 
-  const { latest, mrrNow, arrNow, avgTicketNow, activeClientsNow, upsellMetaCount, upsellMetaClients } = snapshot;
+  const { latest, mrrNow, arrNow, avgTicketNow, activeClientsNow } = snapshot;
   const months = snapshot.months.slice(-12);
   const latestName = latest ? monthOnlyFmt.format(monthDate(latest.key)) : "";
   const growth = latest?.mrrGrowthPct ?? null;
@@ -234,45 +232,6 @@ export default async function BusinessHealthPage() {
           />
         </Panel>
       </div>
-
-      <Panel className="mt-4 sm:p-6">
-        <CardHeader
-          title="Onde dá para crescer: repasse Meta"
-          description={
-            activeClientsNow === 0
-              ? "Os clientes ativos sem o repasse Meta aparecem aqui."
-              : upsellMetaCount === 0
-              ? "✓ Todos os clientes ativos já usam o repasse Meta."
-              : "Clientes ativos que ainda não usam. É receita nova sem precisar de cliente novo."
-          }
-          aside={
-            upsellMetaCount > 0 && (
-              <p className="text-[13px] text-secondary-ink">
-                <span className="text-[22px] font-semibold tracking-[-0.02em] text-ink">{upsellMetaCount}</span> de{" "}
-                {activeClientsNow} clientes
-              </p>
-            )
-          }
-        />
-        {upsellMetaCount > 0 && (
-          <ul className="-mx-2 grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
-            {upsellMetaClients.map((c) => {
-              const { unit, brand } = splitClientName(c.name);
-              return (
-                <li key={c.id} className="min-w-0">
-                  <Link
-                    href={`/financeiro/${c.id}`}
-                    className="flex min-h-9 items-center gap-2 rounded-lg px-2 text-[13px] transition-colors hover:bg-surface pointer-coarse:min-h-11"
-                  >
-                    <span className="truncate font-medium text-ink">{unit}</span>
-                    <span className="truncate text-xs text-secondary-ink">{brand}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Panel>
     </>
   );
 }

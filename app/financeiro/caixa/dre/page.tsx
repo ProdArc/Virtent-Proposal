@@ -259,7 +259,7 @@ export default async function DrePage({
     const list = byMonth.get(key) ?? [];
     const receitas = [
       toGroup("setup", "Implantações", list.filter((m) => m.kind === "setup"), false),
-      toGroup("monthly", "Mensalidades e Meta", list.filter((m) => m.kind === "monthly"), false),
+      toGroup("monthly", "Mensalidades", list.filter((m) => m.kind === "monthly"), false),
     ];
 
     const byCategory = new Map<string, CashMovementRow[]>();

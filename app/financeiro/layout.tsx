@@ -11,7 +11,7 @@ import {
   FinanceSettingsLink,
   FinanceSidebarNav,
 } from "@/components/financeiro/shell/FinanceNav";
-import { NotificationsBell, NotificationsSidebarLink } from "@/components/financeiro/shell/NotificationsLink";
+import { NotificationsSidebarLink } from "@/components/financeiro/shell/NotificationsLink";
 import { Toaster } from "@/components/financeiro/Toast";
 import { ThemeToggle } from "@/components/financeiro/shell/ThemeToggle";
 
@@ -108,7 +108,6 @@ export default async function FinanceiroLayout({ children }: { children: React.R
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <NotificationsBell />
           <ThemeToggle />
           <Link
             href="/financeiro/config"

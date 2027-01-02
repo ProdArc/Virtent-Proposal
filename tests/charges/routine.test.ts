@@ -148,7 +148,7 @@ test("valor que depende de lançamento manual espera o lançamento", async () =>
 });
 
 test("mensalidade e repasse Meta do mesmo mês são dois boletos", async () => {
-  const a = addClient(1, { client: { bill_meta: true } });
+  const a = addClient(1);
   db.table("financial_billings").push({ ...a.billing, id: "meta-1", kind: "meta", monthly_value: 0, meta_cost: 300, meta_dispatches: 10_000, meta_fee_per_dispatch: 0.005 });
   await run();
   assert.deepEqual(inBank(), [a.reference, `${a.reference}-M`]);

@@ -2,16 +2,13 @@
 
 import { useState, type ReactNode } from "react";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
-import { inputClass, labelClass } from "./ui";
+import { labelClass } from "./ui";
 
 export interface BillingMethodsDefaults {
   billFixed: boolean;
   billCommission: boolean;
-  billMeta: boolean;
   monthlyValue: number;
   commissionPct: number;
-  metaFeePerDispatch: number;
-  metaFirstBillingDate: string | null;
 }
 
 /**
@@ -20,26 +17,17 @@ export interface BillingMethodsDefaults {
  * perde se a forma for remarcada. Lido no servidor por
  * `parseBillingMethodsForm` (lib/financial.ts).
  */
-export function BillingMethodsFields({
-  defaults,
-  metaDateHint,
-}: {
-  defaults: BillingMethodsDefaults;
-  /** Explica de onde vem a data sugerida do 1º repasse (muda entre cadastro e edição). */
-  metaDateHint: string;
-}) {
+export function BillingMethodsFields({ defaults }: { defaults: BillingMethodsDefaults }) {
   const [fixed, setFixed] = useState(defaults.billFixed);
   const [commission, setCommission] = useState(defaults.billCommission);
-  const [meta, setMeta] = useState(defaults.billMeta);
 
-  const none = !fixed && !commission && !meta;
+  const none = !fixed && !commission;
 
   return (
     <fieldset>
       <legend className={labelClass}>Formas de cobrança</legend>
       <p className="mb-2.5 text-xs text-secondary-ink">
-        Marque todas que valem para este cliente. A mensalidade e o percentual saem no mesmo boleto; o repasse
-        Meta sai em outro.
+        Marque todas que valem para este cliente. A mensalidade e o percentual saem no mesmo boleto.
       </p>
 
       <div className="space-y-2">
@@ -85,41 +73,6 @@ export function BillingMethodsFields({
             />
             <span className="select-none pr-3 text-sm text-secondary-ink">%</span>
           </div>
-        </Method>
-
-        <Method
-          name="billMeta"
-          checked={meta}
-          onChange={setMeta}
-          title="Repasse Meta"
-          description="O custo da Meta pago no nosso cartão, mais um adicional por contato disparado. Mensagem na janela de atendimento não conta."
-        >
-          <label htmlFor="cobranca-disparo" className={labelClass}>
-            Adicional por disparo
-          </label>
-          <div className={AFFIX}>
-            <span className="select-none pl-3 text-sm text-secondary-ink">R$</span>
-            <input
-              id="cobranca-disparo"
-              name="metaFeePerDispatch"
-              type="text"
-              inputMode="decimal"
-              required={meta}
-              defaultValue={String(defaults.metaFeePerDispatch || 0.005).replace(".", ",")}
-              className={`${AFFIX_INPUT} px-2`}
-            />
-          </div>
-          <label htmlFor="cobranca-repasse" className={`${labelClass} mt-3`}>
-            1º vencimento do repasse
-          </label>
-          <input
-            id="cobranca-repasse"
-            name="metaFirstBillingDate"
-            type="date"
-            defaultValue={defaults.metaFirstBillingDate ?? ""}
-            className={inputClass}
-          />
-          <p className="mt-1 text-xs text-secondary-ink">{metaDateHint}</p>
         </Method>
       </div>
 

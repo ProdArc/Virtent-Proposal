@@ -5,7 +5,7 @@ import {
   Bank,
   ChartBar,
   FileText,
-  HandCoins,
+  Bell,
   Receipt,
   Wallet,
 } from "@phosphor-icons/react/dist/ssr";
@@ -24,7 +24,7 @@ const SHORTCUTS: { href: string; label: string; icon: Icon }[] = [
   { href: "/financeiro/dashboard", label: "Dashboard", icon: ChartBar },
   { href: "/financeiro/pagar", label: "A pagar", icon: Receipt },
   { href: "/financeiro/caixa", label: "Caixa", icon: Bank },
-  { href: "/financeiro/meta", label: "Repasse Meta", icon: HandCoins },
+  { href: "/financeiro/notificacoes", label: "Notificações", icon: Bell },
 ];
 
 /** Cartão de uma área: ele todo leva a `href`; `children` fica por cima, com links próprios. */

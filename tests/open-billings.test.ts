@@ -5,7 +5,7 @@ import { outdatedBillings } from "../lib/open-billings";
 
 const TODAY = "2027-01-01";
 const client = (extra = {}) => ({ bill_fixed: true, monthly_value: 3000, bill_commission: true, commission_pct: 5, ...extra }) as FinancialClientRow;
-const methods = (extra = {}) => ({ billFixed: true, monthlyValue: 3000, billCommission: false, commissionPct: 5, billMeta: false, ...extra }) as BillingMethodsInput;
+const methods = (extra = {}) => ({ billFixed: true, monthlyValue: 3000, billCommission: false, commissionPct: 5, ...extra }) as BillingMethodsInput;
 const billing = (id: string, due_date: string, extra = {}) =>
   ({ id, due_date, kind: "monthly", monthly_value: 3000, commission_pct: 5, paid: false, nfe_path: null, ...extra }) as FinancialBillingRow;
 const ids = (...args: Parameters<typeof outdatedBillings>) => outdatedBillings(...args).map((c) => c.id);

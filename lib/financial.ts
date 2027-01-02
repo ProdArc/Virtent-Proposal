@@ -31,9 +31,6 @@ export interface FinancialClientRow {
   canceled_at: string | null;
   bill_fixed: boolean;
   bill_commission: boolean;
-  bill_meta: boolean;
-  meta_fee_per_dispatch: number;
-  meta_first_billing_date: string | null;
   client_number: number;
   address_street: string | null;
   address_number: string | null;
@@ -160,9 +157,6 @@ export interface NewFinancialClientInput {
   segment: string | null;
   billFixed: boolean;
   billCommission: boolean;
-  billMeta: boolean;
-  metaFeePerDispatch: number;
-  metaFirstBillingDate: string | null;
   legalName: string | null;
   address: Address;
 }
@@ -202,9 +196,6 @@ export type BillingMethodsInput = Pick<
   | "commissionPct"
   | "billFixed"
   | "billCommission"
-  | "billMeta"
-  | "metaFeePerDispatch"
-  | "metaFirstBillingDate"
 >;
 
 /**
@@ -217,28 +208,19 @@ export function parseBillingMethodsForm(
 ): { data: BillingMethodsInput } | { error: string } {
   const billFixed = formData.get("billFixed") === "on";
   const billCommission = formData.get("billCommission") === "on";
-  const billMeta = formData.get("billMeta") === "on";
 
-  if (!billFixed && !billCommission && !billMeta) {
+  if (!billFixed && !billCommission) {
     return { error: "Marque ao menos uma forma de cobrança." };
   }
 
   const monthlyValue = parseDecimalInput(String(formData.get("monthlyValue") || "")) ?? 0;
   const commissionPct = parsePlainDecimal(String(formData.get("commissionPct") || "")) ?? 0;
-  const metaFeePerDispatch = parsePlainDecimal(String(formData.get("metaFeePerDispatch") || "")) ?? 0;
-  const metaFirstRaw = String(formData.get("metaFirstBillingDate") || "").trim();
 
   if (billFixed && monthlyValue <= 0) {
     return { error: "Informe o valor da mensalidade fixa." };
   }
   if (billCommission && (commissionPct <= 0 || commissionPct > 100)) {
     return { error: "Informe o % sobre a arrecadação (entre 0 e 100)." };
-  }
-  if (billMeta && metaFeePerDispatch < 0) {
-    return { error: "O adicional por disparo não pode ser negativo." };
-  }
-  if (metaFirstRaw && !/^\d{4}-\d{2}-\d{2}$/.test(metaFirstRaw)) {
-    return { error: "Primeiro vencimento do repasse Meta inválido." };
   }
 
   return {
@@ -247,9 +229,6 @@ export function parseBillingMethodsForm(
       commissionPct,
       billFixed,
       billCommission,
-      billMeta,
-      metaFeePerDispatch,
-      metaFirstBillingDate: metaFirstRaw || null,
     },
   };
 }
@@ -379,11 +358,6 @@ export async function createFinancialClient(input: NewFinancialClientInput): Pro
       segment: input.segment,
       bill_fixed: input.billFixed,
       bill_commission: input.billCommission,
-      bill_meta: input.billMeta,
-      meta_fee_per_dispatch: input.metaFeePerDispatch,
-      // Cliente novo com repasse: sem data própria, começa junto da mensalidade.
-      meta_first_billing_date:
-        input.metaFirstBillingDate ?? (input.billMeta ? input.firstBillingDate : null),
       legal_name: input.legalName,
       ...addressColumns(input.address),
     })
@@ -417,9 +391,6 @@ export async function updateFinancialClient(
       segment: input.segment,
       bill_fixed: input.billFixed,
       bill_commission: input.billCommission,
-      bill_meta: input.billMeta,
-      meta_fee_per_dispatch: input.metaFeePerDispatch,
-      meta_first_billing_date: input.metaFirstBillingDate,
       legal_name: input.legalName,
       ...addressColumns(input.address),
       updated_at: new Date().toISOString(),
@@ -429,48 +400,11 @@ export async function updateFinancialClient(
   if (error) {
     throw new Error(`Falha ao atualizar cliente financeiro "${id}": ${error.message}`);
   }
-
-  // Forma de cobrança desligada: some com os ciclos FUTUROS dela que ainda
-  // estão vazios (gerados com antecedência por ensureCurrentBilling) — senão
-  // ficariam como valor a receber fantasma. Ciclo já vencido ou com qualquer
-  // dado do usuário fica: pode ser dívida real.
-  const disabledKinds: BillingKind[] = [];
-  if (!hasMonthlyBilling({ bill_fixed: input.billFixed, bill_commission: input.billCommission })) {
-    disabledKinds.push("monthly");
-  }
-  if (!input.billMeta) disabledKinds.push("meta");
-  if (disabledKinds.length === 0) return;
-
-  const todayIso = localToday();
-  const { data: futureRows, error: selectError } = await supabase
-    .from("financial_billings")
-    .select(
-      "id, paid, revenue_amount, meta_dispatches, meta_cost, nfe_path, comprovante_path, pix_link, email_sent_at"
-    )
-    .eq("client_id", id)
-    .in("kind", disabledKinds)
-    .gt("due_date", todayIso);
-
-  if (selectError) {
-    throw new Error(`Falha ao revisar cobranças futuras: ${selectError.message}`);
-  }
-
-  const idsToDelete = (futureRows ?? []).filter((r) => !hasUserData(r)).map((r) => r.id);
-  if (idsToDelete.length > 0) {
-    const { error: deleteError } = await supabase
-      .from("financial_billings")
-      .delete()
-      .in("id", idsToDelete);
-    if (deleteError) {
-      throw new Error(`Falha ao remover cobranças futuras: ${deleteError.message}`);
-    }
-  }
 }
 
 /**
- * Re-data pro novo dia as cobranças ainda NÃO pagas (mensalidade e repasse
- * Meta), mantendo o mês/ano de cada uma — só o dia do mês muda. Opt-in:
- * mudar o dia de vencimento do cliente só afeta ciclos gerados dali pra
+ * Re-data pro novo dia as cobranças ainda NÃO pagas, mantendo o mês/ano de
+ * cada uma — só o dia do mês muda. Opt-in: mudar o dia de vencimento do cliente só afeta ciclos gerados dali pra
  * frente (ver `ensureCurrentBilling`); isso aqui é o que corrige os que já
  * foram gerados com o dia antigo, quando o usuário confirma que quer isso.
  * Cobrança paga nunca é tocada — já é histórico.
@@ -672,8 +606,6 @@ const FUTURE_CYCLES = 2;
 function hasUserData(b: {
   paid: boolean;
   revenue_amount: number;
-  meta_dispatches?: number | null;
-  meta_cost?: number | null;
   nfe_path: string | null;
   comprovante_path: string | null;
   pix_link: string | null;
@@ -682,13 +614,30 @@ function hasUserData(b: {
   return (
     b.paid ||
     Number(b.revenue_amount) > 0 ||
-    Number(b.meta_dispatches ?? 0) > 0 ||
-    Number(b.meta_cost ?? 0) > 0 ||
     Boolean(b.nfe_path) ||
     Boolean(b.comprovante_path) ||
     Boolean(b.pix_link) ||
     Boolean(b.email_sent_at)
   );
+}
+
+/** Cobrança nova, com os valores do cliente no momento da geração. */
+function newBillingRow(client: FinancialClientRow, due_date: string) {
+  return {
+    client_id: client.id,
+    due_date,
+    kind: "monthly" as const,
+    monthly_value: client.bill_fixed ? client.monthly_value : 0,
+    commission_pct: client.bill_commission ? client.commission_pct : 0,
+    revenue_amount: 0,
+  };
+}
+
+const cycleKey = (kind: BillingKind, dueDate: string) => `${kind}:${dueDate.slice(0, 7)}`;
+
+/** Erro do PostgREST/Postgres de "tabela não existe" (migração ainda não rodada). */
+function isMissingTable(error: { code?: string }): boolean {
+  return error.code === "PGRST205" || error.code === "42P01";
 }
 
 /**
@@ -721,97 +670,31 @@ function hasUserData(b: {
  * e deixaria de "casar" com a linha existente, criando uma segunda cobrança
  * pro mesmo mês (foi o que aconteceu quando um cliente teve o valor da
  * mensalidade ajustado). Por mês E tipo é o invariante certo: nunca deveria
- * existir mais de uma mensalidade, nem mais de um repasse Meta, pro mesmo
- * ciclo mensal.
- *
- * Cada forma de cobrança ligada no cliente é uma série própria (ver
- * `billingSeries`): a mensalidade (fixo e/ou %) começa em
- * `first_billing_date`, o repasse Meta em `meta_first_billing_date`.
+ * existir mais de uma mensalidade pro mesmo ciclo mensal. O tipo só distingue
+ * os repasses Meta antigos, que não são mais gerados.
  */
-interface BillingSeries {
-  kind: BillingKind;
-  firstDueDate: string;
-}
-
-/** Séries de cobrança que o cliente tem hoje, conforme as formas de cobrança marcadas. */
-function billingSeries(client: FinancialClientRow): BillingSeries[] {
-  const series: BillingSeries[] = [];
-  if (hasMonthlyBilling(client)) {
-    series.push({ kind: "monthly", firstDueDate: client.first_billing_date });
-  }
-  if (client.bill_meta) {
-    series.push({
-      kind: "meta",
-      firstDueDate: client.meta_first_billing_date ?? client.first_billing_date,
-    });
-  }
-  return series;
-}
-
-/**
- * Linha nova de cobrança com o snapshot dos valores do cliente no momento da
- * geração. Sempre inclui as mesmas chaves nos dois tipos (`monthly_value` até
- * `meta_fee_per_dispatch`) mesmo quando o valor é 0 — o insert em lote mistura
- * linhas de mensalidade e de repasse Meta na mesma chamada, e o PostgREST
- * monta as colunas pela união das chaves do lote: uma chave ausente numa
- * linha vira NULL explícito, não o default da coluna, e isso já quebrou o
- * insert (not-null violation em meta_fee_per_dispatch) pra cliente novo com
- * mensalidade e Meta ligadas ao mesmo tempo.
- */
-function newBillingRow(client: FinancialClientRow, kind: BillingKind, due_date: string) {
-  if (kind === "meta") {
-    return {
-      client_id: client.id,
-      due_date,
-      kind,
-      monthly_value: 0,
-      commission_pct: 0,
-      revenue_amount: 0,
-      meta_fee_per_dispatch: client.meta_fee_per_dispatch,
-    };
-  }
-  return {
-    client_id: client.id,
-    due_date,
-    kind,
-    monthly_value: client.bill_fixed ? client.monthly_value : 0,
-    commission_pct: client.bill_commission ? client.commission_pct : 0,
-    revenue_amount: 0,
-    meta_fee_per_dispatch: 0,
-  };
-}
-
-const cycleKey = (kind: BillingKind, dueDate: string) => `${kind}:${dueDate.slice(0, 7)}`;
-
-/** Erro do PostgREST/Postgres de "tabela não existe" (migração ainda não rodada). */
-function isMissingTable(error: { code?: string }): boolean {
-  return error.code === "PGRST205" || error.code === "42P01";
-}
-
 export async function ensureCurrentBilling(client: FinancialClientRow): Promise<void> {
   // Cliente cancelado: não gera ciclo novo nenhum, automático ou não — é
   // exatamente o que "cancelar" significa. O histórico e o que já está em
   // aberto continuam intactos.
-  if (client.canceled_at) return;
+  if (client.canceled_at || !hasMonthlyBilling(client)) return;
 
   const supabase = getSupabaseServerClient();
   const todayIso = localToday();
 
-  // 1. Ciclos que deveriam existir, por série: do primeiro vencimento até o
-  //    primeiro que ainda não venceu (inclusive).
-  const targets: { kind: BillingKind; dueDate: string }[] = [];
-  for (const { kind, firstDueDate } of billingSeries(client)) {
-    let cursor = firstDueDate;
-    const overshootMonths = monthsBetween(cursor, todayIso) - (MAX_CYCLES - FUTURE_CYCLES);
-    if (overshootMonths > 0) {
-      cursor = cycleDueDatePlusMonths(cursor, overshootMonths, client.due_day);
-    }
-    let futurePushed = 0;
-    for (let i = 0; i < MAX_CYCLES; i++) {
-      targets.push({ kind, dueDate: cursor });
-      if (cursor > todayIso && ++futurePushed >= FUTURE_CYCLES) break;
-      cursor = nextCycleDueDate(cursor, client.due_day);
-    }
+  // 1. Ciclos que deveriam existir: do primeiro vencimento até o segundo que
+  //    ainda não venceu.
+  const targets: string[] = [];
+  let cursor = client.first_billing_date;
+  const overshootMonths = monthsBetween(cursor, todayIso) - (MAX_CYCLES - FUTURE_CYCLES);
+  if (overshootMonths > 0) {
+    cursor = cycleDueDatePlusMonths(cursor, overshootMonths, client.due_day);
+  }
+  let futurePushed = 0;
+  for (let i = 0; i < MAX_CYCLES; i++) {
+    targets.push(cursor);
+    if (cursor > todayIso && ++futurePushed >= FUTURE_CYCLES) break;
+    cursor = nextCycleDueDate(cursor, client.due_day);
   }
 
   // 2. O que já existe.
@@ -819,7 +702,7 @@ export async function ensureCurrentBilling(client: FinancialClientRow): Promise<
     supabase
       .from("financial_billings")
       .select(
-        "id, due_date, kind, paid, revenue_amount, meta_dispatches, meta_cost, nfe_path, comprovante_path, pix_link, email_sent_at"
+        "id, due_date, kind, paid, revenue_amount, nfe_path, comprovante_path, pix_link, email_sent_at"
       )
       .eq("client_id", client.id)
       .order("created_at", { ascending: true })
@@ -844,12 +727,12 @@ export async function ensureCurrentBilling(client: FinancialClientRow): Promise<
   for (const s of skips ?? []) existingKeys.add(`${s.kind}:${s.cycle_month}`);
 
   // 3. Insere o que falta, tudo de uma vez (uma ida ao banco, não uma por ciclo).
-  const missing = targets.filter((t) => !existingKeys.has(cycleKey(t.kind, t.dueDate)));
+  const missing = targets.filter((dueDate) => !existingKeys.has(cycleKey("monthly", dueDate)));
   if (missing.length > 0) {
     const { error: insertError } = await withRetry(async () =>
       supabase
         .from("financial_billings")
-        .insert(missing.map((t) => newBillingRow(client, t.kind, t.dueDate)))
+        .insert(missing.map((dueDate) => newBillingRow(client, dueDate)))
     );
 
     // 23505 = unique_violation: outra invocação concorrente criou os mesmos
@@ -894,8 +777,7 @@ export async function ensureCurrentBilling(client: FinancialClientRow): Promise<
  * cria automaticamente — pra quando o usuário quer adiantar (ex: já quer
  * anexar NFe do mês seguinte) ou precisa recriar um ciclo que foi excluído
  * de propósito. O "próximo" é sempre a partir da última cobrança já
- * existente (não da data de hoje), pra nunca pular um mês. Gera o próximo
- * ciclo de cada forma de cobrança ligada (mensalidade e/ou repasse Meta).
+ * existente (não da data de hoje), pra nunca pular um mês.
  */
 export async function generateNextBilling(clientId: string): Promise<void> {
   const client = await getFinancialClient(clientId);
@@ -911,17 +793,10 @@ export async function generateNextBilling(clientId: string): Promise<void> {
   const nextDueDate =
     existing.length === 0 ? client.first_billing_date : nextCycleDueDate(lastDueDate, client.due_day);
 
-  const existingKeys = new Set(existing.map((b) => cycleKey(billingKindOf(b), b.due_date)));
-  const rows = billingSeries(client)
-    // Série que ainda nem começou (repasse Meta com 1º vencimento mais pra frente) não é adiantada.
-    .filter((series) => series.firstDueDate.slice(0, 7) <= nextDueDate.slice(0, 7))
-    .filter((series) => !existingKeys.has(cycleKey(series.kind, nextDueDate)))
-    .map((series) => newBillingRow(client, series.kind, nextDueDate));
-
-  if (rows.length === 0) throw new Error("Esse ciclo já existe.");
+  if (!hasMonthlyBilling(client)) throw new Error("Este cliente não tem forma de cobrança marcada.");
 
   const supabase = getSupabaseServerClient();
-  const { error } = await supabase.from("financial_billings").insert(rows);
+  const { error } = await supabase.from("financial_billings").insert(newBillingRow(client, nextDueDate));
 
   if (error) {
     if (error.code === "23505") throw new Error("Esse ciclo já existe.");
@@ -938,27 +813,6 @@ export async function updateBillingRevenue(id: string, revenueAmount: number): P
 
   if (error) {
     throw new Error(`Falha ao atualizar valor arrecadado da cobrança "${id}": ${error.message}`);
-  }
-}
-
-/** Lança os números do repasse Meta de um ciclo: contatos disparados e custo cobrado pela Meta. */
-export async function updateBillingMeta(
-  id: string,
-  dispatches: number,
-  metaCost: number
-): Promise<void> {
-  const supabase = getSupabaseServerClient();
-  const { error } = await supabase
-    .from("financial_billings")
-    .update({
-      meta_dispatches: dispatches,
-      meta_cost: metaCost,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
-
-  if (error) {
-    throw new Error(`Falha ao atualizar repasse Meta da cobrança "${id}": ${error.message}`);
   }
 }
 

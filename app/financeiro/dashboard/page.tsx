@@ -40,7 +40,6 @@ function RevenueTable({
   what,
   rows,
   max,
-  showMeta,
   hideHead = false,
 }: {
   what: string;
@@ -52,10 +51,8 @@ function RevenueTable({
     setup: number;
     monthly: number;
     total: number;
-    passThrough: number;
   }[];
   max: number;
-  showMeta: boolean;
   hideHead?: boolean;
 }) {
   return (
@@ -65,7 +62,6 @@ function RevenueTable({
           <th className="px-3 py-2 font-medium">{what}</th>
           <th className="hidden w-32 px-3 py-2 text-right font-medium md:table-cell">Implantação</th>
           <th className="hidden w-32 px-3 py-2 text-right font-medium md:table-cell">Mensalidades</th>
-          {showMeta && <th className="hidden w-32 px-3 py-2 text-right font-medium lg:table-cell">Repasse Meta</th>}
           <th className="w-32 px-3 py-2 text-right font-medium">Total</th>
         </tr>
       </thead>
@@ -97,9 +93,6 @@ function RevenueTable({
             </td>
             <td className="hidden px-3 text-right tabular-nums text-muted md:table-cell">{orDash(r.setup)}</td>
             <td className="hidden px-3 text-right tabular-nums text-muted md:table-cell">{orDash(r.monthly)}</td>
-            {showMeta && (
-              <td className="hidden px-3 text-right tabular-nums text-muted lg:table-cell">{orDash(r.passThrough)}</td>
-            )}
             <td className="rounded-r-lg px-3 text-right font-medium tabular-nums text-ink">
               {currency.format(r.total)}
             </td>
@@ -181,12 +174,9 @@ export default async function DashboardPage({
     id: string;
     name: string;
     setup: number;
-    /** Faturamento recorrente da Virtent: mensalidade + comissão + adicional por disparo. */
+    /** Mensalidade + comissão. O custo dos repasses Meta antigos não entra: não era receita. */
     monthly: number;
     commission: number;
-    metaFee: number;
-    /** Custo da Meta só repassado ao cliente — entra no caixa, mas fica fora do faturamento. */
-    passThrough: number;
   }
   const revenueByClient = new Map<string, ClientRevenue>();
   const ensureRow = (id: string): ClientRevenue => {
@@ -198,8 +188,6 @@ export default async function DashboardPage({
       setup: 0,
       monthly: 0,
       commission: 0,
-      metaFee: 0,
-      passThrough: 0,
     };
     revenueByClient.set(id, row);
     return row;
@@ -217,25 +205,20 @@ export default async function DashboardPage({
     if (!inClientFilter(b.client_id) || !inSegmentFilter(b.client_id)) continue;
     if (activeMonth && monthKey(b.due_date) !== activeMonth) continue;
     if (!matchesStatus(b.paid, b.due_date)) continue;
-    const { revenue_value, commission_value, meta_fee_value, pass_through_value } =
-      calcBillingTotal(b);
+    const { revenue_value, commission_value } = calcBillingTotal(b);
     const row = ensureRow(b.client_id);
     row.monthly += revenue_value;
     row.commission += commission_value;
-    row.metaFee += meta_fee_value;
-    row.passThrough += pass_through_value;
   }
 
   const clientRows = [...revenueByClient.values()]
     .map((r) => ({ ...r, total: r.setup + r.monthly }))
-    .filter((r) => r.total > 0 || r.passThrough > 0)
+    .filter((r) => r.total > 0)
     .sort((a, b) => b.total - a.total);
 
   const setupTotal = clientRows.reduce((s, r) => s + r.setup, 0);
   const monthlyTotal = clientRows.reduce((s, r) => s + r.monthly, 0);
   const commissionTotal = clientRows.reduce((s, r) => s + r.commission, 0);
-  const metaFeeTotal = clientRows.reduce((s, r) => s + r.metaFee, 0);
-  const passThroughTotal = clientRows.reduce((s, r) => s + r.passThrough, 0);
   const grandTotal = setupTotal + monthlyTotal;
 
   // --- Faturamento por segmento (mesmo recorte de clientRows, agrupado) ---
@@ -243,7 +226,6 @@ export default async function DashboardPage({
     segment: string;
     setup: number;
     monthly: number;
-    passThrough: number;
     clientCount: number;
   }
   const revenueBySegment = new Map<string, SegmentRevenue>();
@@ -253,12 +235,10 @@ export default async function DashboardPage({
       segment: label,
       setup: 0,
       monthly: 0,
-      passThrough: 0,
       clientCount: 0,
     };
     row.setup += r.setup;
     row.monthly += r.monthly;
-    row.passThrough += r.passThrough;
     row.clientCount += 1;
     revenueBySegment.set(label, row);
   }
@@ -347,7 +327,6 @@ export default async function DashboardPage({
     return { ...r, key: r.id, name: unit, detail: brand, href: `/financeiro/${r.id}` };
   });
   const maxClient = Math.max(1, ...clientRows.map((r) => r.total));
-  const showMeta = passThroughTotal > 0;
 
   return (
     <>
@@ -405,7 +384,6 @@ export default async function DashboardPage({
         hint={
           <>
             {forecastTotal > 0 && <>Inclui {currency.format(forecastTotal)} de meses que ainda vão chegar. </>}
-            {showMeta && <>Fora deste total: {currency.format(passThroughTotal)} de custo da Meta, só repassado. </>}
             {hasFilter && (
               <Link href={PATH} className="font-medium text-brand-ink hover:text-brand-ink-hover">
                 Limpar filtros
@@ -433,15 +411,8 @@ export default async function DashboardPage({
                     {name} · {pctFmt.format(value / grandTotal)}
                   </p>
                   <p className="mt-1 text-[15px] font-semibold tabular-nums text-ink">{currency.format(value)}</p>
-                  {fill === "bg-series-1" && commissionTotal + metaFeeTotal > 0 && (
-                    <p className="text-xs text-secondary-ink">
-                      {[
-                        commissionTotal > 0 && `${currency.format(commissionTotal)} de comissão`,
-                        metaFeeTotal > 0 && `${currency.format(metaFeeTotal)} de adicional por disparo`,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
+                  {fill === "bg-series-1" && commissionTotal > 0 && (
+                    <p className="text-xs text-secondary-ink">{currency.format(commissionTotal)} de comissão</p>
                   )}
                 </div>
               ))}
@@ -531,7 +502,6 @@ export default async function DashboardPage({
                   detail: `${r.clientCount} ${r.clientCount === 1 ? "cliente" : "clientes"}`,
                 }))}
                 max={Math.max(1, ...segmentRows.map((r) => r.total))}
-                showMeta={showMeta}
               />
             </Panel>
           )}
@@ -543,7 +513,7 @@ export default async function DashboardPage({
                 {clientRows.length} {clientRows.length === 1 ? "cliente" : "clientes"} · {currency.format(grandTotal)}
               </span>
             </h2>
-            <RevenueTable what="Cliente" rows={clientTable.slice(0, TOP_CLIENTS)} max={maxClient} showMeta={showMeta} />
+            <RevenueTable what="Cliente" rows={clientTable.slice(0, TOP_CLIENTS)} max={maxClient} />
             {clientTable.length > TOP_CLIENTS && (
               <details className="group">
                 <summary className="w-fit cursor-pointer list-none px-3 py-2.5 text-[13px] font-medium text-brand-ink hover:text-brand-ink-hover group-open:hidden">
@@ -553,7 +523,6 @@ export default async function DashboardPage({
                   what="Cliente"
                   rows={clientTable.slice(TOP_CLIENTS)}
                   max={maxClient}
-                  showMeta={showMeta}
                   hideHead
                 />
               </details>

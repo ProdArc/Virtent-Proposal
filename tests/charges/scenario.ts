@@ -14,7 +14,7 @@ export function insertClient(db: FakeSupabase, number: number, { dueIn = 7, clie
   db.table("financial_clients").push({
     id, client_number: number, name: `Empresa Fictícia ${number}`, cnpj: "11.222.333/0001-81",
     monthly_value: 1500, commission_pct: 0, due_day: Math.min(Number(due.slice(8)), 28), first_billing_date: due,
-    bill_fixed: true, bill_commission: false, bill_meta: false, meta_fee_per_dispatch: 0.005, meta_first_billing_date: null,
+    bill_fixed: true, bill_commission: false,
     address_street: "Avenida Brasil", address_number: "1200", address_complement: null, address_district: null,
     address_city: "Belo Horizonte", address_state: "MG", address_postal_code: "30110000",
     bank_charge_enabled: true, canceled_at: null, ...client,

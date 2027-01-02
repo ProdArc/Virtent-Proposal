@@ -4,42 +4,50 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
+  Bell,
   CalendarDots,
   ChartLineUp,
   HandCoins,
   Gear,
-  Megaphone,
   Receipt,
   Wallet,
   type Icon,
 } from "@phosphor-icons/react";
+import { NOTIFICATIONS_HREF, unreadLabel, unreadShown, useUnread } from "./unread";
 
-type NavKey = "receber" | "pagar" | "caixa" | "meta" | "dashboard" | "programacao";
+type NavKey = "receber" | "pagar" | "caixa" | "dashboard" | "notificacoes" | "programacao";
 
-const ITEMS: { key: NavKey; label: string; href: string; icon: Icon }[] = [
+type NavItem = { key: NavKey; label: string; href: string; icon: Icon };
+
+const MAIN_ITEMS: NavItem[] = [
   { key: "receber", label: "A receber", href: "/financeiro", icon: HandCoins },
   { key: "pagar", label: "A pagar", href: "/financeiro/pagar", icon: Receipt },
   { key: "caixa", label: "Caixa", href: "/financeiro/caixa", icon: Wallet },
-  { key: "meta", label: "Meta", href: "/financeiro/meta", icon: Megaphone },
-  { key: "dashboard", label: "Dashboard", href: "/financeiro/dashboard", icon: ChartLineUp },
+];
+const DASHBOARD: NavItem = { key: "dashboard", label: "Dashboard", href: "/financeiro/dashboard", icon: ChartLineUp };
+
+const BOTTOM_ITEMS: NavItem[] = [
+  ...MAIN_ITEMS,
+  { key: "notificacoes", label: "Notificações", href: NOTIFICATIONS_HREF, icon: Bell },
+  DASHBOARD,
 ];
 
-/** Só no menu lateral: na barra do celular não cabe, e lá se chega por Notificações e Boletos. */
-const SIDEBAR_ITEMS: typeof ITEMS = [
-  ...ITEMS,
+/** Programação não cabe na barra do celular: lá se chega por Notificações e Boletos. Notificações tem link próprio. */
+const SIDEBAR_ITEMS: NavItem[] = [
+  ...MAIN_ITEMS,
+  DASHBOARD,
   { key: "programacao", label: "Programação", href: "/financeiro/programacao", icon: CalendarDots },
 ];
 
 /**
- * Qual item do menu a rota atual pertence. Tudo que não é pagar/caixa/meta/
- * dashboard (lista de clientes, ficha do cliente) é "A receber". Configurações
- * e Notificações não são de nenhum: têm atalhos próprios.
+ * Qual item do menu a rota atual pertence. O que não é de nenhum outro (lista
+ * de clientes, ficha do cliente) é "A receber". Configurações tem atalho próprio.
  */
 function activeKey(pathname: string): NavKey | null {
-  if (pathname.startsWith("/financeiro/config") || pathname.startsWith("/financeiro/notificacoes")) return null;
+  if (pathname.startsWith("/financeiro/config")) return null;
+  if (pathname.startsWith(NOTIFICATIONS_HREF)) return "notificacoes";
   if (pathname.startsWith("/financeiro/pagar")) return "pagar";
   if (pathname.startsWith("/financeiro/caixa")) return "caixa";
-  if (pathname.startsWith("/financeiro/meta")) return "meta";
   if (pathname.startsWith("/financeiro/dashboard")) return "dashboard";
   if (pathname.startsWith("/financeiro/programacao")) return "programacao";
   return "receber";
@@ -112,7 +120,8 @@ export function FinanceSettingsLink() {
  */
 export function FinanceBottomNav() {
   const active = activeKey(usePathname());
-  const activeIndex = ITEMS.findIndex((item) => item.key === active);
+  const unread = useUnread();
+  const activeIndex = BOTTOM_ITEMS.findIndex((item) => item.key === active);
 
   const listRef = useRef<HTMLUListElement>(null);
   const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
@@ -136,7 +145,7 @@ export function FinanceBottomNav() {
       aria-label="Financeiro"
       className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-3xl bg-card/95 p-1.5 shadow-float ring-1 ring-hairline backdrop-blur lg:hidden"
     >
-      <ul ref={listRef} className="relative grid grid-cols-5 gap-1">
+      <ul ref={listRef} className="relative grid grid-cols-[repeat(5,auto)] gap-1">
         {pill && activeIndex >= 0 && (
           <span
             aria-hidden="true"
@@ -150,14 +159,16 @@ export function FinanceBottomNav() {
             className="absolute inset-y-0 z-0 rounded-2xl bg-brand-light"
           />
         )}
-        {ITEMS.map(({ key, label, href, icon: IconCmp }, index) => {
+        {BOTTOM_ITEMS.map(({ key, label, href, icon: IconCmp }, index) => {
           const isActive = key === active;
+          const news = key === "notificacoes" ? unread : 0;
           return (
             <li key={key} ref={(node) => { itemRefs.current[index] = node; }} className="relative z-10">
               <Link
                 href={href}
+                aria-label={news > 0 ? unreadLabel(news) : undefined}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-[12px] font-medium tracking-[-0.01em] transition duration-200 active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+                className={`relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-[12px] font-medium tracking-[-0.01em] transition duration-200 active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
                   isActive ? "text-brand-ink" : "text-secondary-ink"
                 }`}
               >
@@ -175,6 +186,11 @@ export function FinanceBottomNav() {
                   />
                 </PendingPulse>
                 {label}
+                {news > 0 && (
+                  <span className="absolute left-1/2 top-1 ml-1 min-w-[18px] rounded-full bg-brand px-1 text-center text-[11px] font-medium leading-[18px] tabular-nums text-white">
+                    {unreadShown(news)}
+                  </span>
+                )}
               </Link>
             </li>
           );

@@ -27,7 +27,7 @@ export function NewEntryButton() {
       }
       buttonClass={btnPrimary}
       title="Nova entrada"
-      description="Dinheiro que não vem de mensalidade, implantação nem repasse Meta."
+      description="Dinheiro que não vem de mensalidade nem de implantação."
       submit={isPending ? "Registrar pendência" : "Registrar entrada"}
       submitting="Registrando..."
       action={(data) => addManualEntryAction({}, data)}

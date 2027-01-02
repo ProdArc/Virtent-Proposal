@@ -166,7 +166,7 @@ test("cadastro incompleto nem é enviado", async () => {
 
 test("NFe anexada à mão, repasse Meta e cliente desligado ficam de fora", async () => {
   add(1, { billing: { nfe_path: "cliente-1/nota-do-portal.pdf" } });
-  add(2, { billing: { kind: "meta", meta_dispatches: 1000, meta_cost: 50 }, client: { bill_fixed: false, bill_meta: true } });
+  add(2, { billing: { kind: "meta", meta_dispatches: 1000, meta_cost: 50 }, client: { bill_fixed: false } });
   add(3, { client: { bank_charge_enabled: false } });
   await run();
   await run();

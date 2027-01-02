@@ -15,7 +15,6 @@ export interface BoardRow {
   unit: string;
   brand: string;
   canceled: boolean;
-  meta: boolean;
   openTotal: number;
   /** Valor da faixa em que o cliente está listado. */
   amount: number;
@@ -218,7 +217,6 @@ export function ClientBoard({
                             </button>
                             <span className="flex items-center gap-1.5 text-xs text-secondary-ink">
                               <span className="truncate">{r.brand}</span>
-                              {r.meta && <span className="shrink-0 text-meta-ink">Meta</span>}
                               {r.canceled && (
                                 <span className="inline-flex shrink-0 items-center gap-1">
                                   <ProhibitInset size={12} aria-hidden="true" />

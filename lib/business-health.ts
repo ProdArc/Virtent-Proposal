@@ -1,6 +1,6 @@
 import "server-only";
 import { calcBillingTotal, type FinancialBillingRow, type FinancialClientRow } from "@/lib/financial";
-import { billingKindOf, type BillingKind } from "@/lib/billing-methods";
+import { billingKindOf } from "@/lib/billing-methods";
 import { normalizeName, type CategoryRow, type PayableRow } from "@/lib/payables";
 
 // Categorias de distribuição de lucro — não são custo operacional, são o
@@ -66,9 +66,6 @@ export interface BusinessHealthSnapshot {
   mrrNow: number;
   arrNow: number;
   avgTicketNow: number;
-  /** Clientes ativos sem repasse Meta ligado — potencial de upsell mais óbvio do produto. */
-  upsellMetaCount: number;
-  upsellMetaClients: { id: string; name: string }[];
 }
 
 export function computeBusinessHealth(
@@ -96,21 +93,20 @@ export function computeBusinessHealth(
   }
   const monthKeys = [...monthSet].sort();
 
-  // Índice por cliente+tipo, ordenado por due_date — pra achar rápido "a
+  // Mensalidades pagas por cliente, ordenadas por due_date — pra achar rápido "a
   // cobrança paga mais recente até tal data" sem reordenar a cada mês.
-  const paidByClientKind = new Map<string, FinancialBillingRow[]>();
+  const paidByClient = new Map<string, FinancialBillingRow[]>();
   for (const b of billings) {
-    if (!b.paid) continue;
-    const key = `${b.client_id}:${billingKindOf(b)}`;
-    const arr = paidByClientKind.get(key) ?? [];
+    if (!b.paid || billingKindOf(b) !== "monthly") continue;
+    const arr = paidByClient.get(b.client_id) ?? [];
     arr.push(b);
-    paidByClientKind.set(key, arr);
+    paidByClient.set(b.client_id, arr);
   }
-  for (const arr of paidByClientKind.values()) arr.sort((a, b) => a.due_date.localeCompare(b.due_date));
+  for (const arr of paidByClient.values()) arr.sort((a, b) => a.due_date.localeCompare(b.due_date));
 
-  /** Valor da cobrança paga mais recente de um cliente+tipo até (inclusive) `asOfIso`. */
-  function latestPaidValue(clientId: string, kind: BillingKind, asOfIso: string): number {
-    const arr = paidByClientKind.get(`${clientId}:${kind}`);
+  /** Valor da cobrança paga mais recente de um cliente até (inclusive) `asOfIso`. */
+  function latestPaidValue(clientId: string, asOfIso: string): number {
+    const arr = paidByClient.get(clientId);
     if (!arr) return 0;
     let found: FinancialBillingRow | null = null;
     for (const b of arr) {
@@ -125,8 +121,7 @@ export function computeBusinessHealth(
     for (const c of clients) {
       const active = clientEntryDate(c) <= asOfIso && (!c.canceled_at || c.canceled_at.slice(0, 10) > asOfIso);
       if (!active) continue;
-      total += latestPaidValue(c.id, "monthly", asOfIso);
-      if (c.bill_meta) total += latestPaidValue(c.id, "meta", asOfIso);
+      total += latestPaidValue(c.id, asOfIso);
     }
     return total;
   }
@@ -200,10 +195,6 @@ export function computeBusinessHealth(
   const mrrNow = mrrAsOf(todayIso);
   const avgTicketNow = activeClients.length > 0 ? mrrNow / activeClients.length : 0;
 
-  const upsellMetaClients = activeClients
-    .filter((c) => !c.bill_meta)
-    .map((c) => ({ id: c.id, name: c.name }));
-
   return {
     months,
     latest,
@@ -211,7 +202,5 @@ export function computeBusinessHealth(
     mrrNow,
     arrNow: mrrNow * 12,
     avgTicketNow,
-    upsellMetaCount: upsellMetaClients.length,
-    upsellMetaClients,
   };
 }

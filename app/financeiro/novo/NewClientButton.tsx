@@ -13,7 +13,6 @@ const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "
 interface Plan {
   monthly: number;
   pct: string;
-  meta: boolean;
   dueDay: number;
   first: string;
 }
@@ -24,7 +23,6 @@ function readPlan(form: HTMLFormElement): Plan {
   return {
     monthly: data.has("billFixed") ? Number(text("monthlyValue").replace(/\D/g, "")) / 100 : 0,
     pct: data.has("billCommission") ? text("commissionPct").replace(".", ",") : "",
-    meta: data.has("billMeta"),
     dueDay: Number(text("dueDay")),
     first: text("firstBillingDate"),
   };
@@ -33,7 +31,6 @@ function readPlan(form: HTMLFormElement): Plan {
 const emptyPlan = (): Plan => ({
   monthly: 0,
   pct: "5",
-  meta: false,
   dueDay: DEFAULT_DUE_DAY,
   first: suggestFirstBillingDate(DEFAULT_DUE_DAY),
 });
@@ -48,11 +45,10 @@ function PlanSummary({ plan }: { plan: Plan }) {
     <div aria-live="polite" className="rounded-2xl bg-brand-light p-4 text-[13px] text-ink">
       <p className="text-xs font-medium text-brand-ink">Como vai ficar</p>
       <p className="mt-1 text-[15px] font-semibold tracking-[-0.01em]">
-        {parts.length > 0 ? `${parts.join(" + ")}, todo dia ${plan.dueDay}` : `Sem mensalidade, só repasse Meta`}
+        {parts.length > 0 ? `${parts.join(" + ")}, todo dia ${plan.dueDay}` : "Marque uma forma de cobrança"}
       </p>
       <p className="mt-0.5 text-xs text-muted">
-        {parts.length > 0 && plan.first && `Primeiro vencimento em ${plan.first.split("-").reverse().join("/")}. `}
-        {parts.length > 0 && plan.meta && "O repasse Meta sai em um boleto separado."}
+        {parts.length > 0 && plan.first && `Primeiro vencimento em ${plan.first.split("-").reverse().join("/")}.`}
       </p>
     </div>
   );

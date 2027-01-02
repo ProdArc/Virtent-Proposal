@@ -20,7 +20,7 @@ import {
   renderSetupEmail,
   setupEmailBlockedReason,
 } from "@/lib/email";
-import { billingKindOf, billingMethodTags, formatFee, hasMonthlyBilling } from "@/lib/billing-methods";
+import { billingKindOf, billingMethodTags, hasMonthlyBilling } from "@/lib/billing-methods";
 import { CycleSwitcher, type CycleTab } from "@/components/financeiro/CycleSwitcher";
 import type { Tone } from "@/lib/urgency";
 import { isLive } from "@/lib/charges/labels";
@@ -39,7 +39,6 @@ import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { SendEmailButton } from "@/components/ui/SendEmailButton";
 import { btnGhost, btnSecondary, inputClass, labelClass, PageHeader } from "@/components/financeiro/ui";
-import { MetaEntryForm } from "@/components/financeiro/MetaEntryForm";
 import { RegisterPaymentButton } from "@/components/financeiro/RegisterPaymentButton";
 import { missingValueWarning, paymentLabel } from "@/lib/financeiro-status";
 import { formatCnpj } from "@/lib/cnpj";
@@ -57,7 +56,6 @@ import {
   setClientCanceledAction,
   toggleBillingPaidAction,
   toggleSetupPaidAction,
-  updateBillingMetaAction,
   updateBillingMonthlyValueAction,
   updateBillingPixLinkAction,
   updateBillingRevenueAction,
@@ -241,7 +239,7 @@ export default async function FinanceiroClientPage({
               <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">{cycleLabel(b.due_date)}</h3>
               <span className={`rounded-md px-1.5 py-0.5 text-[12px] font-medium ${statusClass}`}>{statusLabel}</span>
               {isMeta && (
-                <span className="rounded-md bg-meta-bg px-1.5 py-0.5 text-[12px] font-medium text-meta-ink">
+                <span className="rounded-md bg-neutral-bg px-1.5 py-0.5 text-[12px] font-medium text-neutral-ink">
                   Repasse Meta
                 </span>
               )}
@@ -300,18 +298,7 @@ export default async function FinanceiroClientPage({
             </p>
           )}
           <div className="mb-4 mt-5 flex flex-wrap items-end gap-3">
-            {isMeta ? (
-              <MetaEntryForm
-                billingId={b.id}
-                clientId={client.id}
-                cycle={cycleLabel(b.due_date).toLowerCase()}
-                dispatches={Number(b.meta_dispatches ?? 0)}
-                cost={Number(b.meta_cost ?? 0)}
-                fee={Number(b.meta_fee_per_dispatch)}
-                buttonClass={btnSecondary}
-                action={updateBillingMetaAction}
-              />
-            ) : (
+            {!isMeta && (
               <>
                 <ActionForm action={updateBillingMonthlyValueAction} done="Mensalidade salva" className="flex items-end gap-2">
                   <input type="hidden" name="billingId" value={b.id} />
@@ -455,7 +442,7 @@ export default async function FinanceiroClientPage({
   }
 
   // Faixa de meses: um chip por referência, na ordem do tempo. Quando o mês tem
-  // mensalidade + repasse Meta, vale o estado que mais pede ação.
+  // mais de uma cobrança, vale o estado que mais pede ação.
   const monthKeys = [...new Set(billings.map((b) => b.due_date.slice(0, 7)))].sort();
   const cycleState = (b: FinancialBillingRow): "overdue" | "pending" | "future" | "paid" =>
     b.paid ? "paid" : isOverdue(b, todayIso) ? "overdue" : isFuture(b, todayIso) ? "future" : "pending";
@@ -575,7 +562,7 @@ export default async function FinanceiroClientPage({
         {methodTags.map((t) => (
           <span
             key={t.key}
-            className={`rounded-md px-2.5 py-1 text-[12px] font-semibold ${t.key === "meta" ? "bg-meta-bg text-meta-ink" : "bg-neutral-bg text-neutral-ink"}`}
+            className="rounded-md bg-neutral-bg px-2.5 py-1 text-[12px] font-semibold text-neutral-ink"
           >
             {t.label}
           </span>
@@ -736,12 +723,6 @@ export default async function FinanceiroClientPage({
                   .filter(Boolean)
                   .join(" + ")}
                 .
-              </p>
-            )}
-            {client.bill_meta && (
-              <p>
-                Repasse Meta (boleto separado) = custo da Meta no mês +{" "}
-                {formatFee(client.meta_fee_per_dispatch)} por contato disparado.
               </p>
             )}
           </div>

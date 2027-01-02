@@ -20,7 +20,6 @@ import {
   setBillingPaid,
   setClientCanceled,
   setSetupPaid,
-  updateBillingMeta,
   updateBillingMonthlyValue,
   updateBillingPixLink,
   updateBillingRevenue,
@@ -39,7 +38,6 @@ import { isLive } from "@/lib/charges/labels";
 import { listMessages, sendChargeMessage } from "@/lib/charges/messages";
 import { listUnfinishedCharges } from "@/lib/charges/store";
 import { sendBillingEmail, sendSetupEmail } from "@/lib/email";
-import { parseIntegerInput } from "@/lib/billing-methods";
 import { localToday } from "@/lib/dates";
 import { parseAddress } from "@/lib/address";
 import { outdatedBillings, type OpenBillingChange } from "@/lib/open-billings";
@@ -227,22 +225,6 @@ export async function updateBillingRevenueAction(formData: FormData): Promise<vo
   const revenueAmount = parseDecimalInput(revenueRaw) ?? 0;
   const updateBoleto = await followCharges({ billingId });
   await updateBillingRevenue(billingId, revenueAmount);
-  updateBoleto();
-  revalidatePath(`/financeiro/${clientId}`);
-}
-
-export async function updateBillingMetaAction(formData: FormData): Promise<void> {
-  const authError = await assertAuthorized();
-  if (authError) throw new Error(authError);
-
-  const billingId = String(formData.get("billingId") || "");
-  const clientId = String(formData.get("clientId") || "");
-  if (!billingId || !clientId) throw new Error("Cobrança inválida.");
-
-  const dispatches = parseIntegerInput(String(formData.get("metaDispatches") || "")) ?? 0;
-  const metaCost = parseDecimalInput(String(formData.get("metaCost") || "")) ?? 0;
-  const updateBoleto = await followCharges({ billingId });
-  await updateBillingMeta(billingId, dispatches, metaCost);
   updateBoleto();
   revalidatePath(`/financeiro/${clientId}`);
 }

@@ -110,8 +110,6 @@
   --color-overdue-deep: #991B1B;
   --color-overdue-bg-hover: #FBE0E0;
   --color-paid-wash: #F0FAF6;
-  --color-meta-bg: #F5F3FF;
-  --color-meta-ink: #6D28D9;
   /* Fundos sólidos com texto branco por cima (chips selecionados, selos):
      não clareiam no escuro, senão o branco perde contraste. */
   --color-paid-solid: #065F46;
@@ -430,7 +428,6 @@ body {
   --color-overdue-ink: #B4292D;
   --color-overdue-deep: #8F1F23;
   --color-onboarding-ink: #1B5CA6;
-  --color-meta-ink: #6849AB;
   --color-neutral-ink: #4F535B;
 
   --color-paid-solid: #0D7A3E;
@@ -452,7 +449,6 @@ body {
   --color-overdue-line: color-mix(in oklab, var(--color-overdue-ink) 28%, var(--color-card));
   --color-onboarding-bg: color-mix(in oklab, var(--color-onboarding-ink) var(--tone-bg), var(--color-card));
   --color-onboarding-line: color-mix(in oklab, var(--color-onboarding-ink) 28%, var(--color-card));
-  --color-meta-bg: color-mix(in oklab, var(--color-meta-ink) var(--tone-bg), var(--color-card));
   --color-neutral-bg: color-mix(in oklab, var(--color-ink) 7%, var(--color-card));
   --color-neutral-line: color-mix(in oklab, var(--color-ink) 14%, var(--color-card));
 
@@ -494,7 +490,6 @@ body {
     --color-overdue-ink: #FF847D;
     --color-overdue-deep: #FFA9A4;
     --color-onboarding-ink: #68B0FF;
-    --color-meta-ink: #B599FF;
     --color-neutral-ink: #B8B8BE;
     --color-series-1: #4F8BF5;
     --color-series-2: #17A398;
